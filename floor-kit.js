@@ -1,6 +1,6 @@
 /* =========================================================
    floor-kit.js — shared parts for the lift and the game floors
-   (lift.html, maze.html, runner.html, space.html)
+   (lift.html, maze.html, runner.html, space.html, truck.html)
 
      <script src="world-kit.js"></script>
      <script src="floor-kit.js"></script>
@@ -14,7 +14,7 @@
      fk.doorsTo(href) / fk.arrive()  steel lift doors close / open between pages
 
    To add a floor: add one entry to FLOORS (the lift buttons and What's New read it).
-   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', best: { maze, runner, space } }
+   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', best: { maze, runner, space, truck }, truck: last truck, truckCups }
    ========================================================= */
 (function () {
   window.FLOORS = [
@@ -22,6 +22,7 @@
     { n: 2, href: 'maze.html',   emoji: '🌀', th: 'เขาวงกต',     en: 'MAZE',   color: '#8a5cc9', news: 'แต่งหุ่นยนต์ แล้วเดินเขาวงกตที่ไม่ซ้ำกันเลย' },
     { n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก' },
     { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยานเอง แล้วบินหลบอุกกาบาต' },
+    { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'ใหม่! แต่งรถ เลือกสี ท่อไอเสีย สนามแข่ง แล้วแข่งเหยียบรถ ตีลังกา' },
   ];
   const KEY = 'summer_floors_v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
@@ -121,7 +122,8 @@
       [-.21, .21].forEach(x => { box(g, .4, 1.32, .05, '#f2f6fa', x, .69, .06, false); box(g, .22, .7, .02, '#9fd4ee', x, .82, .09, false); });
       box(g, .03, 1.32, .06, '#8e98a6', 0, .69, .07, false);
       box(g, .5, .16, .04, '#1c2233', 0, 1.49, .04, false);
-      [-.15, -.05, .05, .15].forEach((x, i) => box(g, .06, .07, .02, i + 1 === fk.floor ? '#ffd23f' : '#5b6a86', x, 1.49, .07, false));
+      const n = FLOORS.length, gap = .4 / n;   // one light per floor
+      FLOORS.forEach((f, i) => box(g, Math.min(.06, gap * .75), .07, .02, f.n === fk.floor ? '#ffd23f' : '#5b6a86', (i - (n - 1) / 2) * gap, 1.49, .07, false));
       const sign = kit.labelSprite(text, .34, { bg: '#f59e0b', fg: '#ffffff' }); sign.position.set(0, 1.85, .05); g.add(sign);
       g.scale.setScalar(scale);
       g.traverse(o => { o.userData.liftDoor = true; });
