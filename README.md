@@ -33,11 +33,12 @@
 | `chinese.html` | ✨3D ถนนโคมไฟ — แตะโคมฟังเสียงจีน (Traditional Chinese), ตัวเลขมีจุดให้นับ, ทดสอบ 10 ข้อ | ✅ Ready |
 | `homework.html` | ✨3D homework room (prep for Grade 1) — first item: English speech practice on a stage: 👂 listen (karaoke), 🗣️ repeat, 🎭 perform + record. Homework list lives in `homework-data.js` | ✅ Ready |
 | `rewards.html` | ✨3D treasure room — parents give stars (behind a sum gate) with a reason, stars fill the jar, chests open at goals | ✅ Ready |
-| `lift.html` | ✨3D lift — first screen of a new visit: What's New popup, walk into the lift, pick a floor (1 houses · 2 maze · 3 runner · 4 space · 5 monster truck). Every floor has a lift door and a 🛗 exit button back here | ✅ Ready |
-| `maze.html` | ✨3D floor 2 — Grade-1 sum → dress a robot → random maze that grows each time | ✅ Ready |
-| `runner.html` | ✨3D floor 3 — Grade-1 sum → choose an outfit → jump over block monsters | ✅ Ready |
-| `space.html` | ✨3D floor 4 — Grade-1 sum → build a spaceship → dodge and shoot meteors | ✅ Ready |
-| `truck.html` | ✨3D floor 5 — Grade-1 sum → garage (body, colour, wheels, exhaust, race track: desert / snow / jungle / city / volcano) → race 3 rival monster trucks: crush old cars, backflip off ramps, nitro, horn, and 2 maths arches (drive through the right answer); trophies and last truck saved | ✅ Ready |
+| `lift.html` | ✨3D lift — first screen of a new visit: What's New popup, walk into the lift, pick a floor (1 houses · 2 maze · 3 runner · 4 space · 5 monster truck · 6 submarine); What's New lists the latest changes first. Every floor has a lift door and a 🛗 exit button back here | ✅ Ready |
+| `maze.html` | ✨3D floor 2 — Grade-1 sum → dress a robot (head, body, arms, legs, colour — 15 each) → joystick walk through a random maze that grows each time | ✅ Ready |
+| `runner.html` | ✨3D floor 3 — Grade-1 sum → choose an outfit (suit, hat, back, shoes — 15 each) → jump over block monsters | ✅ Ready |
+| `space.html` | ✨3D floor 4 — Grade-1 sum → build a spaceship (nose, wings, engine, colour — 15 each) → joystick dodge and shoot meteors | ✅ Ready |
+| `sub.html` | ✨3D floor 6 — Grade-1 sum → build a submarine (windscreen, body, wings, wing propellers, boost pipes, colour — 15 each) → dive looking straight ahead, joystick up/down/left/right, dodge sea animals (🚀 boost, 📡 sonar, ⚪ pearls); 8 bumps and it sinks → tap 🏊 to swim up to the island | ✅ Ready |
+| `truck.html` | ✨3D floor 5 — Grade-1 sum → garage (body, colour, wheels, exhaust, race track — 15 each; tracks = desert / snow / jungle / city / volcano × day / sunset / night) → race 3 rival monster trucks: crush old cars, backflip off ramps, nitro, horn, and 2 maths arches (drive through the right answer); trophies and last truck saved | ✅ Ready |
 | `mrbeast_lab.html` | Beast Lab Scanner — แคตตาล็อก MrBeast Lab Swarms 486 ตัว (ข้อมูล `mrbeast/catalog.json` + ภาพ `mrbeast/img/`), ค้นหา/กรอง, เดาจากสีรูปถ่าย, ติ๊กตัวที่มีแล้ว — 🏝️ ธีมเกาะ | ✅ Ready |
 
 ## For parents
@@ -50,4 +51,5 @@
 ## Repo notes
 
 - `home.html` is a simple redirect to `index.html` (handy for some hosting setups).
+- Game floors share `floor-kit.js`: maths gate, the part picker (15 options per part, the row scrolls sideways), the round joystick (`fk.joystick`, pointer capture so holding never sticks) and the 15 shared colours (`fk.COLORS`).
 - Shared 3D files: `world-kit.js` (Three.js helpers: Summer avatar, stage, coins, confetti, sound/TTS), `world-theme.css` (UI for full-3D pages), `world-shell.js` (adds the island top bar + small 3D backdrop to text/quiz pages: satit_exam, mrbeast_lab).

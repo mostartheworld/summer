@@ -1,12 +1,14 @@
 /* =========================================================
    floor-kit.js — shared parts for the lift and the game floors
-   (lift.html, maze.html, runner.html, space.html, truck.html)
+   (lift.html, maze.html, runner.html, space.html, truck.html, sub.html)
 
      <script src="world-kit.js"></script>
      <script src="floor-kit.js"></script>
      const fk = FloorKit(kit);
      fk.mathGate(() => …)            a Grade-1 sum must be right before a game starts
-     fk.chooser({ cats, … })         dress-up / build tray
+     fk.chooser({ cats, … })         dress-up / build tray (options scroll sideways, 15 per part)
+     fk.joystick(host, { onDir })    round joystick: j.x / j.y (−1…1, up = +), onDir('u'|'d'|'l'|'r'|null, old)
+     fk.COLORS                       the 15 colours every game offers
      fk.hud() · fk.result({ … })     hearts, score, end card
      fk.warpTo(href)                 white flash, then the next floor
      fk.exit(n)                      🛗 ออก button (top left) + pause card; check fk.paused in the game loop
@@ -14,16 +16,23 @@
      fk.doorsTo(href) / fk.arrive()  steel lift doors close / open between pages
 
    To add a floor: add one entry to FLOORS (the lift buttons and What's New read it).
-   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', best: { maze, runner, space, truck }, truck: last truck, truckCups }
+   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', best: { maze, runner, space, truck, sub }, truck / sub: last build, truckCups }
    ========================================================= */
 (function () {
   window.FLOORS = [
     { n: 1, href: 'index.html?floor=1', emoji: '🏠', th: 'บ้านของ Summer', en: 'HOUSES', color: '#2fb36a', news: 'บ้านและเกมเดิมทั้งหมดอยู่ที่นี่' },
-    { n: 2, href: 'maze.html',   emoji: '🌀', th: 'เขาวงกต',     en: 'MAZE',   color: '#8a5cc9', news: 'แต่งหุ่นยนต์ แล้วเดินเขาวงกตที่ไม่ซ้ำกันเลย' },
-    { n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก' },
-    { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยานเอง แล้วบินหลบอุกกาบาต' },
-    { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'ใหม่! แต่งรถ เลือกสี ท่อไอเสีย สนามแข่ง แล้วแข่งเหยียบรถ ตีลังกา' },
+    { n: 2, href: 'maze.html',   emoji: '🌀', th: 'เขาวงกต',     en: 'MAZE',   color: '#8a5cc9', news: 'แต่งหุ่นยนต์ 15 แบบ แล้วเดินเขาวงกตที่ไม่ซ้ำกันเลย' },
+    { n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด 15 แบบ แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก' },
+    { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยาน 15 แบบ แล้วบินหลบอุกกาบาต' },
+    { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา' },
+    { n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'ใหม่! สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง' },
   ];
+  // 15 colours, the same in every game (ids stay stable: they are saved)
+  window.FLOOR_COLORS = [
+    ['red', 'แดง', '#e4574f'], ['orange', 'ส้ม', '#f28c38'], ['yellow', 'เหลือง', '#ffc93c'], ['gold', 'ทอง', '#d9a82e'], ['lime', 'เขียวอ่อน', '#9be24a'],
+    ['green', 'เขียว', '#4fb86a'], ['teal', 'เขียวทะเล', '#2bb5a0'], ['sky', 'ฟ้า', '#4aa8e8'], ['blue', 'น้ำเงิน', '#3f6fd8'], ['purple', 'ม่วง', '#9a6fd0'],
+    ['pink', 'ชมพู', '#ff8fbf'], ['brown', 'น้ำตาล', '#9a6b3e'], ['white', 'ขาว', '#f4f7fa'], ['silver', 'เงิน', '#aeb8c4'], ['black', 'ดำ', '#3a3f4b'],
+  ].map(([id, th, color]) => ({ id, th, color }));
   const KEY = 'summer_floors_v1';
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const write = patch => { const s = Object.assign(load(), patch); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} return s; };
@@ -42,7 +51,8 @@
   }
 
   window.FloorKit = function (kit) {
-    const fk = { load, write, el, pick, makeSum };
+    const fk = { load, write, el, pick, makeSum, COLORS: window.FLOOR_COLORS };
+    fk.colorOf = (id, fallback = '#c9ced6') => (fk.COLORS.find(c => c.id === id) || { color: fallback }).color;
 
     // ── Best scores ──
     fk.best = id => (load().best || {})[id] || 0;
@@ -96,7 +106,7 @@
     fk.askExit = function () {
       if (exitCard) return;
       fk.paused = true; kit.tones([523], .1);
-      document.querySelectorAll('.f-pad.held').forEach(p => p.dispatchEvent(new Event('pointercancel')));
+      document.querySelectorAll('.f-pad.held, .f-joy.held').forEach(p => p.dispatchEvent(new Event('pointercancel')));
       exitCard = fk.result({
         emoji: '🛗', title: 'ออกจากชั้น ' + fk.floor + ' ไหม?', lines: ['เกมหยุดรออยู่นะ'],
         buttons: [
@@ -212,7 +222,11 @@
       document.body.appendChild(tray);
       let cur = cats[0].id, completed = false;
       const full = () => cats.every(c => value[c.id]);
+      // a mouse wheel scrolls the option row sideways too
+      opts.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { opts.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+      let lastCat = null;
       function draw() {
+        const keep = lastCat === cur ? opts.scrollLeft : null; lastCat = cur;
         tabs.innerHTML = ''; opts.innerHTML = '';
         cats.forEach(c => {
           const b = el('button', (c.id === cur ? 'on ' : '') + (value[c.id] ? 'done' : ''), `<span class="em">${c.emoji}</span>${c.th}`);
@@ -225,6 +239,9 @@
           opts.appendChild(b);
         });
         done.disabled = !full();
+        // stay where you were; on a new tab show the chosen one
+        if (keep != null) opts.scrollLeft = keep;
+        else { const on = opts.querySelector('.on'); opts.scrollLeft = on ? on.offsetLeft - opts.clientWidth / 2 + on.offsetWidth / 2 : 0; }
       }
       function choose(cat, id) {
         const first = !value[cat];
@@ -236,7 +253,39 @@
       }
       done.onclick = () => { if (full()) { tray.classList.remove('show'); onDone(value); } };
       draw();
-      return { value, choose, show: v => tray.classList.toggle('show', v), done: () => done.click() };
+      return { value, cats, choose, show: v => tray.classList.toggle('show', v), done: () => done.click() };
+    };
+
+    // ── Joystick: press and push; it keeps working when the finger slides off it (pointer capture) ──
+    fk.joystick = function (host, { onDir } = {}) {
+      const j = { x: 0, y: 0, dir: null };
+      const base = el('div', 'f-joy', '<b class="u">▲</b><b class="d">▼</b><b class="l">◀</b><b class="r">▶</b><i></i>');
+      base.setAttribute('role', 'application'); base.setAttribute('aria-label', 'จอยสติ๊ก Joystick');
+      host.appendChild(base);
+      const knob = base.querySelector('i'), marks = {};
+      base.querySelectorAll('b').forEach(b => { marks[b.className] = b; });
+      let id = null;
+      const setDir = d => { if (d === j.dir) return; const old = j.dir; j.dir = d; Object.entries(marks).forEach(([k, b]) => b.classList.toggle('on', k === d)); if (onDir) onDir(d, old); };
+      const set = (x, y) => {
+        const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+        j.x = x; j.y = y;
+        const r = base.clientWidth * .3; knob.style.transform = `translate(${x * r}px, ${-y * r}px)`;
+        const k = Math.hypot(x, y);
+        setDir(k < .42 ? (j.dir && k > .3 ? j.dir : null) : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'l' : 'r') : (y > 0 ? 'u' : 'd'));
+      };
+      const at = e => { const b = base.getBoundingClientRect(), r = b.width * .36; set((e.clientX - b.left - b.width / 2) / r, -(e.clientY - b.top - b.height / 2) / r); };
+      j.reset = () => { id = null; base.classList.remove('held'); set(0, 0); };
+      base.addEventListener('pointerdown', e => {
+        e.preventDefault(); if (fk.paused) return;
+        id = e.pointerId; try { base.setPointerCapture(id); } catch (err) {}
+        base.classList.add('held'); at(e);
+      });
+      base.addEventListener('pointermove', e => { if (e.pointerId === id) at(e); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => base.addEventListener(ev, e => { if (e.pointerId === id || ev === 'pointercancel') j.reset(); }));
+      base.addEventListener('contextmenu', e => e.preventDefault());
+      addEventListener('blur', j.reset);
+      j.el = base;
+      return j;
     };
 
     // On phones held sideways the tray sits on the right, so pages move their camera aside
