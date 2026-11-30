@@ -56,6 +56,7 @@
   .news .x { width: 56px; height: 56px; border: none; border-radius: 50%; background: #f3eee4; font-size: 22px; cursor: pointer; flex: none; color: var(--ink); }
   .news .item { display: flex; gap: 12px; align-items: center; border-radius: 18px; padding: 9px 10px; border: 3px solid transparent; }
   .news .item.now { background: #fff8e6; border-color: #ffd23f; }
+  .news .item.upd b { color: #b45309; }
   .news .item .em { font-size: 34px; }
   .news .item b { font-size: 18px; }
   .news .item div { font-size: 15px; line-height: 1.4; }
@@ -83,7 +84,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v1.1</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v1.2</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -121,7 +122,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '1.1';                 // change this when there is something new → What's New pops up again
+const VERSION = '1.2';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -317,12 +318,21 @@ addEventListener('keydown', e => {
 
 // ── What's New: spoken summary, 🔇 stop button, ✕ close ──
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
-const LINES = [{ say: 'สวัสดี Summer! โลกของเรามีชั้นใหม่แล้ว ขึ้นลิฟต์ไปเล่นกัน' }]
+// What changed in this version (shown first, then every floor)
+const UPDATES = [
+  { em: '🐠', b: 'ใหม่! ชั้น 6 เรือดำน้ำ', t: 'สร้างเรือดำน้ำเอง ดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้งเรือจม ต้องกดว่ายน้ำขึ้นฝั่ง', say: 'ใหม่ ชั้น 6 เรือดำน้ำ สร้างเรือเอง แล้วดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้ง เรือจะจม ต้องกดว่ายน้ำขึ้นฝั่ง' },
+  { em: '🧩', b: 'ชิ้นส่วนอย่างละ 15 แบบ', t: 'ทุกเกมเลือกชิ้นส่วนได้เยอะขึ้น เลื่อนแถวไปทางขวาเพื่อดูเพิ่ม', say: 'ทุกเกม เลือกชิ้นส่วนได้อย่างละ 15 แบบ เลื่อนไปทางขวาเพื่อดูเพิ่มนะ' },
+  { em: '🕹️', b: 'จอยสติ๊ก', t: 'กดค้างแล้วดันไปทางที่อยากไป ใช้ได้ทุกเกมที่ต้องบังคับ', say: 'มีจอยสติ๊กแล้ว กดค้างแล้วดันไปทางที่อยากไป' },
+  { em: '✨', b: 'ภาพสวยขึ้น', t: 'แสงเงานุ่มขึ้น รถและยานเป็นเงาวาว สนามแข่งมีตอนเย็นกับกลางคืน', say: 'ภาพสวยขึ้น รถกับยานเงาวาว สนามแข่งมีตอนเย็นกับกลางคืนด้วย' },
+];
+const LINES = [{ say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
+  .concat(UPDATES.map(u => ({ say: u.say, u })))
   .concat(FLOORS.map(f => ({ say: `ชั้น ${f.n} ${f.th} ${f.news}`, f })))
   .concat([{ say: 'ก่อนเข้าเกม ต้องตอบเลขบวกลบให้ถูกก่อนนะ', gate: true }]);
 LINES.forEach(l => {
   const d = document.createElement('div'); d.className = 'item'; l.el = d;
-  if (l.f) d.innerHTML = `<span class="em">${l.f.emoji}</span><div><b>ชั้น ${l.f.n} · ${l.f.th}</b><br>${l.f.news}</div>`;
+  if (l.u) { d.className = 'item upd'; d.innerHTML = `<span class="em">${l.u.em}</span><div><b>${l.u.b}</b><br>${l.u.t}</div>`; }
+  else if (l.f) d.innerHTML = `<span class="em">${l.f.emoji}</span><div><b>ชั้น ${l.f.n} · ${l.f.th}</b><br>${l.f.news}</div>`;
   else if (l.gate) d.innerHTML = '<span class="em">🔢</span><div><b>ด่านตอบเลข</b><br>ตอบบวกลบให้ถูก แล้วประตูเกมจะเปิด</div>';
   else d.innerHTML = '<div>ขึ้นลิฟต์ไปเล่นชั้นใหม่กัน!</div>';
   newsList.appendChild(d);

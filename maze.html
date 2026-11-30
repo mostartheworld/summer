@@ -35,12 +35,7 @@
 <canvas id="map" width="296" height="296" aria-label="แผนที่ Map"></canvas>
 
 <div class="f-pads" id="pads">
-  <div class="cross">
-    <button class="f-pad" data-k="f" aria-label="เดินหน้า Forward">▲</button>
-    <button class="f-pad" data-k="l" aria-label="ซ้าย Left">◀</button>
-    <button class="f-pad" data-k="b" aria-label="หันหลัง Turn back">▼</button>
-    <button class="f-pad" data-k="r" aria-label="ขวา Right">▶</button>
-  </div>
+  <div id="joy"></div>
   <div class="side">
     <button class="f-pad" id="viewBtn" title="เปลี่ยนมุมมอง Change view">👀</button>
     <button class="f-pad go" id="hintBtn">💡 ใบ้ทาง</button>
@@ -87,72 +82,128 @@ const { scene, camera, controls, sun } = stage;
 controls.enabled = false; controls.enableDamping = false;
 const fx = kit.createConfetti(scene);
 
-// ── Robot parts ──
+// ── Robot parts (15 of each) ──
+const o3 = list => list.map(([id, th, emoji]) => ({ id, th, emoji }));
 const PARTS = [
-  { id: 'head', th: 'หัว', emoji: '🤖', options: [{ id: 'tv', th: 'จอทีวี', emoji: '📺' }, { id: 'round', th: 'โดม', emoji: '🔮' }, { id: 'cat', th: 'หูแมว', emoji: '🐱' }, { id: 'horn', th: 'มีเขา', emoji: '🐲' }] },
-  { id: 'body', th: 'ตัว', emoji: '🧰', options: [{ id: 'heart', th: 'หัวใจ', emoji: '💛' }, { id: 'star', th: 'ดาว', emoji: '⭐' }, { id: 'gear', th: 'เฟือง', emoji: '⚙️' }, { id: 'screen', th: 'จอไฟ', emoji: '🔋' }] },
-  { id: 'arms', th: 'แขน', emoji: '💪', options: [{ id: 'claw', th: 'ก้ามปู', emoji: '🦀' }, { id: 'fist', th: 'กำปั้น', emoji: '👊' }, { id: 'drill', th: 'สว่าน', emoji: '🔩' }, { id: 'wing', th: 'ปีก', emoji: '🪽' }] },
-  { id: 'legs', th: 'ขา', emoji: '🦿', options: [{ id: 'boots', th: 'บูต', emoji: '🥾' }, { id: 'wheel', th: 'ล้อ', emoji: '🛞' }, { id: 'spring', th: 'สปริง', emoji: '🌀' }, { id: 'jet', th: 'ไอพ่น', emoji: '🔥' }] },
-  { id: 'color', th: 'สี', emoji: '🎨', options: [{ id: 'blue', th: 'ฟ้า', color: '#4aa8e8' }, { id: 'red', th: 'แดง', color: '#e4574f' }, { id: 'green', th: 'เขียว', color: '#4fb86a' }, { id: 'purple', th: 'ม่วง', color: '#9a6fd0' }, { id: 'yellow', th: 'เหลือง', color: '#f2b71f' }] },
+  { id: 'head', th: 'หัว', emoji: '🤖', options: o3([['tv', 'จอทีวี', '📺'], ['round', 'โดม', '🔮'], ['cat', 'หูแมว', '🐱'], ['horn', 'มีเขา', '🐲'], ['bunny', 'หูกระต่าย', '🐰'], ['bear', 'หูหมี', '🐻'], ['antenna', 'เสาอากาศ', '📡'], ['siren', 'ไฟไซเรน', '🚨'],
+    ['cyclops', 'ตาเดียว', '👁️'], ['crown', 'มงกุฎ', '👑'], ['prop', 'ใบพัด', '🚁'], ['chef', 'หมวกเชฟ', '👨‍🍳'], ['pumpkin', 'ฟักทอง', '🎃'], ['star', 'หัวดาว', '⭐'], ['wizard', 'พ่อมด', '🧙']]) },
+  { id: 'body', th: 'ตัว', emoji: '🧰', options: o3([['heart', 'หัวใจ', '💛'], ['star', 'ดาว', '⭐'], ['gear', 'เฟือง', '⚙️'], ['screen', 'จอไฟ', '🔋'], ['bolt', 'สายฟ้า', '⚡'], ['flower', 'ดอกไม้', '🌼'], ['smile', 'ยิ้ม', '😊'], ['moon', 'พระจันทร์', '🌙'],
+    ['music', 'ตัวโน้ต', '🎵'], ['rainbow', 'สายรุ้ง', '🌈'], ['sun', 'พระอาทิตย์', '☀️'], ['buttons', 'ปุ่มกด', '🔘'], ['flame', 'ไฟ', '🔥'], ['plus', 'กาชาด', '➕'], ['diamond', 'เพชร', '💎']]) },
+  { id: 'arms', th: 'แขน', emoji: '💪', options: o3([['claw', 'ก้ามปู', '🦀'], ['fist', 'กำปั้น', '👊'], ['drill', 'สว่าน', '🔩'], ['wing', 'ปีก', '🪽'], ['hammer', 'ค้อน', '🔨'], ['magnet', 'แม่เหล็ก', '🧲'], ['glove', 'นวม', '🥊'], ['hook', 'ตะขอ', '🪝'],
+    ['torch', 'ไฟฉาย', '🔦'], ['flower', 'ดอกไม้', '🌻'], ['brush', 'พู่กัน', '🖌️'], ['spring', 'แขนสปริง', '🌀'], ['rocket', 'หมัดจรวด', '🚀'], ['icecream', 'ไอติม', '🍦'], ['shield', 'โล่', '🛡️']]) },
+  { id: 'legs', th: 'ขา', emoji: '🦿', options: o3([['boots', 'บูต', '🥾'], ['wheel', 'ล้อ', '🛞'], ['spring', 'สปริง', '🌀'], ['jet', 'ไอพ่น', '🔥'], ['track', 'ตีนตะขาบ', '🚜'], ['ball', 'ลูกบอล', '⚽'], ['skate', 'สเก็ต', '⛸️'], ['duck', 'ตีนเป็ด', '🦆'],
+    ['ski', 'สกี', '🎿'], ['hover', 'ลอยได้', '🛸'], ['chicken', 'ขาไก่', '🐔'], ['pogo', 'ไม้กระโดด', '🦘'], ['stilt', 'ขาโย่ง', '🦒'], ['slipper', 'รองเท้าแตะ', '🩴'], ['paws', 'อุ้งเท้า', '🐾']]) },
+  { id: 'color', th: 'สี', emoji: '🎨', options: fk.COLORS },
 ];
 const robot = { g: new THREE.Group(), bodyG: new THREE.Group(), legL: null, legR: null, armL: null, armR: null, flame: [], spin: [], alive: false };
 robot.g.add(robot.bodyG); scene.add(robot.g);
+// 5×5 pictures on the chest: X = main colour, other letters = fixed colours
+const PIX = {
+  heart: ['#ff6b8f', '.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'], star: ['#ffd23f', '..X..', '.XXX.', 'XXXXX', '.XXX.', 'X...X'],
+  bolt: ['#ffd23f', '..XX.', '.XX..', 'XXXX.', '..XX.', '.XX..'], flower: ['#ff8fbf', '.X.X.', 'XXYXX', '.XXX.', '..G..', '.GGG.'],
+  smile: ['#ffd23f', '.X.X.', '.X.X.', '.....', 'X...X', '.XXX.'], moon: ['#fff3a0', '.XXX.', 'XX...', 'X....', 'XX...', '.XXX.'],
+  music: ['#ffffff', '..XXX', '..X.X', '..X.X', 'XXX.X', 'XX...'], rainbow: ['#e4574f', 'RRRRR', 'OOOOO', 'YYYYY', 'GGGGG', 'BBBBB'],
+  sun: ['#ffd23f', 'X.X.X', '.XXX.', 'XXOXX', '.XXX.', 'X.X.X'], buttons: ['#e4574f', 'R.Y.G', '.....', 'B.R.Y', '.....', 'G.B.R'],
+  flame: ['#ff7a1a', '..X..', '.XX..', '.XYX.', 'XYYXX', '.XXX.'], plus: ['#e4574f', '..X..', '..X..', 'XXXXX', '..X..', '..X..'],
+  diamond: ['#7dffff', '..X..', '.XXX.', 'XXWXX', '.XXX.', '..X..'],
+};
+const PIXC = { R: '#e4574f', O: '#f28c38', Y: '#ffd23f', G: '#4fb86a', B: '#4aa8e8', W: '#ffffff' };
 // Missing parts are drawn as pale grey "not chosen yet" shapes
 function buildRobot(v) {
   const b = robot.bodyG;
   b.clear(); robot.flame = []; robot.spin = [];
-  const C = (PARTS[4].options.find(o => o.id === v.color) || { color: '#c9ced6' }).color, D = shade(C, .72), G = '#8e98a6', K = '#2b2f3a', LIT = '#ffd23f', NO = '#d9dde3';
+  const C = v.color ? fk.colorOf(v.color) : '#c9ced6', D = shade(C, .72), G = '#8e98a6', K = '#2b2f3a', LIT = '#ffd23f', NO = '#d9dde3';
+  const P = v.color ? kit.shiny(C) : mat(C), PD = v.color ? kit.shiny(D) : mat(D), CH = kit.chrome('#cfd6df');
   const eye = robot.alive ? '#7dffce' : '#5b6472';
   const group = (x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); b.add(p); return p; };
-  // legs
+  const mesh = (p, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; p.add(o); return o; };
+  const sph = r => new THREE.SphereGeometry(r, 14, 10), cyl = (r, h, n = 14) => new THREE.CylinderGeometry(r, r, h, n), cone = (r, h) => new THREE.ConeGeometry(r, h, 8);
+  const flameM = () => new THREE.MeshBasicMaterial({ color: '#ff9a2e' });
+  // legs (the foot touches the ground at y = −.42 in the leg group)
   robot.legL = group(-.15, .42); robot.legR = group(.15, .42);
-  [robot.legL, robot.legR].forEach(l => {
-    if (!v.legs) { box(l, .18, .4, .2, NO, 0, -.2, 0); return; }
-    box(l, .12, .22, .14, G, 0, -.1, 0);
-    if (v.legs === 'boots') { box(l, .2, .14, .24, D, 0, -.27, .02); box(l, .22, .1, .32, K, 0, -.37, .05); }
-    if (v.legs === 'wheel') { const w = new THREE.Mesh(new THREE.CylinderGeometry(.19, .19, .13, 16), mat(K)); w.rotation.z = Math.PI / 2; w.position.y = -.24; w.castShadow = true; l.add(w); box(w, .07, .15, .28, LIT, 0, 0, 0, false); robot.spin.push(w); }
-    if (v.legs === 'spring') { [0, 1, 2].forEach(i => box(l, .2 - i % 2 * .07, .05, .2 - i % 2 * .07, i % 2 ? K : G, 0, -.2 - i * .06, 0)); box(l, .24, .07, .26, D, 0, -.38, 0); }
-    if (v.legs === 'jet') { box(l, .2, .16, .2, D, 0, -.24, 0); const f = new THREE.Mesh(new THREE.ConeGeometry(.09, .22, 8), new THREE.MeshBasicMaterial({ color: '#ff9a2e' })); f.rotation.x = Math.PI; f.position.y = -.4; l.add(f); robot.flame.push(f); }
+  [robot.legL, robot.legR].forEach((l, i) => {
+    const L = v.legs, s = i ? 1 : -1;
+    if (!L) { box(l, .18, .4, .2, NO, 0, -.2, 0); return; }
+    if (L !== 'stilt' && L !== 'pogo' && L !== 'hover') box(l, .12, .22, .14, G, 0, -.1, 0);
+    if (L === 'boots') { box(l, .2, .14, .24, PD, 0, -.27, .02); box(l, .22, .1, .32, K, 0, -.37, .05); }
+    if (L === 'wheel') { const w = mesh(l, cyl(.19, .13, 16), K, 0, -.24, 0, 0, 0, Math.PI / 2); box(w, .07, .15, .28, LIT, 0, 0, 0, false); robot.spin.push(w); }
+    if (L === 'spring') { [0, 1, 2].forEach(k => box(l, .2 - k % 2 * .07, .05, .2 - k % 2 * .07, k % 2 ? K : G, 0, -.2 - k * .06, 0)); box(l, .24, .07, .26, PD, 0, -.38, 0); }
+    if (L === 'jet') { box(l, .2, .16, .2, PD, 0, -.24, 0); robot.flame.push(mesh(l, cone(.09, .22), flameM(), 0, -.4, 0, Math.PI)); }
+    if (L === 'track') { box(l, .2, .2, .46, K, 0, -.32, .02); [-.16, 0, .16].forEach(z => box(l, .22, .05, .06, G, 0, -.21, z + .02, false)); }
+    if (L === 'ball') robot.spin.push(mesh(l, sph(.17), kit.shiny(i ? '#ffffff' : C), 0, -.25, 0));
+    if (L === 'skate') { box(l, .2, .16, .26, PD, 0, -.27, .02); box(l, .04, .06, .34, CH, 0, -.39, .02); }
+    if (L === 'duck') { box(l, .1, .12, .1, '#f28c38', 0, -.28, 0); box(l, .26, .05, .32, '#ffb13d', 0, -.4, .08); }
+    if (L === 'ski') { box(l, .18, .14, .22, PD, 0, -.29, 0); box(l, .14, .04, .7, s > 0 ? '#e4574f' : '#4aa8e8', 0, -.4, .08); }
+    if (L === 'hover') { box(l, .14, .18, .14, G, 0, -.1, 0); const r = mesh(l, new THREE.TorusGeometry(.14, .04, 6, 20), new THREE.MeshBasicMaterial({ color: '#5ff7ff' }), 0, -.32, 0, Math.PI / 2); r.castShadow = false; }
+    if (L === 'chicken') { box(l, .06, .22, .06, '#ffb13d', 0, -.3, 0); [-.4, 0, .4].forEach(a => { const t = box(l, .04, .03, .16, '#ffb13d', Math.sin(a) * .06, -.41, .07); t.rotation.y = a; }); box(l, .2, .14, .2, '#ffffff', 0, -.1, 0); }
+    if (L === 'pogo') { box(l, .14, .18, .14, PD, 0, -.08, 0); box(l, .04, .26, .04, CH, 0, -.28, 0); box(l, .2, .04, .2, '#e4574f', 0, -.4, 0); }
+    if (L === 'stilt') { box(l, .1, .44, .1, '#c98a4b', 0, -.2, 0); box(l, .16, .06, .16, '#8a5a2a', 0, -.4, 0); }
+    if (L === 'slipper') { box(l, .22, .05, .32, '#ff8fbf', 0, -.4, .05); box(l, .06, .08, .06, '#ffffff', 0, -.34, .1); }
+    if (L === 'paws') { box(l, .24, .14, .28, P, 0, -.34, .03); [-.07, 0, .07].forEach(x => box(l, .05, .04, .03, '#ffb3c8', x, -.36, .18, false)); }
   });
   // body
-  box(b, .64, .56, .44, v.body ? C : NO, 0, .7, 0);
+  box(b, .64, .56, .44, v.body ? P : NO, 0, .7, 0);
   if (v.body) {
-    box(b, .66, .08, .46, D, 0, .46, 0);
+    box(b, .66, .08, .46, PD, 0, .46, 0);
     const bx = (x, y, w, h, c) => box(b, w, h, .03, c, x, y, .235, false);
-    if (v.body === 'heart') { bx(-.07, .78, .12, .1, '#ff6b8f'); bx(.07, .78, .12, .1, '#ff6b8f'); bx(0, .72, .24, .08, '#ff6b8f'); bx(0, .65, .12, .08, '#ff6b8f'); }
-    if (v.body === 'star') { bx(0, .72, .3, .09, LIT); bx(0, .72, .09, .3, LIT); bx(0, .72, .19, .19, LIT); }
-    if (v.body === 'gear') { const w = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .05, 8), mat('#cfd6df')); w.rotation.x = Math.PI / 2; w.position.set(0, .72, .235); b.add(w); bx(0, .72, .1, .1, K); robot.spin.push(w); }
+    const pic = PIX[v.body];
+    if (pic) { bx(0, .72, .4, .4, '#2b2f3a'); pic.slice(1).forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== '.') bx(-.14 + c * .07, .86 - r * .07, .068, .068, ch === 'X' ? pic[0] : PIXC[ch]); })); }
+    if (v.body === 'gear') { const w = mesh(b, cyl(.16, .05, 8), CH, 0, .72, .235, Math.PI / 2); bx(0, .72, .1, .1, K); robot.spin.push(w); }
     if (v.body === 'screen') { bx(0, .72, .42, .28, K); [-.12, 0, .12].forEach((x, i) => bx(x, .68 + i * .03, .07, .1 + i * .06, '#7dffce')); }
   }
   // arms
   robot.armL = group(-.4, .88); robot.armR = group(.4, .88);
   [robot.armL, robot.armR].forEach((a, i) => {
-    const s = i ? 1 : -1;
-    if (!v.arms) { box(a, .16, .46, .18, NO, 0, -.2, 0); return; }
-    box(a, .2, .16, .22, D, 0, 0, 0);
-    if (v.arms !== 'wing') box(a, .12, .26, .14, G, 0, -.2, 0);
-    if (v.arms === 'claw') { [-.07, .07].forEach(x => box(a, .06, .16, .12, '#e4574f', x, -.4, 0)); box(a, .2, .07, .14, '#e4574f', 0, -.32, 0); }
-    if (v.arms === 'fist') box(a, .24, .22, .26, C, 0, -.4, 0);
-    if (v.arms === 'drill') { const c = new THREE.Mesh(new THREE.ConeGeometry(.12, .3, 8), mat('#cfd6df')); c.rotation.x = Math.PI; c.position.y = -.46; c.castShadow = true; a.add(c); robot.spin.push(c); }
-    if (v.arms === 'wing') [0, 1, 2].forEach(k => box(a, .34 - k * .07, .1, .07, k % 2 ? '#fff' : '#dff3ff', s * (.16 - k * .02), -.05 - k * .12, -.06));
+    const s = i ? 1 : -1, A = v.arms;
+    if (!A) { box(a, .16, .46, .18, NO, 0, -.2, 0); return; }
+    box(a, .2, .16, .22, PD, 0, 0, 0);
+    if (A !== 'wing' && A !== 'spring') box(a, .12, .26, .14, G, 0, -.2, 0);
+    if (A === 'claw') { [-.07, .07].forEach(x => box(a, .06, .16, .12, '#e4574f', x, -.4, 0)); box(a, .2, .07, .14, '#e4574f', 0, -.32, 0); }
+    if (A === 'fist') box(a, .24, .22, .26, P, 0, -.4, 0);
+    if (A === 'drill') robot.spin.push(mesh(a, cone(.12, .3), CH, 0, -.46, 0, Math.PI));
+    if (A === 'wing') [0, 1, 2].forEach(k => box(a, .34 - k * .07, .1, .07, k % 2 ? '#fff' : '#dff3ff', s * (.16 - k * .02), -.05 - k * .12, -.06));
+    if (A === 'hammer') { box(a, .06, .2, .06, '#8a5a2a', 0, -.4, 0); box(a, .14, .14, .3, CH, 0, -.52, 0); }
+    if (A === 'magnet') { [-.07, .07].forEach(x => { box(a, .07, .18, .1, '#e4574f', x, -.4, 0); box(a, .07, .06, .1, CH, x, -.52, 0); }); box(a, .21, .07, .1, '#e4574f', 0, -.33, 0); }
+    if (A === 'glove') box(a, .26, .26, .28, kit.shiny('#e4574f'), 0, -.42, 0);
+    if (A === 'hook') { box(a, .05, .14, .05, CH, 0, -.38, 0); box(a, .05, .05, .14, CH, 0, -.46, .05); box(a, .05, .1, .05, CH, 0, -.42, .11); }
+    if (A === 'torch') { box(a, .12, .14, .14, K, 0, -.4, 0); box(a, .12, .05, .14, new THREE.MeshBasicMaterial({ color: '#fff3a0' }), 0, -.49, 0, false); }
+    if (A === 'flower') { box(a, .04, .16, .04, '#4fb86a', 0, -.4, 0); mesh(a, sph(.07), '#ffd23f', 0, -.5, 0); [0, 1, 2, 3, 4].forEach(k => mesh(a, sph(.05), '#ff8fbf', Math.cos(k * 1.26) * .09, -.5, Math.sin(k * 1.26) * .09)); }
+    if (A === 'brush') { box(a, .05, .2, .05, '#c98a4b', 0, -.42, 0); box(a, .08, .1, .08, RAIN[i * 3], 0, -.55, 0); }
+    if (A === 'spring') { [0, 1, 2, 3].forEach(k => box(a, .16 - k % 2 * .06, .05, .16 - k % 2 * .06, k % 2 ? K : G, 0, -.1 - k * .07, 0)); box(a, .2, .18, .2, P, 0, -.42, 0); }
+    if (A === 'rocket') { box(a, .2, .2, .22, P, 0, -.36, 0); robot.flame.push(mesh(a, cone(.07, .16), flameM(), 0, -.18, -.16, -Math.PI / 2)); }
+    if (A === 'icecream') { mesh(a, cone(.08, .2), '#d9a05b', 0, -.4, 0); mesh(a, sph(.1), '#ff8fbf', 0, -.53, 0); }
+    if (A === 'shield') { box(a, .14, .16, .14, PD, 0, -.38, 0); box(a, .04, .36, .3, kit.shiny('#4aa8e8'), s * .1, -.38, 0); box(a, .045, .1, .1, LIT, s * .1, -.38, 0, false); }
   });
   // head
   const h = new THREE.Group(); h.position.y = 1.28; b.add(h);
-  if (!v.head) box(h, .54, .46, .48, NO, 0, 0, 0);
+  const H = v.head, HC = H === 'pumpkin' ? kit.shiny('#f28c38') : P;
+  if (!H) box(h, .54, .46, .48, NO, 0, 0, 0);
   else {
-    if (v.head === 'round') { const d = new THREE.Mesh(new THREE.SphereGeometry(.34, 18, 12), mat(C)); d.castShadow = true; h.add(d); }
-    else box(h, .62, .5, .5, C, 0, 0, 0);
-    box(h, .48, .28, .06, K, 0, 0, v.head === 'round' ? .3 : .24, false);
-    if (v.head === 'tv') { box(h, .05, .26, .05, G, 0, .36, 0); const bulb = new THREE.Mesh(new THREE.SphereGeometry(.08, 12, 8), new THREE.MeshBasicMaterial({ color: robot.alive ? '#ff5f6d' : '#8e98a6' })); bulb.position.y = .52; h.add(bulb); }
-    if (v.head === 'cat') [-.2, .2].forEach(x => { box(h, .18, .16, .12, D, x, .32, 0); box(h, .1, .12, .12, '#ffb3c8', x, .4, .01); });
-    if (v.head === 'horn') [-.26, .26].forEach(x => { box(h, .12, .2, .12, '#fff3d6', x, .33, 0); box(h, .08, .14, .08, '#fff3d6', x * 1.1, .47, 0); });
-    if (v.head === 'round') box(h, .3, .05, .3, LIT, 0, .34, 0);
+    if (H === 'round') mesh(h, sph(.34), HC, 0, 0, 0);
+    else if (H === 'star') { box(h, .5, .5, .44, HC, 0, 0, 0); [0, 1, 2, 3, 4].forEach(k => { const a = k * 1.2566 + Math.PI / 2; const t = mesh(h, cone(.12, .26), '#ffd23f', Math.cos(a) * .36, Math.sin(a) * .36, 0, 0, 0, a - Math.PI / 2); }); }
+    else box(h, .62, .5, .5, HC, 0, 0, 0);
+    if (H !== 'cyclops') box(h, .48, .28, .06, K, 0, 0, H === 'round' ? .3 : .24, false);
+    if (H === 'tv') { box(h, .05, .26, .05, G, 0, .36, 0); mesh(h, sph(.08), new THREE.MeshBasicMaterial({ color: robot.alive ? '#ff5f6d' : '#8e98a6' }), 0, .52, 0); }
+    if (H === 'cat') [-.2, .2].forEach(x => { box(h, .18, .16, .12, PD, x, .32, 0); box(h, .1, .12, .12, '#ffb3c8', x, .4, .01); });
+    if (H === 'horn') [-.26, .26].forEach(x => { box(h, .12, .2, .12, '#fff3d6', x, .33, 0); box(h, .08, .14, .08, '#fff3d6', x * 1.1, .47, 0); });
+    if (H === 'round') box(h, .3, .05, .3, LIT, 0, .34, 0);
+    if (H === 'bunny') [-.14, .14].forEach(x => { box(h, .12, .42, .08, P, x, .44, 0); box(h, .06, .32, .02, '#ffb3c8', x, .44, .05, false); });
+    if (H === 'bear') [-.24, .24].forEach(x => { mesh(h, sph(.11), PD, x, .27, 0); mesh(h, sph(.06), '#ffb3c8', x, .28, .06); });
+    if (H === 'antenna') [-.16, .16].forEach((x, k) => { box(h, .03, .3, .03, G, x, .4, 0); mesh(h, sph(.06), new THREE.MeshBasicMaterial({ color: k ? '#7dffce' : '#ffd23f' }), x, .57, 0); });
+    if (H === 'siren') { mesh(h, cyl(.12, .14), CH, 0, .3, 0); robot.siren = mesh(h, sph(.12), new THREE.MeshBasicMaterial({ color: '#ff4a4a' }), 0, .42, 0); }
+    if (H === 'cyclops') { box(h, .34, .3, .06, K, 0, .02, .24, false); mesh(h, sph(.11), new THREE.MeshBasicMaterial({ color: eye }), 0, .02, .27); }
+    if (H === 'crown') { box(h, .5, .1, .44, kit.chrome('#ffcc33'), 0, .3, 0); [-.18, 0, .18].forEach(x => box(h, .09, .14, .09, kit.chrome('#ffcc33'), x, .41, .17)); box(h, .07, .07, .03, '#e4574f', 0, .3, .23, false); }
+    if (H === 'prop') { box(h, .05, .16, .05, K, 0, .32, 0); const p = new THREE.Group(); p.position.y = .42; h.add(p); box(p, .7, .04, .1, '#e4574f', 0, 0, 0); box(p, .1, .04, .7, '#4aa8e8', 0, 0, 0); robot.spin.push(p); }
+    if (H === 'chef') { box(h, .5, .14, .44, '#ffffff', 0, .3, 0); mesh(h, sph(.2), '#ffffff', -.1, .48, 0); mesh(h, sph(.2), '#ffffff', .12, .5, 0); }
+    if (H === 'pumpkin') { box(h, .08, .14, .08, '#4fb86a', 0, .32, 0); [-.2, 0, .2].forEach(x => box(h, .04, .5, .52, shade('#f28c38', .8), x, 0, 0)); }
+    if (H === 'wizard') { mesh(h, cyl(.36, .04, 16), '#5a3d8a', 0, .27, 0); mesh(h, cone(.24, .6), '#5a3d8a', 0, .58, 0, -.15); box(h, .06, .06, .02, '#ffd23f', .06, .55, .16, false); }
   }
-  const z = v.head === 'round' ? .345 : v.head ? .285 : .25;
-  [-.12, .12].forEach(x => { const e = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: eye })); e.scale.set(.1, robot.alive ? .12 : .03, .02); e.position.set(x, .02, z); h.add(e); });
+  const z = H === 'round' ? .345 : H ? .285 : .25;
+  if (H !== 'cyclops') [-.12, .12].forEach(x => { const e = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: eye })); e.scale.set(.1, robot.alive ? .12 : .03, .02); e.position.set(x, .02, z); h.add(e); });
   if (robot.alive) { const m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: eye })); m.scale.set(.18, .035, .02); m.position.set(0, -.09, z); h.add(m); }
   robot.head = h;
 }
+const RAIN = ['#e4574f', '#f28c38', '#ffd23f', '#4fb86a', '#4aa8e8', '#9a6fd0'];
 function poseRobot(time, mode) {
   const walk = mode === 'walk', sw = walk ? Math.sin(time * 11) * .6 : 0, b = robot.bodyG;
   b.position.y = walk ? Math.abs(Math.sin(time * 11)) * .06 : mode === 'cheer' ? Math.abs(Math.sin(time * 7)) * .3 : robot.alive ? Math.sin(time * 2.4) * .02 : 0;
@@ -278,7 +329,9 @@ function pressKey(k) {
   turnTo((me.dir + { r: 1, b: 2, l: 3 }[k]) % 4); kit.tones([520], .05, 'triangle', .08);
 }
 const release = k => { if (held === 'f' && k === 'f') held = null; else if (typeof held === 'number' && { f: 0, r: 1, b: 2, l: 3 }[k] === held) held = null; };
-document.querySelectorAll('.cross .f-pad').forEach(b => fk.hold(b, () => pressKey(b.dataset.k), () => release(b.dataset.k)));
+// Joystick: up = walk forward, left / right = turn, down = turn around (map view: plain directions)
+const JK = { u: 'f', l: 'l', r: 'r', d: 'b' };
+fk.joystick($('joy'), { onDir: (d, old) => { if (old) release(JK[old]); if (d) pressKey(JK[d]); } });
 const KEYS = { ArrowUp: 'f', w: 'f', ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowDown: 'b', s: 'b' };
 addEventListener('keydown', e => { const k = KEYS[e.key]; if (!k || state !== 'play') return; e.preventDefault(); if (!e.repeat) pressKey(k); });
 addEventListener('keyup', e => { const k = KEYS[e.key]; if (k) release(k); });

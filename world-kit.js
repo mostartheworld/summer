@@ -66,9 +66,13 @@
     const UNIT = new THREE.BoxGeometry(1, 1, 1);
     const matCache = {};
     kit.UNIT = UNIT;
-    kit.mat = color => matCache[color] || (matCache[color] = new THREE.MeshLambertMaterial({ color }));
+    // Soft "painted plastic" look: lit by the sun + a sky reflection (scene.environment, set by createStage)
+    kit.mat = color => matCache[color] || (matCache[color] = new THREE.MeshStandardMaterial({ color, roughness: .78, metalness: 0, envMapIntensity: .55 }));
+    // Glossy paint (cars, ships) and polished metal (chrome pipes, rims)
+    kit.shiny = color => matCache['s' + color] || (matCache['s' + color] = new THREE.MeshStandardMaterial({ color, roughness: .32, metalness: .1, envMapIntensity: 1 }));
+    kit.chrome = color => matCache['c' + color] || (matCache['c' + color] = new THREE.MeshStandardMaterial({ color, roughness: .22, metalness: .9, envMapIntensity: 1.3 }));
     kit.box = function (parent, w, h, d, color, x, y, z, shadows = true) {
-      const m = new THREE.Mesh(UNIT, kit.mat(color));
+      const m = new THREE.Mesh(UNIT, typeof color === 'string' ? kit.mat(color) : color);   // a colour or a material
       m.scale.set(w, h, d); m.position.set(x, y, z);
       m.castShadow = shadows; m.receiveShadow = true;
       parent.add(m);
@@ -178,7 +182,23 @@
       renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      // Film-like colour: bright parts roll off softly instead of clipping to flat white
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
       const scene = new THREE.Scene();
+      // A small blurred sky (blue top, warm horizon, ground below) that shiny things reflect
+      try {
+        const sky = new THREE.Scene(), g = new THREE.SphereGeometry(10, 24, 12), col = [], c = new THREE.Color(), pos = g.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const y = pos.getY(i) / 10;
+          if (y > 0) c.set('#fff2dc').lerp(new THREE.Color('#8cc8ff'), Math.min(1, y * 1.6)); else c.set('#fff2dc').lerp(new THREE.Color('#7d6a55'), Math.min(1, -y * 3));
+          col.push(c.r, c.g, c.b);
+        }
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        sky.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+        const sunBlob = new THREE.Mesh(new THREE.SphereGeometry(1.2, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' })); sunBlob.position.set(5, 7, 4); sky.add(sunBlob);
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(sky, .03).texture; pmrem.dispose();
+      } catch (e) {}
       if (fog) scene.fog = new THREE.Fog(fog, 55, 110);
       const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 500);
       const controls = new OrbitControls(camera, canvas);
@@ -193,7 +213,7 @@
       sun.castShadow = true;
       sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
       Object.assign(sun.shadow.camera, { left: -shadowSize, right: shadowSize, top: shadowSize, bottom: -shadowSize, near: 1, far: 120 });
-      sun.shadow.bias = -.0005; sun.shadow.normalBias = .03;
+      sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; sun.shadow.radius = 3;
       scene.add(sun, sun.target);
       function resize() {
         renderer.setSize(innerWidth, innerHeight, false);

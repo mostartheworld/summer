@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🐠 เรือดำน้ำ — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css">
+<link rel="stylesheet" href="floor-theme.css">
+<style>
+  .f-hud .box { white-space: nowrap; }
+  .f-hud .hearts { font-size: 15px; letter-spacing: -1px; }
+  .pads-r { display: flex; gap: 10px; align-items: flex-end; }
+  .f-pad.go.boost { background: #1f8fb3; }
+  .f-pad.go:disabled { opacity: .55; }
+  /* the swim button after the submarine sinks */
+  .swim { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 6; display: none; min-width: 230px; min-height: 96px; border: none; border-radius: 30px;
+    background: #2fb36a; color: #fff; font: 700 30px 'Noto Sans Thai', sans-serif; box-shadow: 0 8px 0 #1f8a4f; cursor: pointer; touch-action: manipulation; }
+  .swim.show { display: block; animation: swim-pulse 1s ease-in-out infinite; }
+  .swim:active { transform: translateX(-50%) translateY(5px); box-shadow: 0 3px 0 #1f8a4f; }
+  @keyframes swim-pulse { 50% { filter: brightness(1.12); } }
+  @media (prefers-reduced-motion: reduce) { .swim.show { animation: none; } }
+  @media (max-width: 480px) { .f-pads .f-pad { width: 68px; height: 72px; } .f-pads .f-pad.go { width: auto; min-width: 84px; padding: 0 10px; font-size: 17px; } .pads-r { gap: 8px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#fff"></div>
+<canvas class="w-canvas" id="world"></canvas>
+
+<div class="w-top">
+  <div class="w-pill w-title">🐠 เรือดำน้ำ <span class="en">· SUBMARINE</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<div class="f-pads" id="pads">
+  <div id="joy"></div>
+  <div class="pads-r">
+    <button class="f-pad" id="sonarBtn" title="โซนาร์ ไล่สัตว์ทะเล Sonar">📡</button>
+    <button class="f-pad go boost" id="boostBtn" title="บูสต์ Boost">🚀 บูสต์</button>
+  </div>
+</div>
+<button class="swim" id="swimBtn">🏊 ว่ายน้ำ!</button>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">🐠</div>
+  <h2>โหลดฉาก 3D ไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="world-kit.js"></script>
+<script src="floor-kit.js"></script>
+<script>
+  setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
+</script>
+
+<script type="module">
+/* =========================================================
+   ชั้น 6 — เรือดำน้ำ (Submarine)
+   maths gate → build a submarine: windscreen, body, wings, propellers on the wings, boost pipes, colour (15 of each)
+   → dive forward, looking straight ahead; joystick = up / down / left / right
+   Sea animals swim across: dodge them. 8 bumps → the submarine stops and sinks
+   → Summer climbs out: tap 🏊 ว่ายน้ำ! to swim up to the surface and to the island
+   🚀 boost · 📡 sonar scares animals away · ⚪ pearls = stars
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(6);
+const { box, mat, shade } = kit;
+const $ = id => document.getElementById(id);
+kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
+const stage = kit.createStage({ canvas: $('world'), shadowSize: 16 });
+const { scene, camera, controls, sun, hemi } = stage;
+controls.enabled = false; controls.enableDamping = false;
+const fx = kit.createConfetti(scene);
+const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ── Game numbers (easy to tune) ──
+const HULL = 8, SAFE = 1.5;                        // bumps before it sinks, seconds of safety after a bump
+const SPEED0 = 9, SPEED_UP = .09, SPEED_MAX = 20;  // units per second, + per second, limit
+const SPAWN = [1.35, .55];                          // seconds between animals: start → hardest
+const BOX_X = 6, BOX_Y = [1.4, 10];                 // where the submarine can go
+const SURF = 14, ISLAND_Z = -34;                    // water surface height, island (for the swim to land)
+const BOOST_ADD = 9, BOOST_TIME = 1.6, BOOST_WAIT = 3.5, SONAR_WAIT = 5;
+
+// ── Parts (15 of each) ──
+const o3 = list => list.map(([id, th, emoji]) => ({ id, th, emoji }));
+const PARTS = [
+  { id: 'glass', th: 'กระจกหน้า', emoji: '🪟', options: o3([['dome', 'โดม', '🫧'], ['round', 'ช่องกลม', '⭕'], ['visor', 'แถบยาว', '🥽'], ['triple', '3 ช่อง', '🔵'], ['goggles', 'แว่นตา', '👓'], ['big', 'ฟองยักษ์', '🔮'], ['heart', 'หัวใจ', '💗'], ['star', 'ดาว', '⭐'],
+    ['square', 'สี่เหลี่ยม', '🟦'], ['slit', 'ช่องแคบ', '➖'], ['pink', 'โดมชมพู', '🌸'], ['gold', 'ขอบทอง', '🪙'], ['cat', 'หน้าแมว', '🐱'], ['diamond', 'เพชร', '💎'], ['rainbow', 'ขอบรุ้ง', '🌈']]) },
+  { id: 'body', th: 'ตัวเรือ', emoji: '🚢', options: o3([['classic', 'เรือดำน้ำ', '🟡'], ['fish', 'ปลา', '🐟'], ['whale', 'วาฬ', '🐋'], ['shark', 'ฉลาม', '🦈'], ['turtle', 'เต่า', '🐢'], ['ufo', 'จานบิน', '🛸'], ['rocket', 'จรวด', '🚀'], ['box', 'กล่อง', '📦'],
+    ['bubble', 'ฟองกลม', '🫧'], ['duck', 'เป็ดยาง', '🦆'], ['octopus', 'ปลาหมึก', '🐙'], ['puffer', 'ปลาปักเป้า', '🐡'], ['dolphin', 'โลมา', '🐬'], ['egg', 'ไข่', '🥚'], ['bus', 'รถบัส', '🚌']]) },
+  { id: 'wing', th: 'ปีกยาน', emoji: '🪽', options: o3([['fin', 'ครีบสั้น', '🐠'], ['delta', 'สามเหลี่ยม', '📐'], ['long', 'ปีกยาว', '✈️'], ['manta', 'กระเบน', '🦈'], ['double', 'สองชั้น', '🛩️'], ['round', 'จานกลม', '🥏'], ['shark', 'ครีบฉลาม', '🔻'], ['turtle', 'ครีบเต่า', '🐢'],
+    ['bat', 'ค้างคาว', '🦇'], ['stubby', 'ปีกจิ๋ว', '🐣'], ['x', 'กากบาท', '✖️'], ['ring', 'วงแหวน', '🪐'], ['whale', 'ครีบวาฬ', '🐋'], ['dragon', 'มังกร', '🐉'], ['leaf', 'ใบไม้', '🍃']]) },
+  { id: 'prop', th: 'ใบพัดที่ปีก', emoji: '🌀', options: o3([['two', '2 ใบ', '2️⃣'], ['three', '3 ใบ', '3️⃣'], ['four', '4 ใบ', '4️⃣'], ['six', '6 ใบ', '6️⃣'], ['ducted', 'มีวงครอบ', '⭕'], ['big', 'ใบใหญ่', '🌀'], ['tiny', 'ใบจิ๋ว', '🔹'], ['gold', 'ใบทอง', '🥇'],
+    ['rainbow', 'ใบสายรุ้ง', '🌈'], ['flower', 'ดอกไม้', '🌸'], ['star', 'ดาว', '⭐'], ['fan', 'พัดลม', '🪭'], ['twin', 'คู่หน้าหลัง', '👯'], ['glow', 'เรืองแสง', '💡'], ['paddle', 'กังหันพาย', '🎡']]) },
+  { id: 'boost', th: 'ท่อ boost', emoji: '🚀', options: o3([['one', '1 ท่อ', '1️⃣'], ['two', '2 ท่อ', '2️⃣'], ['three', '3 ท่อ', '3️⃣'], ['four', '4 ท่อ', '4️⃣'], ['big', 'ท่อใหญ่', '💥'], ['side', 'ข้างลำ', '↔️'], ['ring', 'วงแหวน', '⭕'], ['blue', 'ไฟฟ้า', '💙'],
+    ['green', 'ไฟเขียว', '💚'], ['pink', 'ไฟชมพู', '💗'], ['purple', 'ไฟม่วง', '💜'], ['rainbow', 'สายรุ้ง', '🌈'], ['bubble', 'ฟองอากาศ', '🫧'], ['gold', 'ท่อทอง', '🥇'], ['torpedo', 'ท่อยาว', '🧨']]) },
+  { id: 'color', th: 'สี', emoji: '🎨', options: fk.COLORS },
+];
+const valid = (cat, id) => PARTS.find(p => p.id === cat).options.some(o => o.id === id);
+const RAINBOW = ['#e4574f', '#f28c38', '#ffd23f', '#4fb86a', '#4aa8e8', '#9a6fd0'];
+const BOOSTS = {
+  one: { xs: [[0, 0]] }, two: { xs: [[-.3, 0], [.3, 0]] }, three: { xs: [[-.36, -.1], [.36, -.1], [0, .25]] }, four: { xs: [[-.25, -.22], [.25, -.22], [-.25, .22], [.25, .22]], r: .13 },
+  big: { xs: [[0, 0]], r: .36 }, side: { xs: [[-1.05, -.1], [1.05, -.1]], r: .16 }, ring: { xs: [[0, 0]], ring: true, flame: '#ffe066' },
+  blue: { xs: [[-.3, 0], [.3, 0]], flame: '#5fb8ff' }, green: { xs: [[-.3, 0], [.3, 0]], flame: '#6dff8a' }, pink: { xs: [[-.3, 0], [.3, 0]], flame: '#ff7ad0' },
+  purple: { xs: [[-.36, -.1], [.36, -.1], [0, .25]], flame: '#b77dff' }, rainbow: { xs: [[-.36, -.1], [.36, -.1], [0, .25]], flame: RAINBOW },
+  bubble: { xs: [[0, 0]], r: .26, flame: '#cfefff', bubbles: true }, gold: { xs: [[-.3, 0], [.3, 0]], gold: true }, torpedo: { xs: [[-.42, -.2], [.42, -.2]], r: .14, long: true },
+};
+
+// ── The submarine (points to −z): g → tilt → model ──
+const GEO = { sph: new THREE.SphereGeometry(1, 20, 14), cyl: new THREE.CylinderGeometry(1, 1, 1, 18), cone: new THREE.ConeGeometry(1, 1, 10), tor: new THREE.TorusGeometry(1, .08, 8, 32) };
+const GLASS = c => new THREE.MeshStandardMaterial({ color: c || '#bfe7ff', transparent: true, opacity: .55, roughness: .05, metalness: .1 });
+const glowM = c => new THREE.MeshBasicMaterial({ color: c });
+const sub = { g: new THREE.Group(), tilt: new THREE.Group(), m: new THREE.Group(), props: [], tips: [], flames: [] };
+sub.g.add(sub.tilt); sub.tilt.add(sub.m); scene.add(sub.g);
+function buildSub(v) {
+  const g = sub.m; g.clear(); sub.props = []; sub.tips = []; sub.flames = [];
+  const NO = '#c9ced6', C = v.color ? fk.colorOf(v.color) : NO, D = shade(C, .72), P = v.color ? kit.shiny(C) : mat(NO), PD = v.color ? kit.shiny(D) : mat(shade(NO, .8)), CH = kit.chrome('#cfd6df'), GOLD = kit.chrome('#ffcc33');
+  const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0, p = g) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; p.add(o); return o; };
+  const bx = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0, p = g) => add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz, p);
+  // body: front about z −1.6, back about +1.6, sides about x ±.75
+  const B = v.body; let fz = -1.6, top = .7;
+  if (!B) { add(GEO.sph, NO, 0, 0, 0, .7, .65, 1.5); }
+  if (B === 'classic') { add(GEO.cyl, P, 0, 0, 0, .7, 2.4, .7, Math.PI / 2); add(GEO.sph, P, 0, 0, -1.2, .7, .7, .55); add(GEO.sph, P, 0, 0, 1.2, .7, .7, .55); bx(.5, .5, .9, PD, 0, .8, .2); add(GEO.cyl, CH, .1, 1.25, -.05, .05, .5, .05); bx(.06, .06, .2, CH, .1, 1.48, -.12); fz = -1.72; top = 1.05; }
+  if (B === 'fish') { add(GEO.sph, P, 0, 0, 0, .75, .7, 1.5); bx(.08, .9, .8, PD, 0, 0, 1.75, .5); bx(.08, .5, .6, PD, 0, .75, .2, -.4); fz = -1.48; }
+  if (B === 'whale') { add(GEO.sph, P, 0, 0, 0, .85, .75, 1.6); add(GEO.sph, '#f4f7fa', 0, -.32, -.2, .7, .4, 1.3); bx(1.4, .08, .5, PD, 0, .1, 1.75); fz = -1.58; }
+  if (B === 'shark') { add(GEO.sph, P, 0, 0, 0, .65, .6, 1.7); bx(.08, .8, .6, PD, 0, .75, .1, -.5); bx(.08, 1.1, .6, PD, 0, .1, 1.8, .4); add(GEO.sph, '#f4f7fa', 0, -.25, -.4, .5, .35, 1.2);
+    for (let i = 0; i < 5; i++) bx(.1, .1, .05, '#ffffff', -.2 + i * .1, -.24, -1.55, 0, 0, Math.PI / 4); fz = -1.68; }
+  if (B === 'turtle') { add(GEO.sph, P, 0, 0, 0, .95, .6, 1.35); [[-.4, -.3], [.4, -.3], [0, .4], [-.4, .7], [.4, .7], [0, -.8]].forEach(([x, z]) => bx(.34, .1, .34, PD, x, .52, z, 0, .8)); add(GEO.sph, '#9be24a', 0, -.12, -1.45, .32); fz = -1.4; }
+  if (B === 'ufo') { add(GEO.cyl, P, 0, 0, 0, 1.25, .34, 1.25); add(GEO.sph, PD, 0, -.12, 0, 1.0, .25, 1.0); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(GEO.sph, glowM(i % 2 ? '#ffd23f' : '#7dffce'), Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2, .09); } fz = -1.15; top = .3; }
+  if (B === 'rocket') { add(GEO.cyl, P, 0, 0, .2, .6, 2.6, .6, Math.PI / 2); add(GEO.cone, '#f4f7fa', 0, 0, -1.55, .6, .9, .6, -Math.PI / 2); [0, 1, 2, 3].forEach(k => bx(.06, .7, .5, PD, 0, 0, 1.3, 0, 0, k * Math.PI / 2)); fz = -1.3; }
+  if (B === 'box') { bx(1.4, 1.2, 3, P, 0, 0, 0); bx(1.44, .12, 3.04, PD, 0, -.3, 0); for (let i = 0; i < 6; i++) [-.71, .71].forEach(x => add(GEO.sph, CH, x, .4, -1.2 + i * .48, .05)); fz = -1.52; top = .6; }
+  if (B === 'bubble') { add(GEO.sph, P, 0, 0, 0, 1.05); bx(.3, .3, .3, PD, 0, 1.05, 0); fz = -1.0; top = 1.05; }
+  if (B === 'duck') { add(GEO.sph, P, 0, 0, .2, .9, .7, 1.3); add(GEO.sph, P, 0, .85, -.6, .5); bx(.4, .12, .45, '#f28c38', 0, .78, -1.15); [-.2, .2].forEach(x => add(GEO.sph, '#2b2f38', x, .98, -1.0, .07)); bx(.1, .5, .5, PD, 0, .35, 1.45, -.5); fz = -1.15; top = 1.3; }
+  if (B === 'octopus') { add(GEO.sph, P, 0, .2, 0, .95, 1.0, 1.1); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const t = bx(.18, .18, 1.4, PD, Math.cos(a) * .55, -.3 + Math.sin(a) * .35, 1.2, .25 * Math.sin(a), -.25 * Math.cos(a)); t.userData.tent = true; } fz = -1.05; top = 1.2; }
+  if (B === 'puffer') { add(GEO.sph, P, 0, 0, 0, .95); for (let i = 0; i < 26; i++) { const u = Math.acos(1 - 2 * (i + .5) / 26), w = i * 2.4, n = new THREE.Vector3(Math.sin(u) * Math.cos(w), Math.cos(u), Math.sin(u) * Math.sin(w)); const s = add(GEO.cone, '#fff3d6', n.x * 1.02, n.y * 1.02, n.z * 1.02, .07, .26, .07); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); } fz = -.98; }
+  if (B === 'dolphin') { add(GEO.sph, P, 0, 0, 0, .6, .6, 1.8); add(GEO.cyl, P, 0, -.1, -1.85, .18, .5, .2, Math.PI / 2); bx(.08, .6, .5, PD, 0, .6, .2, -.5); bx(1.2, .08, .45, PD, 0, .05, 1.9); add(GEO.sph, '#f4f7fa', 0, -.25, -.3, .45, .3, 1.3); fz = -1.62; }
+  if (B === 'egg') { add(GEO.sph, P, 0, 0, 0, .8, .85, 1.25); [[.5, .3, -.3], [-.55, .1, .4], [.2, .6, .6], [-.3, -.4, -.6]].forEach(([x, y, z]) => add(GEO.sph, PD, x, y, z, .16, .16, .1)); fz = -1.2; top = .85; }
+  if (B === 'bus') { bx(1.5, 1.3, 3.2, P, 0, .1, 0); for (let i = 0; i < 4; i++) [-.76, .76].forEach(x => bx(.04, .4, .5, GLASS(), x, .35, -1 + i * .65)); bx(1.52, .12, 3.22, '#2b2f38', 0, -.4, 0); [-.6, .6].forEach(x => bx(.24, .14, .04, glowM('#fff6c2'), x, -.2, -1.61)); fz = -1.62; top = .75; }
+  sub.top = top;
+  // windscreen (Summer's yellow helmet just behind it)
+  const W = v.glass, y0 = B === 'duck' ? .2 : .15, z0 = fz;
+  bx(.36, .34, .34, '#ffd23f', 0, y0 + .02, z0 + .25); bx(.28, .1, .03, '#34495e', 0, y0 + .06, z0 + .07);
+  const port = (x, y, r, rim = CH, glass = GLASS()) => { add(GEO.tor, rim, x, y, z0 - .02, r, r, r * 1.6); add(GEO.cyl, glass, x, y, z0 - .01, r * .95, .04, r * .95, Math.PI / 2); };
+  if (!W) add(GEO.sph, NO, 0, y0, z0 + .1, .3, .3, .2);
+  if (W === 'dome') add(GEO.sph, GLASS(), 0, y0 + .15, z0 + .15, .48, .45, .45);
+  if (W === 'round') port(0, y0, .36);
+  if (W === 'visor') { bx(1.0, .32, .12, GLASS(), 0, y0, z0); bx(1.08, .06, .14, CH, 0, y0 + .19, z0); bx(1.08, .06, .14, CH, 0, y0 - .19, z0); }
+  if (W === 'triple') [-.32, 0, .32].forEach((x, i) => port(x, y0 + (i === 1 ? .12 : -.02), .17));
+  if (W === 'goggles') { [-.22, .22].forEach(x => port(x, y0, .22, PD)); bx(.12, .06, .06, PD, 0, y0, z0 - .02); }
+  if (W === 'big') add(GEO.sph, GLASS(), 0, y0, z0 + .05, .62, .6, .5);
+  if (W === 'heart') { [['.X.X.', 0], ['XXXXX', 1], ['XXXXX', 2], ['.XXX.', 3], ['..X..', 4]].forEach(([row, r]) => [...row].forEach((ch, c) => { if (ch === 'X') bx(.1, .1, .06, GLASS('#ffb3c8'), -.2 + c * .1, y0 + .2 - r * .1, z0 - .02); })); }
+  if (W === 'star') [0, Math.PI / 4].forEach(r => bx(.48, .48, .06, GLASS('#fff3a0'), 0, y0, z0 - .02, 0, 0, r));
+  if (W === 'square') { bx(.6, .48, .06, GLASS(), 0, y0, z0 - .02); bx(.7, .06, .08, CH, 0, y0 + .26, z0 - .02); bx(.7, .06, .08, CH, 0, y0 - .26, z0 - .02); }
+  if (W === 'slit') { bx(.9, .12, .08, GLASS('#7dd8ff'), 0, y0 + .05, z0 - .02); bx(.96, .2, .04, PD, 0, y0 + .05, z0 + .02); }
+  if (W === 'pink') add(GEO.sph, GLASS('#ffb3d9'), 0, y0 + .15, z0 + .15, .5, .46, .46);
+  if (W === 'gold') port(0, y0, .38, GOLD);
+  if (W === 'cat') { add(GEO.sph, GLASS(), 0, y0, z0 + .05, .45, .34, .3); [-1, 1].forEach(s => add(GEO.cone, PD, s * .28, y0 + .42, z0 + .1, .12, .26, .1)); }
+  if (W === 'diamond') bx(.5, .5, .06, GLASS('#8ff0ff'), 0, y0, z0 - .02, 0, 0, Math.PI / 4);
+  if (W === 'rainbow') { RAINBOW.slice(0, 4).forEach((c, i) => add(GEO.tor, kit.shiny(c), 0, y0, z0 - .02 - i * .01, .5 - i * .06, .5 - i * .06, .8)); add(GEO.cyl, GLASS(), 0, y0, z0, .3, .04, .3, Math.PI / 2); }
+  // wings: each wing gives a tip where a propeller sits
+  const Wg = v.wing, sideX = B === 'ufo' ? 1.2 : B === 'bus' || B === 'box' ? .75 : B === 'bubble' || B === 'puffer' || B === 'octopus' ? .95 : .8;
+  const tips = [];
+  const side = f => [-1, 1].forEach(f);
+  if (!Wg) side(k => { bx(.6, .1, .5, NO, k * (sideX + .25), 0, .2); tips.push([k * (sideX + .6), 0, .25]); });
+  if (Wg === 'fin') side(k => { bx(.7, .08, .5, PD, k * (sideX + .3), 0, .3); tips.push([k * (sideX + .7), 0, .35]); });
+  if (Wg === 'delta') side(k => { bx(1.1, .08, .9, PD, k * (sideX + .5), 0, .4); bx(.6, .08, .5, P, k * (sideX + .9), 0, .65); tips.push([k * (sideX + 1.15), 0, .5]); });
+  if (Wg === 'long') side(k => { bx(1.8, .08, .45, P, k * (sideX + .85), 0, .1); tips.push([k * (sideX + 1.8), 0, .2]); });
+  if (Wg === 'manta') side(k => { bx(1.6, .07, 1.2, PD, k * (sideX + .6), -.05, .2, 0, k * .4, 0); tips.push([k * (sideX + 1.35), -.05, .5]); });
+  if (Wg === 'double') side(k => { [-.2, .25].forEach(y => bx(1.2, .07, .45, y > 0 ? P : PD, k * (sideX + .55), y, .2)); bx(.07, .5, .4, CH, k * (sideX + 1.05), .02, .2); tips.push([k * (sideX + 1.2), .02, .3]); });
+  if (Wg === 'round') side(k => { add(GEO.cyl, PD, k * (sideX + .55), 0, .2, .55, .08, .55); tips.push([k * (sideX + 1.05), 0, .3]); });
+  if (Wg === 'shark') side(k => { bx(.9, .08, .6, PD, k * (sideX + .35), -.25, .2, 0, 0, -k * .4); tips.push([k * (sideX + .8), -.55, .3]); });
+  if (Wg === 'turtle') side(k => { add(GEO.sph, '#9be24a', k * (sideX + .45), -.1, -.3, .6, .1, .3, 0, k * .5); tips.push([k * (sideX + .95), -.1, .1]); });
+  if (Wg === 'bat') side(k => { bx(1.3, .06, .7, '#3a3f4b', k * (sideX + .6), .05, .3); [0, 1, 2].forEach(i => bx(.08, .06, .3, '#3a3f4b', k * (sideX + .2 + i * .4), .05, .75)); tips.push([k * (sideX + 1.25), .05, .3]); });
+  if (Wg === 'stubby') side(k => { bx(.36, .08, .3, P, k * (sideX + .15), 0, .2); tips.push([k * (sideX + .4), 0, .25]); });
+  if (Wg === 'x') [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([k, u]) => { bx(1.0, .07, .45, u > 0 ? P : PD, k * (sideX + .3), u * .35, .5, 0, 0, k * u * .6); tips.push([k * (sideX + .75), u * .7, .55]); });
+  if (Wg === 'ring') { add(GEO.tor, PD, 0, 0, .3, sideX + .55, sideX + .55, sideX + .55); side(k => tips.push([k * (sideX + .55), 0, .35])); }
+  if (Wg === 'whale') side(k => { bx(1.2, .07, .45, PD, k * (sideX + .45), -.3, -.2, 0, k * .3, -k * .5); tips.push([k * (sideX + .95), -.75, 0]); });
+  if (Wg === 'dragon') side(k => { bx(1.3, .06, .8, '#e4574f', k * (sideX + .6), .2, .3, 0, 0, k * .35); [0, 1, 2].forEach(i => add(GEO.cone, '#ffd23f', k * (sideX + .2 + i * .4), .4 + i * .14, .3, .08, .3, .08)); tips.push([k * (sideX + 1.2), .45, .35]); });
+  if (Wg === 'leaf') side(k => { add(GEO.sph, '#4fb86a', k * (sideX + .6), 0, .2, .7, .05, .35, 0, k * .3); bx(1.2, .06, .04, '#2f7a4f', k * (sideX + .55), .02, .2, 0, k * .3); tips.push([k * (sideX + 1.2), 0, .4]); });
+  // propellers at the tips (spin round the z axis; the paddle wheel spins round x)
+  const PR = v.prop;
+  tips.forEach(([x, y, z]) => {
+    const pg = new THREE.Group(); pg.position.set(x, y, z + .3); g.add(pg);
+    add(GEO.cyl, CH, 0, 0, -.25, .1, .5, .1, Math.PI / 2, 0, 0, pg);
+    if (!PR) { bx(.5, .08, .04, NO, 0, 0, 0, 0, 0, 0, pg); return; }
+    const spin = new THREE.Group(); pg.add(spin); sub.props.push(spin);
+    add(GEO.sph, PR === 'gold' ? GOLD : CH, 0, 0, 0, .1, .1, .1, 0, 0, 0, spin);
+    const blades = (n, len, wid, mats) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, m = mats[i % mats.length]; const b = bx(wid, len, .03, m, Math.sin(a) * len / 2, Math.cos(a) * len / 2, 0, .35, 0, -a, spin); b.castShadow = false; } };
+    const pc = P;
+    if (PR === 'two') blades(2, .6, .14, [pc]);
+    if (PR === 'three') blades(3, .55, .14, [pc]);
+    if (PR === 'four') blades(4, .5, .13, [pc]);
+    if (PR === 'six') blades(6, .45, .1, [pc]);
+    if (PR === 'ducted') { blades(4, .45, .12, [pc]); add(GEO.tor, PD, 0, 0, 0, .3, .3, .6, 0, 0, 0, pg); }
+    if (PR === 'big') blades(3, .9, .18, [pc]);
+    if (PR === 'tiny') blades(3, .3, .1, [pc]);
+    if (PR === 'gold') blades(3, .55, .14, [GOLD]);
+    if (PR === 'rainbow') blades(6, .5, .12, RAINBOW.map(c => kit.shiny(c)));
+    if (PR === 'flower') { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(GEO.sph, '#ff8fbf', Math.sin(a) * .22, Math.cos(a) * .22, 0, .13, .13, .05, 0, 0, 0, spin); } add(GEO.sph, '#ffd23f', 0, 0, -.02, .12, .12, .05, 0, 0, 0, spin); }
+    if (PR === 'star') blades(5, .5, .16, [kit.shiny('#ffd23f')]);
+    if (PR === 'fan') { blades(4, .42, .16, [mat('#f4f7fa')]); bx(.5, .5, .04, CH, 0, 0, .1, 0, 0, 0, pg).material = GLASS('#dfe6ee'); }
+    if (PR === 'twin') { blades(3, .5, .13, [pc]); const s2 = new THREE.Group(); s2.position.z = -.5; pg.add(s2); sub.props.push(s2); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .5; bx(.13, .5, .03, PD, Math.sin(a) * .25, Math.cos(a) * .25, 0, .35, 0, -a, s2); } }
+    if (PR === 'glow') blades(4, .5, .1, [glowM('#7dffff'), glowM('#ff7af0')]);
+    if (PR === 'paddle') { spin.userData.axis = 'x'; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; bx(.3, .06, .3, kit.shiny('#c98a4b'), 0, Math.sin(a) * .3, Math.cos(a) * .3, a, 0, 0, spin); } }
+  });
+  // boost pipes at the back
+  const BO = BOOSTS[v.boost], bz = B === 'ufo' ? 1.1 : B === 'bubble' || B === 'puffer' ? 1.0 : B === 'octopus' ? 1.1 : 1.55;
+  if (!BO) bx(.4, .3, .3, NO, 0, 0, bz + .1);
+  else BO.xs.forEach(([x, y], i) => {
+    const r = BO.r || .18, len = BO.long ? 1.2 : .5, fc = Array.isArray(BO.flame) ? BO.flame[i % BO.flame.length] : BO.flame || '#ffb13d';
+    if (BO.ring) { add(GEO.tor, CH, x, y, bz + .3, .32, .32, .7); add(GEO.cyl, '#5b6472', x, y, bz + .1, .14, .4, .14, Math.PI / 2); }
+    else { add(GEO.cyl, BO.gold ? GOLD : BO.long ? PD : CH, x, y, bz + len / 2 - .1, r, len, r, Math.PI / 2); add(GEO.cyl, '#2b2f38', x, y, bz + len - .08, r * .75, .04, r * .75, Math.PI / 2); }
+    const tip = new THREE.Object3D(); tip.position.set(x, y, bz + len + .05); g.add(tip); sub.tips.push(tip);
+    const f = add(GEO.cone, new THREE.MeshBasicMaterial({ color: fc, transparent: true, opacity: .85 }), x, y, bz + len + .45, r * .9, .8, r * .9, Math.PI / 2); f.castShadow = false; f.visible = false; f.userData.r = r * .9; sub.flames.push(f);
+  });
+  sub.bubbleBoost = !!(BO && BO.bubbles);
+  g.position.y = 0;
+}
+
+// ── Under the sea ──
+const SEA = '#0b4a72';
+scene.background = new THREE.Color(SEA); scene.fog = new THREE.Fog(SEA, 10, 70);
+hemi.color.set('#bfe9ff'); hemi.groundColor.set('#1d4f6a'); hemi.intensity = 1.2; sun.color.set('#dff6ff'); sun.intensity = 1.6;
+// Seabed + scenery in two long pieces that leap-frog each other while the submarine dives on
+const CHUNK = 120, chunks = [];
+const SAND = ['#cdbf8c', '#c3b483', '#d3c695'];
+function makeChunk(z0) {
+  const c = new THREE.Group(); c.position.z = z0; scene.add(c);
+  const lists = new Map(), put = (col, w, h, d, x, y, z, ry = 0, rz = 0) => { if (!lists.has(col)) lists.set(col, []); lists.get(col).push([w, h, d, x, y, z, ry, rz]); };
+  for (let z = 0; z > -CHUNK; z -= 6) for (let x = -60; x < 60; x += 6) put(SAND[Math.abs((x + z) / 6) % 3], 6, .3, 6, x + 3, -.15 + Math.random() * .06, z - 3);
+  for (let i = 0; i < 70; i++) {
+    const x = (Math.random() < .5 ? -1 : 1) * rand(7.5, 40), z = -rand(0, CHUNK), r = Math.random();
+    if (r < .35) { const h = rand(1.5, 5), cc = fk.pick(['#2f9a5f', '#3fb36a', '#1f7a4f']); for (let k = 0; k < h / .5; k++) put(cc, .22, .5, .22, x + Math.sin(k * .9) * .15, .25 + k * .5, z); }
+    else if (r < .6) { const cc = fk.pick(['#ff7a8a', '#ff9a3d', '#c77dff', '#ffd23f']); put(cc, .3, 1.4, .3, x, .7, z); put(cc, .25, .8, .25, x + .35, 1.2, z, 0, -.5); put(cc, .25, .9, .25, x - .3, 1.3, z, 0, .5); put(cc, .2, .5, .2, x + .1, 1.6, z + .25, 0, .3); }
+    else if (r < .8) { const s = rand(.8, 3); put(fk.pick(['#6d7b88', '#5b6876', '#7f8b96']), s, s * .6, s * .8, x, s * .3, z, rand(0, 3)); }
+    else if (r < .9) { put('#ff8a5c', .7, .1, .16, x, .06, z, .3); put('#ff8a5c', .7, .1, .16, x, .06, z, 1.55); put('#ff8a5c', .7, .1, .16, x, .06, z, 2.8); }
+    else { put('#f4e6d0', .7, .25, .6, x, .12, z); put('#fff8ee', .22, .22, .22, x, .3, z); }
+  }
+  const o = new THREE.Object3D();
+  lists.forEach((list, col) => {
+    const m = new THREE.InstancedMesh(kit.UNIT, mat(col), list.length);
+    list.forEach(([w, h, d, x, y, z, ry, rz], i) => { o.position.set(x, y, z); o.rotation.set(0, ry, rz); o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+    m.receiveShadow = true; m.castShadow = col[0] !== '#' || !SAND.includes(col); c.add(m);
+  });
+  chunks.push(c);
+}
+makeChunk(20); makeChunk(20 - CHUNK);
+// light shafts from the surface, drifting plankton, the surface itself and the island
+const rays = new THREE.Group(); scene.add(rays);
+const rayMat = new THREE.MeshBasicMaterial({ color: '#cfefff', transparent: true, opacity: .08, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false });
+for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(rand(1.5, 4), 30), rayMat); m.position.set(rand(-25, 25), 15, -rand(0, 100)); m.rotation.set(0, rand(0, 3), .25); rays.add(m); }
+const DOTS = 500, dotPos = new Float32Array(DOTS * 3);
+for (let i = 0; i < DOTS; i++) dotPos.set([rand(-30, 30), rand(0, 14), rand(-90, 12)], i * 3);
+const dotGeo = new THREE.BufferGeometry(); dotGeo.setAttribute('position', new THREE.BufferAttribute(dotPos, 3));
+const dots = new THREE.Points(dotGeo, new THREE.PointsMaterial({ color: '#e6fbff', size: .12, transparent: true, opacity: .7 })); dots.frustumCulled = false; scene.add(dots);
+const surface = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: '#8fdcff', transparent: true, opacity: .6, side: THREE.DoubleSide, fog: false }));
+surface.rotation.x = -Math.PI / 2; surface.position.y = SURF; scene.add(surface);
+const island = new THREE.Group(); island.position.set(0, SURF, ISLAND_Z); island.visible = false; scene.add(island);
+[[8, '#e3cf98', -1.2, 2.6], [6.6, '#f0dcaa', .1, .6]].forEach(([r, c, y, h]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r + .8, h, 28), mat(c)); m.position.y = y; m.receiveShadow = m.castShadow = true; island.add(m); });
+for (let k = 0; k < 6; k++) box(island, .45, .7, .45, '#9a6b3e', 2.6 + k * .1, .7 + k * .7, -1.5);
+[0, 1.57, 3.14, 4.71].forEach(a => { const l = box(island, 2.6, .14, .7, '#3fa34d', 3.1 + Math.cos(a) * 1.1, 4.8, -1.5 + Math.sin(a) * 1.1); l.rotation.y = -a; l.rotation.z = .2; });
+const flag = kit.emojiSprite('🏁', '#2fb36a', 1.3); flag.position.set(-2, 3, 0); island.add(flag);
+// garage: a sandy platform on the seabed
+const pad = new THREE.Group(); scene.add(pad);
+[['#1f8fb3', 2.9, -1.35], ['#ffd23f', 2.6, -1.27], ['#e3cf98', 2.4, -1.2]].forEach(([c, r, y]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .16, 40), mat(c)); m.position.y = y; m.receiveShadow = true; pad.add(m); });
+const padSign = kit.labelSprite('🔧 อู่ต่อเรือดำน้ำ', .62, { bg: '#1f8fb3', fg: '#ffffff' }); padSign.position.set(0, 2.6, -1.5); pad.add(padSign);
+pad.position.y = 5;
+const door = fk.liftDoor(1.3); pad.add(door);
+fk.tapDoor($('world'), camera, door, () => state === 'dress');
+
+// ── Bubbles (one shared pool) ──
+const BUB = new THREE.SphereGeometry(.12, 8, 6), bubbles = [];
+for (let i = 0; i < 120; i++) { const m = new THREE.Mesh(BUB, new THREE.MeshBasicMaterial({ color: '#dff6ff', transparent: true, opacity: .6, depthWrite: false })); m.visible = false; scene.add(m); bubbles.push({ m, life: 0 }); }
+let bubI = 0;
+function bubble(x, y, z, size = 1, vz = 2, color = '#dff6ff', life = 1.2) {
+  const b = bubbles[bubI = (bubI + 1) % bubbles.length];
+  b.m.position.set(x, y, z); b.m.scale.setScalar(size); b.m.material.color.set(color); b.m.visible = true; Object.assign(b, { life, life0: life, vz, vx: rand(-.3, .3) });
+}
+function updateBubbles(dt) {
+  bubbles.forEach(b => { if (b.life <= 0) return; b.life -= dt; if (b.life <= 0) { b.m.visible = false; return; } b.m.position.y += 1.4 * dt; b.m.position.z += b.vz * dt; b.m.position.x += b.vx * dt; b.m.material.opacity = .6 * b.life / b.life0; });
+}
+
+// ── Sea animals (they face +x when made, then turn to where they swim) ──
+const animals = [], pearls = [];
+const ANIMALS = {
+  fish: { r: .5, make(g) { const c = fk.pick(['#ffb13d', '#4aa8e8', '#ff7a8a', '#ffd23f', '#7dffce']); box(g, .9, .55, .3, c, 0, 0, 0); box(g, .3, .5, .08, shade(c, .8), -.55, 0, 0); box(g, .1, .1, .32, '#ffffff', .3, .1, 0); box(g, .05, .05, .34, '#2b2f38', .33, .1, 0); } },
+  jelly: { r: .65, make(g) { const m = new THREE.Mesh(new THREE.SphereGeometry(.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#ff9fe0', transparent: true, opacity: .75, emissive: '#ff5fc0', emissiveIntensity: .3 })); g.add(m); for (let i = 0; i < 6; i++) box(g, .05, rand(.6, 1.2), .05, '#ffc8ef', Math.cos(i) * .35, -.45, Math.sin(i) * .35, false); } },
+  turtle: { r: .85, make(g) { const s = new THREE.Mesh(new THREE.SphereGeometry(.8, 16, 10), mat('#4f9a4a')); s.scale.set(1, .45, .8); g.add(s); box(g, .35, .3, .3, '#9be24a', .9, 0, 0); [[-.4, .55], [.4, .55], [-.4, -.55], [.4, -.55]].forEach(([x, z]) => box(g, .5, .08, .25, '#9be24a', x, -.1, z)); } },
+  octopus: { r: .8, make(g) { const h = new THREE.Mesh(new THREE.SphereGeometry(.6, 16, 12), mat('#b06ad8')); h.position.y = .3; g.add(h); for (let i = 0; i < 6; i++) box(g, .14, .9, .14, '#9a55c4', Math.cos(i) * .35, -.35, Math.sin(i) * .35); [-.2, .2].forEach(z => box(g, .12, .16, .06, '#ffffff', .5, .4, z)); } },
+  shark: { r: 1.2, make(g) { const b = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mat('#8a9aab')); b.scale.set(1.9, .65, .6); g.add(b); box(g, .6, .8, .1, '#7a8a9b', 0, .7, 0); box(g, .5, 1.1, .1, '#7a8a9b', -1.9, .1, 0); box(g, 1.2, .2, .62, '#e6eef5', .4, -.38, 0); box(g, .1, .1, .62, '#2b2f38', 1.3, .2, 0); } },
+  puffer: { r: .75, make(g) { g.add(new THREE.Mesh(new THREE.SphereGeometry(.65, 14, 10), mat('#ffd23f'))); for (let i = 0; i < 14; i++) { const n = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); const s = new THREE.Mesh(new THREE.ConeGeometry(.07, .3, 6), mat('#fff3d6')); s.position.copy(n.clone().multiplyScalar(.7)); s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n); g.add(s); } box(g, .1, .12, .1, '#2b2f38', .6, .2, .2); } },
+  ray: { r: 1.0, make(g) { const b = box(g, 1.5, .12, 1.5, '#3f5f7a', 0, 0, 0); b.rotation.y = Math.PI / 4; box(g, 1.4, .05, .06, '#2f4f6a', -1.2, 0, 0); box(g, .2, .1, .3, '#f4f7fa', .5, -.08, 0); } },
+};
+function addAnimal(type, x, y, z, vx, vy = 0) {
+  const A = ANIMALS[type], g = new THREE.Group(); A.make(g); g.position.set(x, y, z); scene.add(g);
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  animals.push({ g, type, r: A.r, vx, vy, t: Math.random() * 6, hit: false, done: false });
+}
+function spawn() {
+  const k = Math.min(1, played / 120), tt = 78 / speed, r = Math.random();
+  const type = r < .32 ? 'fish' : r < .45 ? 'jelly' : r < .57 ? 'turtle' : r < .68 ? 'puffer' : r < .79 ? 'octopus' : r < .9 ? 'ray' : 'shark';
+  const y = rand(BOX_Y[0] + .3, BOX_Y[1]);
+  if (Math.random() < .3 + k * .15) {               // swims straight at you: you have to move
+    const x = clamp(subX + rand(-1.5, 1.5), -BOX_X, BOX_X), yy = clamp(subY + rand(-1.5, 1.5), BOX_Y[0], BOX_Y[1]);
+    if (type === 'fish') [0, 1, 2].forEach(i => addAnimal('fish', x + (i - 1) * .7, yy + (i % 2) * .5, -80 - i, 0));
+    else addAnimal(type, x, yy, -80, 0);
+  } else {                                           // swims across, reaching the middle about when it gets to you
+    const vx = (Math.random() < .5 ? -1 : 1) * rand(1.2, 2.6 + k * 1.5), x = -vx * tt * rand(.55, 1.05) + rand(-1.5, 1.5);
+    if (type === 'fish') for (let i = 0; i < 4; i++) addAnimal('fish', x + rand(-.8, .8), y + rand(-.8, .8), -80 - i * .8, vx);
+    else addAnimal(type, x, y, -80, vx, type === 'jelly' ? .4 : 0);
+  }
+  if (Math.random() < .4) { const px = rand(-BOX_X + 1, BOX_X - 1), py = rand(BOX_Y[0] + .5, BOX_Y[1] - .5); for (let i = 0; i < 4; i++) addPearl(px, py, -86 - i * 2.4); }
+}
+const PEARL = new THREE.SphereGeometry(.22, 14, 10), pearlMat = new THREE.MeshStandardMaterial({ color: '#fff8f0', roughness: .15, metalness: .3, emissive: '#bfe7ff', emissiveIntensity: .25 });
+function addPearl(x, y, z) { const m = new THREE.Mesh(PEARL, pearlMat); m.position.set(x, y, z); scene.add(m); pearls.push(m); }
+function clearSea() { animals.splice(0).forEach(a => scene.remove(a.g)); pearls.splice(0).forEach(p => scene.remove(p)); }
+
+// ── Game ──
+let state = 'gate', speed = 0, played = 0, dist = 0, hull = HULL, safe = 0, spawnIn = 0, dodged = 0, pearlsGot = 0, boostT = 0, boostWait = 0, sonarWait = 0, chooser = null, startTimer = null;
+let subX = 0, subY = 5, vX = 0, vY = 0, sinkT = 0, shake = 0;
+const keys = { x: 0, y: 0 };
+const hud = fk.hud('เมตร');
+const total = () => Math.floor(dist) + pearlsGot * 10 + dodged * 2;
+function showHud() {
+  hud.set('💙'.repeat(Math.max(0, hull)) + '🤍'.repeat(HULL - Math.max(0, hull)), Math.floor(dist), '⭐ ' + total());
+  const b = boostT > 0 ? '🚀 ฟิ้ว!' : boostWait > 0 ? `🚀 ${Math.ceil(boostWait)}` : '🚀 บูสต์';
+  if ($('boostBtn').textContent !== b) $('boostBtn').textContent = b;
+  $('boostBtn').disabled = boostWait > 0 && boostT <= 0; $('sonarBtn').disabled = sonarWait > 0;
+}
+const hudLabel = t => { const e = document.querySelector('.f-hud .main span'); if (e) e.textContent = t; };
+function newRun() {
+  hudLabel('เมตร'); clearSea(); clearInterval(startTimer);
+  speed = SPEED0; played = dist = dodged = pearlsGot = 0; hull = HULL; safe = 0; spawnIn = .6; boostT = boostWait = sonarWait = 0;
+  subX = 0; subY = 5; vX = vY = 0; sinkT = 0; island.visible = false; swimmer.g.visible = false; $('swimBtn').classList.remove('show');
+  sub.g.visible = true; sub.tilt.rotation.set(0, 0, 0);
+  state = 'ready'; pad.visible = false; hud.show(true); $('pads').classList.add('show'); showHud(); camReady = false;
+  let n = 3;
+  const tick = () => {
+    if (fk.paused) return;
+    if (n > 0) { fk.banner(n, 750); kit.tones([330], .1); n--; }
+    else { clearInterval(startTimer); state = 'run'; fk.banner('ดำน้ำ! 🐠', 800); kit.tones([262, 392, 523, 784], .08); fk.caption('จอยสติ๊ก ขึ้น ลง ซ้าย ขวา หลบสัตว์ทะเลนะ'); }
+  };
+  tick(); startTimer = setInterval(tick, 850);
+}
+function boost() {
+  if (state !== 'run' || fk.paused || boostWait > 0) return;
+  boostT = BOOST_TIME; boostWait = BOOST_WAIT; kit.tones([392, 523, 784], .05, 'sawtooth', .1); fk.banner('🚀 บูสต์!', 600); showHud();
+}
+let sonarRing = null;
+function sonar() {
+  if (state !== 'run' || fk.paused || sonarWait > 0) return;
+  sonarWait = SONAR_WAIT; kit.tones([1200, 900, 1200], .12, 'sine', .12);
+  animals.forEach(a => { const p = a.g.position; if (p.z > -40 && p.z < 3 && Math.abs(p.x - subX) < 9) { a.vx = (p.x >= subX ? 1 : -1) * 7; a.vy = (p.y >= subY ? 1 : -1) * 2; a.scared = true; } });
+  if (!sonarRing) { sonarRing = new THREE.Mesh(new THREE.TorusGeometry(1, .06, 8, 40), new THREE.MeshBasicMaterial({ color: '#7dffff', transparent: true, depthWrite: false })); scene.add(sonarRing); }
+  sonarRing.position.set(subX, subY, -1); sonarRing.scale.setScalar(.5); sonarRing.material.opacity = .9; sonarRing.visible = true;
+  fk.caption('📡 โซนาร์! สัตว์ทะเลว่ายหนีไปแล้ว', 1200);
+}
+function bump(a) {
+  a.hit = true; a.vx = (a.g.position.x >= subX ? 1 : -1) * 5; hull--; safe = SAFE; shake = .4; speed = Math.max(SPEED0, speed * .9);
+  kit.tones([220, 170], .1, 'square', .1); for (let i = 0; i < 8; i++) bubble(subX + rand(-.6, .6), subY + rand(-.4, .4), rand(-1, 1), 1.4, 1);
+  if (hull > 0) fk.caption(hull <= 2 ? `ระวังนะ! เหลืออีก ${hull} ครั้ง 💙` : 'โอ๊ะ! ชนแล้ว หลบนะ 💪', 1500);
+  else sink();
+}
+function sink() {
+  state = 'sinking'; sinkT = 0; $('pads').classList.remove('show'); boostT = 0;
+  fk.banner('💦 เรือจมแล้ว!', 1800); kit.tones([392, 330, 262, 196], .18, 'sine', .14); kit.speak('เรือจมแล้ว ว่ายน้ำขึ้นฝั่งกันเถอะ');
+}
+// Summer swims up to the surface and on to the island: each tap is one stroke
+const swimmer = { g: null, s: null, x: 0, y: 0, z: 0, vy: 0, strokes: 0 };
+swimmer.s = kit.makeSummer(); swimmer.g = swimmer.s.g; swimmer.g.scale.setScalar(1.4); swimmer.g.visible = false; scene.add(swimmer.g);
+function startSwim() {
+  state = 'swim'; island.visible = true; island.position.z = ISLAND_Z;
+  Object.assign(swimmer, { x: subX, y: subY + sub.top + .4, z: 0, vy: 0, strokes: 0 }); swimmer.g.visible = true;
+  $('swimBtn').classList.add('show'); hud.set('', '🏝️ 0%', '⭐ ' + total()); hudLabel('ว่ายขึ้นฝั่ง');
+  fk.caption('กดปุ่ม 🏊 ว่ายน้ำ! รัวๆ ขึ้นไปบนฝั่งเลย', 3000); kit.speak('กดปุ่มว่ายน้ำ รัวๆ เลย');
+  animals.forEach(a => { a.vx = (a.g.position.x >= 0 ? 1 : -1) * 6; a.scared = true; });
+}
+function swimTap() {
+  if (state !== 'swim' || fk.paused) return;
+  swimmer.strokes++;
+  const atTop = swimmer.y >= SURF - .9;
+  if (!atTop) { swimmer.vy = Math.min(swimmer.vy + 3.4, 5); swimmer.z -= .12; }
+  else swimmer.z -= 1.7;
+  kit.tones([523 + (swimmer.strokes % 4) * 60], .05, 'sine', .1);
+  for (let i = 0; i < 4; i++) bubble(swimmer.x + rand(-.4, .4), swimmer.y, swimmer.z + .4, 1, .5, '#ffffff', .8);
+}
+function land() {
+  state = 'land'; $('swimBtn').classList.remove('show'); hud.show(false);
+  const record = fk.saveBest('sub', total());
+  kit.cheer(); fx.burst(swimmer.x, SURF + 2, swimmer.z, undefined, 40); kit.speak(record ? 'ขึ้นฝั่งแล้ว สถิติใหม่ เก่งมาก' : 'ขึ้นฝั่งแล้ว เก่งมาก');
+  setTimeout(() => fk.result({
+    emoji: record ? '🏆' : '🏝️', title: record ? 'สถิติใหม่!' : 'ขึ้นฝั่งแล้ว! เก่งมาก',
+    lines: [`🌊 ดำน้ำได้ ${Math.floor(dist)} เมตร`, `🐠 หลบสัตว์ทะเล ${dodged} ตัว · ⚪ ไข่มุก ${pearlsGot} เม็ด`, `⭐ คะแนน ${total()}`, `🏆 สูงสุด ${fk.best('sub')}`],
+    buttons: [{ text: '🔄 ดำอีก', fn: newRun }, { text: '🔧 ต่อเรือใหม่', white: true, fn: toBuild }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+  }), 2400);
+}
+function toBuild() {
+  clearSea(); state = 'dress'; island.visible = false; swimmer.g.visible = false; sub.g.visible = true; pad.visible = true; subX = 0; subY = 5; sub.tilt.rotation.set(0, 0, 0);
+  hud.show(false); $('pads').classList.remove('show'); camReady = false; chooser.show(true);
+}
+
+// ── Start: maths first, then the shipyard ──
+const saved = {}; Object.entries(fk.load().sub || {}).forEach(([k, id]) => { if (valid(k, id)) saved[k] = id; });
+buildSub(saved);
+fk.mathGate(() => {
+  state = 'dress'; fk.caption('🔧 สร้างเรือดำน้ำของเราเอง'); kit.speak('สร้างเรือดำน้ำเลย');
+  chooser = fk.chooser({
+    cats: PARTS, value: saved, doneText: '🌊 ดำน้ำเลย!',
+    onPick: (c, id, v) => { buildSub(v); fk.write({ sub: Object.assign({}, v) }); },
+    onComplete: () => { for (let i = 0; i < 20; i++) bubble(rand(-1.5, 1.5), subY + rand(-1, 1), rand(-1.5, 1.5), 1.5, 0); kit.cheer(); fk.banner('🐠 เรือพร้อมดำน้ำ!'); },
+    onDone: newRun,
+  });
+});
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+// controls: joystick (up / down / left / right), arrows / WASD, 🚀 boost, 📡 sonar, 🏊 swim (also Space)
+const joy = fk.joystick($('joy'));
+fk.hold($('boostBtn'), boost);
+fk.hold($('sonarBtn'), sonar);
+$('swimBtn').addEventListener('pointerdown', e => { e.preventDefault(); swimTap(); });
+$('world').addEventListener('pointerdown', e => { if (state === 'swim') { e.preventDefault(); swimTap(); } });
+const KX = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }, KY = { ArrowUp: 1, w: 1, ArrowDown: -1, s: -1 };
+addEventListener('keydown', e => {
+  if (state === 'swim' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) swimTap(); return; }
+  if (!['run', 'ready'].includes(state)) return;
+  if (KX[e.key]) { keys.x = KX[e.key]; e.preventDefault(); }
+  if (KY[e.key]) { keys.y = KY[e.key]; e.preventDefault(); }
+  if (e.key === ' ' && !e.repeat) { e.preventDefault(); boost(); }
+  if (e.key === 'q' && !e.repeat) sonar();
+});
+addEventListener('keyup', e => { if (KX[e.key] === keys.x) keys.x = 0; if (KY[e.key] === keys.y) keys.y = 0; });
+addEventListener('blur', () => { keys.x = keys.y = 0; });
+
+// ── Camera: looking straight ahead from just behind the submarine ──
+let camReady = false;
+const want = new THREE.Vector3(), tgt = new THREE.Vector3();
+const portrait = () => innerWidth < innerHeight;
+function setCam(dt) {
+  if (state === 'gate' || state === 'dress') {
+    door.position.set(portrait() ? -2 : -3.4, -1.2, portrait() ? -1.6 : -.8); door.scale.setScalar(portrait() ? 1.05 : 1.3);
+    if (fk.sideTray()) { want.set(2.4, subY + 2.4, 8.4); tgt.set(2.4, subY - .2, 0); }
+    else { want.set(0, subY + 2.6, portrait() ? 13 : 9.8); tgt.set(0, subY - (portrait() ? 1.4 : .6), 0); }
+  } else if (state === 'swim' || state === 'land') {
+    want.set(swimmer.x + 5, swimmer.y + 2.2, swimmer.z + 8); tgt.set(swimmer.x, swimmer.y + .5, swimmer.z - 3);
+  } else if (state === 'sinking') { want.set(subX + 3, subY + 3, 7); tgt.set(subX, subY, 0); }
+  else { want.set(subX * .75, subY + 1.6, portrait() ? 8.5 : 6.8); tgt.set(subX * .7, subY + .2, -12); }
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; }
+  else { const k = 1 - Math.exp(-dt * 6); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
+  if (shake > 0) camera.position.x += Math.sin(shake * 60) * shake * .3;
+  const fov = ['run', 'ready'].includes(state) ? (portrait() ? 68 : 56) + (boostT > 0 ? 8 : 0) : portrait() ? 50 : 40;
+  if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
+  // above the water: sky colours
+  const above = camera.position.y > SURF;
+  scene.background.set(above ? '#9fd8ff' : SEA); scene.fog.color.copy(scene.background); scene.fog.far = above ? 220 : 70; scene.fog.near = above ? 40 : 10;
+}
+
+let bubT = 0;
+function game(dt) {
+  const run = state === 'run';
+  // world speed
+  let v = 0;
+  if (run) {
+    played += dt; speed = Math.min(SPEED_MAX, speed + SPEED_UP * dt);
+    boostT = Math.max(0, boostT - dt); boostWait = Math.max(0, boostWait - dt); sonarWait = Math.max(0, sonarWait - dt);
+    safe = Math.max(0, safe - dt); v = speed + (boostT > 0 ? BOOST_ADD : 0); dist += v * dt;
+    // steering
+    const ix = clamp(joy.x + keys.x, -1, 1), iy = clamp(joy.y + keys.y, -1, 1);
+    vX += (ix * 7 - vX) * (1 - Math.exp(-dt * 8)); vY += (iy * 6 - vY) * (1 - Math.exp(-dt * 8));
+    subX = clamp(subX + vX * dt, -BOX_X, BOX_X); subY = clamp(subY + vY * dt, BOX_Y[0], BOX_Y[1]);
+    spawnIn -= dt; if (spawnIn <= 0) { spawn(); const k = Math.min(1, played / 120); spawnIn = SPAWN[0] + (SPAWN[1] - SPAWN[0]) * k; }
+  } else if (state === 'ready') v = 4;
+  else if (state === 'sinking') {
+    sinkT += dt; v = Math.max(0, speed * (1 - sinkT / 1.2)); dist += v * dt;
+    subY = Math.max(1.1, subY - dt * 1.8); vX = vY = 0;
+    if (Math.random() < dt * 20) bubble(subX + rand(-.8, .8), subY + .8, rand(-1, 1), 1.2, 0);
+    if (sinkT > 2.4) startSwim();
+  }
+  shake = Math.max(0, shake - dt);
+  // the world goes by
+  chunks.forEach(c => { c.position.z += v * dt; if (c.position.z > CHUNK + 20) c.position.z -= CHUNK * 2; });
+  rays.children.forEach(r => { r.position.z += v * dt * .6; if (r.position.z > 15) r.position.z -= 110; });
+  for (let i = 2; i < dotPos.length; i += 3) { dotPos[i] += (v + .3) * dt; dotPos[i - 1] += dt * .15; if (dotPos[i] > 12) dotPos[i] -= 100; if (dotPos[i - 1] > 14) dotPos[i - 1] = 0; }
+  dotGeo.attributes.position.needsUpdate = true;
+  // animals
+  animals.forEach(a => {
+    const p = a.g.position; a.t += dt;
+    p.z += v * dt; p.x += a.vx * dt; p.y = clamp(p.y + (a.vy + (a.type === 'jelly' ? Math.sin(a.t * 2) * .8 : 0)) * dt, .6, SURF - 1);
+    a.g.rotation.y = a.vx > .1 ? 0 : a.vx < -.1 ? Math.PI : -Math.PI / 2;   // face where it swims (towards you when straight)
+    if (a.type === 'fish' || a.type === 'shark') a.g.rotation.z = Math.sin(a.t * 10) * .08;
+    if (a.type === 'ray') a.g.rotation.x = Math.sin(a.t * 3) * .25;
+    if (!run || a.hit) return;
+    const dz = Math.max(0, Math.abs(p.z) - 1.2), d = Math.hypot(p.x - subX, p.y - subY, dz);
+    if (!safe && d < a.r + .7) bump(a);
+    else if (p.z > 2 && !a.done) { a.done = true; dodged++; }
+  });
+  for (let i = animals.length - 1; i >= 0; i--) { const p = animals[i].g.position; if (p.z > 16 || Math.abs(p.x) > 40) scene.remove(animals.splice(i, 1)[0].g); }
+  pearls.forEach(m => { m.position.z += v * dt; m.rotation.y += dt * 2; if (run && !m.got && Math.hypot(m.position.x - subX, m.position.y - subY, Math.max(0, Math.abs(m.position.z) - 1.3)) < 1) { m.got = true; pearlsGot++; kit.tones([1047 + Math.random() * 300], .04, 'sine', .1); bubble(m.position.x, m.position.y, m.position.z, 1.6, 0, '#ffffff'); } });
+  for (let i = pearls.length - 1; i >= 0; i--) if (pearls[i].got || pearls[i].position.z > 14) scene.remove(pearls.splice(i, 1)[0]);
+  if (sonarRing && sonarRing.visible) { sonarRing.scale.multiplyScalar(1 + dt * 5); sonarRing.position.z -= dt * 20; sonarRing.material.opacity -= dt * .9; if (sonarRing.material.opacity <= 0) sonarRing.visible = false; }
+  // swimming to the island
+  if (state === 'swim') {
+    const s = swimmer;
+    if (s.y < SURF - .9) { s.vy -= 1.6 * dt; s.vy *= Math.exp(-dt * 1.2); s.y = Math.max(.8, s.y + s.vy * dt); }
+    else { s.vy = 0; s.y += (SURF - .75 - s.y) * Math.min(1, dt * 4); }
+    s.x += (0 - s.x) * Math.min(1, dt * .8);
+    const up = Math.min(1, s.y / (SURF - .9)), across = clamp(-s.z / -(ISLAND_Z + 7.5), 0, 1);
+    hud.set('', `🏝️ ${Math.round((up + across) * 50)}%`, '⭐ ' + total());
+    if (s.z <= ISLAND_Z + 7.5) land();
+  }
+  if (state === 'land') { const s = swimmer; s.y += (SURF + .45 - s.y) * Math.min(1, dt * 3); s.z += (ISLAND_Z + 4 - s.z) * Math.min(1, dt * 2); }
+  if (run) showHud();
+}
+const tipPos = new THREE.Vector3();
+function update(dt, t) {
+  if (!fk.paused) game(dt);
+  const inGame = state !== 'gate' && state !== 'dress';
+  sub.g.position.set(inGame ? subX : 0, subY + Math.sin(t * 1.6) * .08, 0);
+  if (state === 'run' || state === 'ready') sub.tilt.rotation.set(vY * .05, 0, -vX * .06);
+  else if (state === 'sinking') sub.tilt.rotation.set(Math.max(-.5, sub.tilt.rotation.x - dt * .3), 0, Math.min(.3, sub.tilt.rotation.z + dt * .2));
+  else if (!inGame) sub.tilt.rotation.set(0, t * .5, 0);
+  sub.g.visible = state === 'dress' || state === 'gate' || !(safe > 0 && Math.sin(t * 26) > .4);
+  const turning = !['sinking', 'swim', 'land'].includes(state), boosting = boostT > 0;
+  sub.props.forEach(p => { if (turning) p.rotation[p.userData.axis === 'x' ? 'x' : 'z'] += dt * (boosting ? 30 : inGame ? 16 : 5); });
+  sub.flames.forEach((f, i) => { f.visible = boosting && !sub.bubbleBoost; const r = f.userData.r; f.scale.set(r, .8 * (1 + Math.sin(t * 40 + i) * .2), r); });
+  bubT -= dt;
+  if (bubT <= 0 && turning && !fk.paused && state !== 'gate') {
+    bubT = boosting ? .025 : .14;
+    sub.tips.forEach(tp => { tp.getWorldPosition(tipPos); bubble(tipPos.x, tipPos.y, tipPos.z, boosting ? (sub.bubbleBoost ? 1.8 : 1.1) : .7, (inGame ? 4 : .5) + (boosting ? 6 : 0), boosting && !sub.bubbleBoost ? '#ffe1b0' : '#dff6ff', boosting ? .7 : 1.1); });
+  }
+  // Summer swimming
+  if (swimmer.g.visible) {
+    const s = swimmer, g = swimmer.g; g.position.set(s.x, s.y, s.z);
+    const atTop = s.y >= SURF - .95;
+    g.rotation.set(state === 'land' ? 0 : atTop ? -1.2 : -.35, Math.PI, 0);
+    kit.poseSummer(swimmer.s, t, state === 'land' ? 'cheer' : 'walk');
+  }
+  updateBubbles(dt);
+  sun.position.set(subX + 6, 30, 8); sun.target.position.set(subX, 0, -4);
+  fx.update(dt); setCam(dt);
+}
+stage.start(update);
+window.__worldReady = true;
+document.getElementById('fallback').classList.remove('show');
+// For tests: run(sec, auto) plays without drawing; auto = move away from the nearest animal ahead
+window.__sub = { fk, state: () => state, chooser: () => chooser, swimTap, boost, sonar, animals,
+  info: () => ({ dist: Math.floor(dist), hull, dodged, pearls: pearlsGot, score: total(), x: +subX.toFixed(1), y: +subY.toFixed(1), swim: state === 'swim' ? +swimmer.z.toFixed(1) : null }),
+  run(sec, auto, dt = 1 / 60) {
+    for (let t = 0; t < sec && ['run', 'sinking', 'swim'].includes(state); t += dt) {
+      if (auto && state === 'run') {
+        const near = animals.filter(a => !a.hit && a.g.position.z < 1 && a.g.position.z > -22).sort((a, b) => b.g.position.z - a.g.position.z)[0];
+        keys.x = keys.y = 0;
+        if (near) { const p = near.g.position; if (Math.hypot(p.x - subX, p.y - subY) < 3) { keys.x = p.x > subX ? -1 : 1; keys.y = p.y > subY ? -1 : 1; } }
+      }
+      game(dt);
+    }
+    keys.x = keys.y = 0;
+    return this.info();
+  } };
+</script>
+</body>
+</html>
