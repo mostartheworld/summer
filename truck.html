@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🛻 มอนสเตอร์ทรัค — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css">
+<link rel="stylesheet" href="floor-theme.css">
+<style>
+  .f-hud .box { white-space: nowrap; }
+  .f-hud .main small { font-size: 18px; color: var(--muted); }
+  /* how far each truck is: dots on a line, 🏁 at the end */
+  .race-bar { position: fixed; left: 50%; transform: translateX(-50%); top: 148px; width: min(520px, calc(100vw - 40px)); height: 34px; z-index: 4; display: none; pointer-events: none; }
+  .race-bar.show { display: block; }
+  .race-bar .line { position: absolute; left: 0; right: 26px; top: 13px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.88); box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+  .race-bar .flag { position: absolute; right: 0; top: 0; font-size: 24px; line-height: 1; }
+  .race-bar .dot { position: absolute; top: 7px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 4px rgba(0,0,0,.3); }
+  .race-bar .dot.me { width: 28px; height: 28px; top: 3px; margin-left: -14px; border-color: #ffd23f; z-index: 2; }
+  .f-playing .w-caption { top: 194px; }
+  .pads-r { display: flex; gap: 10px; }
+  .f-pad.go.nitro { background: #e4574f; }
+  @media (max-width: 480px) { .f-pads .f-pad { width: 68px; height: 72px; } .f-pads .f-pad.go { width: auto; min-width: 84px; padding: 0 10px; } .pads-r, .f-pads .f-pair { gap: 8px; } }
+  @media (max-height: 560px) and (orientation: landscape) { .race-bar { top: 140px; } .f-playing .w-caption { top: 12px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#fff"></div>
+<canvas class="w-canvas" id="world"></canvas>
+
+<div class="w-top">
+  <div class="w-pill w-title">🛻 มอนสเตอร์ทรัค <span class="en">· TRUCK</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<div class="race-bar" id="raceBar"><div class="line"></div><div class="flag">🏁</div></div>
+<div class="f-pads" id="pads">
+  <div class="f-pair">
+    <button class="f-pad" id="leftBtn" aria-label="ซ้าย Left">◀</button>
+    <button class="f-pad" id="rightBtn" aria-label="ขวา Right">▶</button>
+  </div>
+  <div class="pads-r">
+    <button class="f-pad" id="hornBtn" aria-label="บีบแตร Horn">📯</button>
+    <button class="f-pad go nitro" id="nitroBtn" title="นิโตร Nitro">🔥 ×1</button>
+  </div>
+</div>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">🛻</div>
+  <h2>โหลดฉาก 3D ไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="world-kit.js"></script>
+<script src="floor-kit.js"></script>
+<script>
+  setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
+</script>
+
+<script type="module">
+/* =========================================================
+   ชั้น 5 — มอนสเตอร์ทรัค (Monster truck race)
+   maths gate → garage: body, colour, wheels, exhaust, race track → race 3 rival trucks to the 🏁
+   ◀ ▶ change lane · 🔥 nitro · 📯 horn
+   On the track: old cars to crush (⭐), ramps (backflip ⭐), things to dodge (slow you down),
+   mud (slow), 🔥 nitro cans, ⭐ stars, and 2 maths arches: drive through the lane with the right answer
+   Nobody loses hearts: bumping only slows you down. Last truck saved in localStorage
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(5);                                             // 🛗 ออก button and the pause card
+const { mat, shade } = kit;
+// like kit.box, but the colour may also be a material (glowing lights)
+const box = (parent, w, h, d, c, x, y, z, shadows = true) => { const m = new THREE.Mesh(kit.UNIT, typeof c === 'string' ? mat(c) : c); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = shadows; m.receiveShadow = true; parent.add(m); return m; };
+const $ = id => document.getElementById(id);
+kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
+const stage = kit.createStage({ canvas: $('world'), shadowSize: 22 });
+const { scene, camera, controls, sun, hemi } = stage;
+controls.enabled = false; controls.enableDamping = false;
+const fx = kit.createConfetti(scene);
+
+// ── Game numbers (easy to tune) ──
+const FINISH = 800, LANES = 4, LANE_W = 3.5, ROAD_W = LANES * LANE_W + 1.4;
+const BASE = 18, NITRO_ADD = 11, NITRO_TIME = 2.2, NITRO0 = 1, NITRO_MAX = 3;
+const G = 26, RAMP_VY = 10.5, AIR = 2 * RAMP_VY / G;   // gravity, ramp jump, time in the air (one backflip)
+const GATE_SPEED = 10, GATE_NEAR = 75;                 // everyone slows down near a maths arch, so there is time to think
+const AI_BASE = [16.8, 17.3, 17.8];
+const laneX = l => (l - (LANES - 1) / 2) * LANE_W;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// ── Garage: what you can choose ──
+const COLORS = [{ id: 'red', th: 'แดง', color: '#e4574f' }, { id: 'blue', th: 'ฟ้า', color: '#4aa8e8' }, { id: 'green', th: 'เขียว', color: '#4fb86a' }, { id: 'yellow', th: 'เหลือง', color: '#ffc93c' },
+  { id: 'orange', th: 'ส้ม', color: '#f28c38' }, { id: 'purple', th: 'ม่วง', color: '#9a6fd0' }, { id: 'pink', th: 'ชมพู', color: '#ff8fbf' }, { id: 'black', th: 'ดำ', color: '#3a3f4b' }];
+const TRACKS = {
+  desert: { th: 'ทะเลทราย', emoji: '🏜️', sky: '#bfe6ff', fog: '#f6dcae', ground: '#e8c17a', road: '#c99a55', dash: '#fff3d6', slow: '#9b6a37', slowTh: 'หลุมทราย', hemi: ['#fff4d6', '#c9a46a', 1.25] },
+  snow:   { th: 'หิมะ',     emoji: '❄️', sky: '#d9efff', fog: '#eef6ff', ground: '#f4f9ff', road: '#cdd9e6', dash: '#6f94bb', slow: '#9fbad6', slowTh: 'หิมะลึก', hemi: ['#ffffff', '#a9c4dd', 1.3] },
+  jungle: { th: 'ป่า',       emoji: '🌴', sky: '#b8f0d0', fog: '#d4f5dc', ground: '#5fb860', road: '#8a6a45', dash: '#ffe9a8', slow: '#4e321c', slowTh: 'โคลน', hemi: ['#fffbe0', '#5a8a3a', 1.25] },
+  city:   { th: 'เมือง',     emoji: '🏙️', sky: '#cfe3ff', fog: '#e3edfb', ground: '#a7b0ba', road: '#4a4f5a', dash: '#ffd23f', slow: '#4f97d6', slowTh: 'แอ่งน้ำ', hemi: ['#ffffff', '#8a93a0', 1.3] },
+  lava:   { th: 'ภูเขาไฟ',   emoji: '🌋', sky: '#3a2230', fog: '#4a2a36', ground: '#3b3340', road: '#5c4c55', dash: '#ff8a3d', slow: '#24201f', slowTh: 'ขี้เถ้า', hemi: ['#ffd0b0', '#6a3040', 1.45] },
+};
+const PARTS = [
+  { id: 'body', th: 'ตัวรถ', emoji: '🛻', options: [{ id: 'pickup', th: 'กระบะ', emoji: '🛻' }, { id: 'dino', th: 'ไดโนเสาร์', emoji: '🦖' }, { id: 'shark', th: 'ฉลาม', emoji: '🦈' }, { id: 'police', th: 'ตำรวจ', emoji: '🚓' }] },
+  { id: 'color', th: 'สี', emoji: '🎨', options: COLORS },
+  { id: 'wheel', th: 'ล้อ', emoji: '🛞', options: [{ id: 'big', th: 'ล้อยักษ์', emoji: '🛞' }, { id: 'spike', th: 'ล้อหนาม', emoji: '🦔' }, { id: 'gold', th: 'ล้อทอง', emoji: '🥇' }, { id: 'glow', th: 'ล้อไฟ', emoji: '💡' }] },
+  { id: 'pipe', th: 'ท่อไอเสีย', emoji: '💨', options: [{ id: 'twin', th: 'ท่อคู่', emoji: '💨' }, { id: 'giant', th: 'ท่อยักษ์', emoji: '🏭' }, { id: 'fire', th: 'ท่อไฟ', emoji: '🔥' }, { id: 'rainbow', th: 'ท่อสายรุ้ง', emoji: '🌈' }] },
+  { id: 'track', th: 'สนามแข่ง', emoji: '🏁', options: Object.entries(TRACKS).map(([id, t]) => ({ id, th: t.th, emoji: t.emoji })) },
+];
+const valid = (cat, id) => PARTS.find(p => p.id === cat).options.some(o => o.id === id);
+
+// ── Shared bits ──
+const add = (parent, geo, m, x, y, z, rx = 0, ry = 0, rz = 0, shadow = true) => {
+  const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz);
+  o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o;
+};
+const glow = {}; const glowMat = c => glow[c] || (glow[c] = new THREE.MeshBasicMaterial({ color: c }));
+const GLASS = new THREE.MeshLambertMaterial({ color: '#bfe7ff', transparent: true, opacity: .45 });
+const CYL = new THREE.CylinderGeometry(1, 1, 1, 16), CONE = new THREE.ConeGeometry(1, 1, 8), OCTA = new THREE.OctahedronGeometry(.36);
+const cyl = (parent, r, h, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = add(parent, CYL, m, x, y, z, rx, ry, rz); o.scale.set(r, h, r); return o; };
+// Many boxes of the same colour drawn as one InstancedMesh (scenery, curbs, crowd); a colour starting with * glows
+function Batch() {
+  const lists = new Map();
+  return {
+    add(c, w, h, d, x, y, z, ry = 0, rx = 0) { if (!lists.has(c)) lists.set(c, []); lists.get(c).push([w, h, d, x, y, z, ry, rx]); },
+    build(parent, shadow = true) {
+      const o = new THREE.Object3D();
+      lists.forEach((list, c) => {
+        const m = new THREE.InstancedMesh(kit.UNIT, c[0] === '*' ? glowMat(c.slice(1)) : mat(c), list.length);
+        list.forEach(([w, h, d, x, y, z, ry, rx], i) => { o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
+        m.castShadow = shadow && c[0] !== '*'; m.receiveShadow = true; parent.add(m);
+      });
+    },
+  };
+}
+// Flat sign with text on it (unlike label sprites it hides behind things)
+function textPlane(text, w, h, bg, fg, size = .62) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+  m.draw = (t, b = bg, f = fg) => {
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    g.fillStyle = b; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, c.width - 8, c.height - 8, 36); else g.rect(4, 4, c.width - 8, c.height - 8); g.fill();
+    g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
+    g.fillStyle = f; g.font = `700 ${Math.round(c.height * size)}px Fredoka, "Noto Sans Thai", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(t, c.width / 2, c.height * .54); tex.needsUpdate = true;
+  };
+  m.draw(text); return m;
+}
+
+// ── Monster truck (faces −z). g → rig (jumps, flips around its middle) → inner (wheels + top) ──
+function makeTruck(v) {
+  const T = { g: new THREE.Group(), rig: new THREE.Group(), inner: new THREE.Group(), top: new THREE.Group(), wheels: [], tips: [], flames: [], lights: [], v };
+  T.g.add(T.rig); T.rig.add(T.inner); T.inner.add(T.top); T.rig.position.y = 1.2; T.inner.position.y = -1.2;
+  const NO = '#c9ced6', C = v.color ? COLORS.find(c => c.id === v.color).color : NO, D = shade(C, .72), K = '#2b2f38', CH = '#d5dbe3';
+  const R = v.wheel === 'big' ? .98 : .82, W = v.wheel === 'big' ? .86 : .72, b = R + .62;   // wheel size, body height
+  T.R = R;
+  // wheels
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+    const wg = new THREE.Group(); wg.position.set(sx * 1.12, R, sz * 1.2); T.inner.add(wg); T.wheels.push(wg);
+    add(wg, CYL, K, 0, 0, 0, 0, 0, Math.PI / 2).scale.set(R, W, R);
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10 * Math.PI * 2, m = box(wg, W + .06, .14, .3, '#1e2128', 0, Math.sin(a) * R, Math.cos(a) * R);
+      m.rotation.x = Math.PI / 2 - a;
+    }
+    const rim = !v.wheel ? NO : v.wheel === 'gold' ? '#ffcc33' : v.wheel === 'glow' ? glowMat('#5ff7ff') : v.wheel === 'spike' ? '#9aa3ae' : C;
+    add(wg, CYL, rim, sx * .04, 0, 0, 0, 0, Math.PI / 2).scale.set(R * .52, W + .03, R * .52);
+    add(wg, CYL, v.wheel === 'gold' ? '#fff0a8' : CH, sx * .08, 0, 0, 0, 0, Math.PI / 2).scale.set(R * .18, W + .04, R * .18);
+    if (v.wheel === 'glow') { const t = add(wg, new THREE.TorusGeometry(R * .78, .05, 6, 28), glowMat('#ff7af0'), sx * (W / 2 + .03), 0, 0, 0, Math.PI / 2); t.castShadow = false; }
+    if (v.wheel === 'spike') for (let i = 0; i < 12; i++) {
+      const a = (i + .5) / 12 * Math.PI * 2, s = add(wg, CONE, '#e8ecf1', (i % 2 ? .2 : -.2), Math.sin(a) * (R + .13), Math.cos(a) * (R + .13), Math.PI / 2 - a);
+      s.scale.set(.09, .3, .09);
+    }
+  });
+  // chassis, axles, springs
+  const t = T.top;
+  box(t, 1.7, .22, 2.9, '#3a3f4b', 0, R, 0); [-1.2, 1.2].forEach(z => box(t, 2.3, .14, .14, '#2b2f38', 0, R, z));
+  [[-.7, -1.2], [.7, -1.2], [-.7, 1.2], [.7, 1.2]].forEach(([x, z]) => cyl(t, .1, .62, '#ffd23f', x, R + .32, z));
+  // body
+  box(t, 2.1, .56, 3.1, C, 0, b, 0); box(t, 2.14, .12, 3.02, D, 0, b - .12, 0);
+  box(t, 1.4, .3, .06, K, 0, b, -1.57);
+  [-.72, .72].forEach(x => box(t, .32, .2, .06, glowMat('#fff6c2'), x, b + .06, -1.58, false));
+  [-1.64, 1.64].forEach(z => box(t, 2.24, .18, .2, CH, 0, b - .3, z));
+  [-.72, .72].forEach(x => box(t, .28, .16, .05, glowMat('#ff5a4f'), x, b + .04, 1.57, false));
+  // cab: roof, pillars, glass, Summer's yellow helmet inside
+  box(t, 1.72, .12, 1.25, C, 0, b + .95, .2);
+  [[-.8, -.38], [.8, -.38], [-.8, .78], [.8, .78]].forEach(([x, z]) => box(t, .1, .64, .1, D, x, b + .6, z));
+  add(t, kit.UNIT, GLASS, 0, b + .6, .2, 0, 0, 0, false).scale.set(1.62, .62, 1.15);
+  box(t, .4, .38, .38, '#ffd23f', -.36, b + .56, .18); box(t, .32, .12, .03, '#34495e', -.36, b + .6, -.02, false);
+  [-.47, 0, .47].forEach(x => box(t, .1, .1, .1, glowMat('#fff3a0'), x, b + 1.06, -.3, false));
+  // bed at the back
+  [-1, 1].forEach(x => box(t, .1, .34, .78, D, x, b + .45, 1.18)); box(t, 2.1, .34, .1, D, 0, b + .45, 1.55);
+  if (v.body === 'dino') {
+    for (let i = 0; i < 6; i++) { const m = box(t, .3, .3, .3, '#ffd23f', 0, b + (i < 3 ? 1.04 : .5), -.1 + i * .38); m.rotation.x = Math.PI / 4; }
+    [-.5, .5].forEach(x => { box(t, .36, .34, .3, '#ffffff', x, b + .42, -1.15); box(t, .16, .2, .05, K, x, b + .42, -1.31, false); });
+    for (let i = 0; i < 6; i++) { const m = box(t, .14, .14, .14, '#ffffff', -.6 + i * .24, b - .14, -1.62, false); m.rotation.z = Math.PI / 4; }
+    box(t, .6, .36, .9, C, 0, b + .2, 2.0); box(t, .36, .24, .7, D, 0, b + .26, 2.7);
+  }
+  if (v.body === 'shark') {
+    const f = box(t, .16, 1.0, .9, C, 0, b + 1.4, .45); f.rotation.x = -.45;
+    box(t, 2.16, .2, 2.2, '#f4f7fa', 0, b - .2, -.4);
+    for (let i = 0; i < 7; i++) { const m = box(t, .16, .16, .16, '#ffffff', -.66 + i * .22, b - .1, -1.62, false); m.rotation.z = Math.PI / 4; }
+    [-1.07, 1.07].forEach(x => [0, 1, 2].forEach(i => box(t, .03, .3, .06, D, x, b + .05, -.9 + i * .18, false)));
+    [-.5, .5].forEach(x => box(t, .2, .2, .06, K, x, b + .3, -1.57, false));
+  }
+  if (v.body === 'police') {
+    box(t, 2.16, .32, 1.1, '#ffffff', 0, b + .02, .1);
+    box(t, .3, .3, .05, '#ffd23f', 1.09, b + .05, .1, false); box(t, .3, .3, .05, '#ffd23f', -1.09, b + .05, .1, false);
+    T.lights.push(box(t, .55, .18, .3, glowMat('#ff4a4a').clone(), -.3, b + 1.1, .2, false), box(t, .55, .18, .3, glowMat('#4a8bff').clone(), .3, b + 1.1, .2, false));
+  }
+  // exhaust: where the smoke comes out (tips) + flames for nitro
+  const tip = (x, y, z, dir) => { const o = new THREE.Object3D(); o.position.set(x, y, z); t.add(o); T.tips.push({ o, dir });
+    const f = add(t, CONE, new THREE.MeshBasicMaterial({ color: '#ffb13d', transparent: true, opacity: .9 }), x, dir === 'up' ? y + .35 : y, dir === 'up' ? z : z + .35, dir === 'up' ? 0 : Math.PI / 2, 0, 0, false);
+    f.scale.set(.16, .7, .16); f.visible = false; T.flames.push(f); };
+  if (!v.pipe) cyl(t, .1, .5, NO, .6, b + .5, .85);
+  if (v.pipe === 'twin') [-.62, .62].forEach(x => { cyl(t, .1, 1.4, CH, x, b + .9, .86); cyl(t, .13, .12, CH, x, b + 1.6, .86); tip(x, b + 1.66, .86, 'up'); });
+  if (v.pipe === 'giant') { cyl(t, .22, 1.6, '#3a3f4b', 0, b + 1.0, 1.0); cyl(t, .3, .22, CH, 0, b + 1.82, 1.0); tip(0, b + 1.9, 1.0, 'up'); }
+  if (v.pipe === 'fire') [-1.13, 1.13].forEach(x => { cyl(t, .12, 1.7, CH, x, b - .18, .72, Math.PI / 2); tip(x, b - .18, 1.58, 'back'); });
+  if (v.pipe === 'rainbow') [-.62, .62].forEach(x => { ['#e4574f', '#f28c38', '#ffd23f', '#4fb86a', '#4aa8e8', '#9a6fd0'].forEach((c, i) => cyl(t, .11, .24, c, x, b + .42 + i * .24, .86)); tip(x, b + 1.84, .86, 'up'); });
+  T.smoke = { twin: '#dde2e8', giant: '#4a4f5a', fire: '#ff9a3d', rainbow: 'rainbow' }[v.pipe] || '#dde2e8';
+  T.g.traverse(o => { if (o.isMesh) o.userData.truck = true; });
+  return T;
+}
+
+// ── Smoke puffs (one shared pool) ──
+const PUFF = new THREE.IcosahedronGeometry(.28, 0), puffs = [];
+for (let i = 0; i < 110; i++) { const m = new THREE.Mesh(PUFF, new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.visible = false; scene.add(m); puffs.push({ m, life: 0 }); }
+let puffI = 0, hue = 0;
+function puff(x, y, z, color, size, vx, vy, vz, life = .9) {
+  const p = puffs[puffI = (puffI + 1) % puffs.length];
+  p.m.position.set(x, y, z); p.m.material.color.set(color === 'rainbow' ? `hsl(${(hue = (hue + 23) % 360)},90%,62%)` : color);
+  Object.assign(p, { life, life0: life, size, vx, vy, vz }); p.m.visible = true;
+}
+function updatePuffs(dt) {
+  puffs.forEach(p => {
+    if (p.life <= 0) return;
+    p.life -= dt; if (p.life <= 0) { p.m.visible = false; return; }
+    const k = 1 - p.life / p.life0;
+    p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
+    p.m.scale.setScalar(p.size * (1 + k * 1.8)); p.m.material.opacity = .75 * (1 - k); p.m.rotation.y += dt * 2;
+  });
+}
+
+// ── The race track and its scenery (rebuilt when the track changes) ──
+let env = null, theme = 'desert', finishBeam = null;
+function buildEnv(id) {
+  theme = id; const T = TRACKS[id];
+  if (env) { scene.remove(env); env.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.material && o.material.map) { o.material.map.dispose(); o.material.dispose(); } }); }
+  env = new THREE.Group(); scene.add(env);
+  scene.background = new THREE.Color(T.sky); scene.fog = new THREE.Fog(T.fog, 70, 165);
+  hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2];
+  sun.intensity = id === 'lava' ? 1.2 : 1.7;
+  const B = new Batch(), L = FINISH + 220, half = ROAD_W / 2;
+  B.add(T.ground, 260, .2, L + 200, 0, -.12, -L / 2 + 60);
+  B.add(T.road, ROAD_W, .06, L, 0, 0, -L / 2 + 40);
+  for (let z = 40; z > -L + 40; z -= 6) for (let l = 1; l < LANES; l++) B.add(T.dash, .14, .02, 2.6, laneX(l) - LANE_W / 2, .04, z);
+  for (let z = 40, i = 0; z > -L + 40; z -= 2, i++) [-1, 1].forEach(s => B.add(i % 2 ? '#ffffff' : '#e4574f', .5, .22, 2, s * (half + .25), .08, z));
+  // stands with a cheering crowd at the start and the finish
+  [0, -FINISH].forEach(z0 => [-1, 1].forEach(s => {
+    for (let r = 0; r < 4; r++) {
+      B.add('#8d97a6', 2, .6 + r * .9, 26, s * (half + 4 + r * 2), .3 + r * .45, z0 - 4);
+      for (let k = 0; k < 12; k++) B.add(fk.pick(['#ff8fbf', '#4aa8e8', '#ffd23f', '#4fb86a', '#f28c38', '#ffffff', '#9a6fd0']), .55, .7, .55, s * (half + 4 + r * 2), 1.05 + r * .9, z0 - 15 + k * 2 + rand(-.3, .3));
+    }
+    for (let k = 0; k < 5; k++) { B.add('#ffffff', .1, 3.5, .1, s * (half + 1.5), 1.75, z0 - 14 + k * 5); B.add(fk.pick(['#e4574f', '#ffd23f', '#4aa8e8', '#4fb86a']), .05, .7, 1, s * (half + 1.5), 3.1, z0 - 13.5 + k * 5); }
+  }));
+  // scenery along both sides
+  const side = () => (Math.random() < .5 ? -1 : 1);
+  for (let z = 30; z > -L; z -= rand(4, 9)) {
+    const s = side(), x = s * (half + rand(3.5, 26)), far = s * rand(45, 85);
+    if (Math.abs(z) < 22 || Math.abs(z + FINISH) < 22) { if (Math.abs(x) < half + 12) continue; }
+    decor(B, id, x, z, Math.random());
+    if (Math.random() < .35) bigDecor(B, id, far, z - rand(0, 20));
+  }
+  if (id === 'lava') for (let z = 30; z > -L; z -= 10) [-1, 1].forEach(s => B.add('*#ff7a1a', 1.2, .05, 9.4, s * (half + 2.2), .02, z));
+  B.build(env);
+  // start + finish arches
+  const arch = (z, text, bg) => {
+    [-1, 1].forEach(s => box(env, .6, 5.4, .6, '#ffffff', s * (half + .4), 2.7, z));
+    box(env, ROAD_W + 1.4, 1.2, .5, '#2b2f38', 0, 5.6, z);
+    for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) box(env, (ROAD_W + 1.4) / 16, .3, .06, (i + j) % 2 ? '#ffffff' : '#111111', -(ROAD_W + 1.4) / 2 + (i + .5) * (ROAD_W + 1.4) / 16, 6.4 + j * .3, z + .2, false);
+    const p = textPlane(text, 6, 1.05, bg, '#ffffff'); p.position.set(0, 5.6, z + .27); env.add(p);
+    return p;
+  };
+  arch(-5, 'START', '#2fb36a');
+  finishBeam = arch(-FINISH, '🏁 FINISH 🏁', '#e4574f');
+  for (let i = 0; i < 14; i++) for (let j = 0; j < 3; j++) box(env, ROAD_W / 14, .03, .6, (i + j) % 2 ? '#ffffff' : '#111111', -half + (i + .5) * ROAD_W / 14, .05, -FINISH + (j - 1) * .6, false);
+  // garage turntable
+  turntable = new THREE.Group(); env.add(turntable);
+  [['#3a3f4b', 3.4, .1], ['#ffd23f', 3.1, .2], ['#5b6472', 2.9, .26]].forEach(([c, r, y]) => cyl(turntable, r, .14, c, 0, y - .07, 0).receiveShadow = true);
+  const sign = kit.labelSprite('🔧 อู่แต่งรถ', .7, { bg: '#f59e0b', fg: '#ffffff' }); sign.position.set(0, 4.6, -1); turntable.add(sign);
+  turntable.visible = state === 'dress' || state === 'gate';
+  if (door) env.add(door);
+  for (const g of gates) env.add(g.g);
+}
+let turntable = null, door = null;
+function decor(B, id, x, z, r) {
+  if (id === 'desert') {
+    if (r < .55) { const h = rand(1.6, 3.4); B.add('#4f9a4a', .5, h, .5, x, h / 2, z); B.add('#4f9a4a', .35, .9, .35, x + .45, h * .55, z); B.add('#4f9a4a', .5, .22, .3, x + .3, h * .4, z); B.add('#4f9a4a', .35, .7, .35, x - .45, h * .7, z); B.add('#4f9a4a', .5, .22, .3, x - .3, h * .58, z); if (Math.random() < .4) B.add('#ff8fbf', .2, .2, .2, x, h + .1, z); }
+    else { const s = rand(.5, 1.6); B.add('#c9925a', s, s * .7, s, x, s * .35, z, rand(0, 3)); B.add('#b07c48', s * .6, s * .5, s * .6, x + s * .5, s * .25, z + .3, rand(0, 3)); }
+  }
+  if (id === 'snow') {
+    if (r < .7) { const s = rand(.8, 1.4); B.add('#7a5a3a', .4 * s, .8 * s, .4 * s, x, .4 * s, z); [[2.2, .9], [1.6, 1.7], [1, 2.4]].forEach(([w, y]) => { B.add('#2f7a4f', w * s, .8 * s, w * s, x, y * s, z); B.add('#ffffff', w * s * .8, .16 * s, w * s * .8, x, (y + .44) * s, z); }); }
+    else { B.add('#ffffff', 1.1, 1, 1.1, x, .5, z); B.add('#ffffff', .8, .8, .8, x, 1.4, z); B.add('#f28c38', .12, .12, .4, x, 1.4, z + .5); B.add('#2b2f38', .5, .4, .5, x, 2, z); [-.18, .18].forEach(k => B.add('#2b2f38', .1, .1, .05, x + k, 1.55, z + .41)); }
+  }
+  if (id === 'jungle') {
+    if (r < .5) { const h = rand(3, 5); for (let i = 0; i < 5; i++) B.add('#9a6b3e', .45, h / 5 + .05, .45, x + i * .12, h / 10 + i * h / 5, z); const tx = x + .5; [0, 1.57, 3.14, 4.71].forEach(a => B.add('#3fa34d', 2.4, .14, .6, tx + Math.cos(a) * 1, h + .05, z + Math.sin(a) * 1, -a)); B.add('#8a5a2a', .3, .3, .3, tx, h - .2, z); }
+    else if (r < .85) { const s = rand(.8, 1.8); B.add('#2f8f3f', s * 1.4, s, s * 1.2, x, s / 2, z); B.add('#3fa34d', s, s * .8, s, x + .3, s * .9, z); B.add(fk.pick(['#ff8fbf', '#ffd23f', '#ff6a4a']), .25, .25, .25, x - .4, s + .1, z + .3); }
+    else { B.add('#7a5a3a', .6, .4, .6, x, .2, z); B.add('#e4574f', 1.1, .5, 1.1, x, .6, z); B.add('#ffffff', .2, .1, .2, x + .3, .86, z); }
+  }
+  if (id === 'city') {
+    if (Math.abs(x) > ROAD_W / 2 + 8) { const w = rand(4, 8), h = rand(6, 20), d = rand(4, 8), c = fk.pick(['#f2c6a0', '#a7c7e7', '#f7e1a1', '#c9b6e4', '#b8e0c4', '#f4a6a6']); B.add(c, w, h, d, x, h / 2, z); B.add(shade(c, .8), w + .2, .3, d + .2, x, h, z);
+      const face = x < 0 ? x + w / 2 + .02 : x - w / 2 - .02; for (let y = 1.5; y < h - 1; y += 2) for (let k = -d / 2 + 1; k < d / 2 - .5; k += 1.4) B.add(Math.random() < .3 ? '*#fff3a0' : '#5f7d99', .06, .9, .7, face, y, z + k); }
+    else { B.add('#5b6472', .16, 4, .16, x, 2, z); B.add('#5b6472', .9, .12, .16, x + (x < 0 ? .4 : -.4), 4, z); B.add('*#fff3a0', .35, .14, .3, x + (x < 0 ? .8 : -.8), 3.92, z); }
+  }
+  if (id === 'lava') {
+    if (r < .6) { const s = rand(.6, 1.8); B.add('#2a2328', s, s * .8, s, x, s * .4, z, rand(0, 3)); B.add('#3a3038', s * .6, s * .5, s * .7, x + s * .4, s * .25, z - .3, rand(0, 3)); if (Math.random() < .3) B.add('*#ff7a1a', s * .3, .08, s * .3, x, s * .8 + .02, z); }
+    else { B.add('#4a3a42', .6, 2.4, .6, x, 1.2, z); B.add('*#ffb13d', .3, .3, .3, x, 2.6, z); }
+  }
+}
+function bigDecor(B, id, x, z) {
+  if (id === 'desert') { const w = rand(10, 22), h = rand(6, 15); B.add('#d98c5a', w, h, w * .7, x, h / 2, z); B.add('#c47a4a', w * .8, 1, w * .6, x, h + .5, z); }
+  if (id === 'snow') { const w = rand(14, 26), h = rand(12, 22); B.add('#b9c9db', w, h * .6, w, x, h * .3, z); B.add('#d6e2ee', w * .6, h * .3, w * .6, x, h * .75, z); B.add('#ffffff', w * .35, h * .2, w * .35, x, h, z); }
+  if (id === 'jungle') { const w = rand(14, 26), h = rand(5, 12); B.add('#4a9e4f', w, h, w, x, h / 2, z); B.add('#3d8a42', w * .7, h * .4, w * .7, x, h * 1.2, z); }
+  if (id === 'city') { const w = rand(8, 14), h = rand(18, 40), c = fk.pick(['#9fb4cc', '#c6b8a6', '#b4c9b9', '#d2b4c8']); B.add(c, w, h, w, x, h / 2, z); B.add('*#fff3a0', w + .1, .6, w + .1, x, h * .7, z); }
+  if (id === 'lava') { const w = rand(16, 28), h = rand(10, 20); B.add('#4a3a42', w, h * .5, w, x, h * .25, z); B.add('#3e3038', w * .65, h * .35, w * .65, x, h * .65, z); B.add('#352a31', w * .35, h * .2, w * .35, x, h * .92, z); B.add('*#ff7a1a', w * .28, .3, w * .28, x, h * 1.02, z); B.add('*#ff9a3d', .8, h * .5, .5, x + w * .2, h * .5, z + w * .3); }
+}
+
+// ── Things on the track: d = distance from the start (world z = −d) ──
+let obs = [], gates = [];
+const CAR_COLORS = ['#7fb3d5', '#f7dc6f', '#82e0aa', '#f1948a', '#bb8fce', '#f0b27a'];
+function makeObstacle(type, lane, d) {
+  const g = new THREE.Group(), x = laneX(lane); g.position.set(x, 0, -d);
+  const o = { type, lane, d, g, len: 1.4, gone: false, careless: AI_BASE.map(() => Math.random() < .22) };
+  if (type === 'car') {
+    const c = fk.pick(CAR_COLORS); o.len = 2.6;
+    box(g, 1.7, .55, 2.5, c, 0, .48, 0); box(g, 1.4, .45, 1.2, shade(c, .9), 0, .98, .1); add(g, kit.UNIT, GLASS, 0, .98, .1, 0, 0, 0, false).scale.set(1.44, .36, 1.24);
+    [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]].forEach(([wx, wz]) => cyl(g, .28, .22, '#2b2f38', wx, .28, wz, 0, 0, Math.PI / 2));
+    box(g, .3, .12, .05, glowMat('#fff6c2'), -.5, .55, 1.26, false); box(g, .3, .12, .05, glowMat('#fff6c2'), .5, .55, 1.26, false);
+  }
+  if (type === 'block') {          // something to dodge: different on every track
+    if (theme === 'snow') { box(g, 1.1, 1, 1.1, '#ffffff', 0, .5, 0); box(g, .8, .8, .8, '#ffffff', 0, 1.4, 0); box(g, .12, .12, .4, '#f28c38', 0, 1.4, .5); box(g, .5, .4, .5, '#2b2f38', 0, 2, 0); box(g, 1.2, .12, .12, '#e4574f', 0, 1.05, .3); }
+    else if (theme === 'jungle') { cyl(g, .4, 2.3, '#8a5a2a', 0, .4, 0, 0, 0, Math.PI / 2); cyl(g, .3, 2.34, '#c9925a', 0, .4, 0, 0, 0, Math.PI / 2); }
+    else if (theme === 'city') [-.6, 0, .6].forEach(k => { cyl(g, .32, .12, '#f28c38', k, .06, 0); add(g, CONE, '#f28c38', k, .5, 0).scale.set(.28, .9, .28); cyl(g, .19, .12, '#ffffff', k, .5, 0); });
+    else if (theme === 'lava') { box(g, 1.4, 1.1, 1.2, '#2a2328', 0, .55, 0); box(g, .8, .7, .8, '#3a3038', .5, 1, .2); box(g, .5, .1, .5, glowMat('#ff7a1a'), -.2, 1.12, 0, false); }
+    else [-.5, .5].forEach(k => { cyl(g, .42, 1.1, '#e4574f', k, .55, 0); cyl(g, .44, .12, '#ffffff', k, .55, 0); cyl(g, .3, .02, '#b8433c', k, 1.11, 0); });
+  }
+  if (type === 'mud') {
+    o.len = 7; const c = TRACKS[theme].slow;
+    box(g, LANE_W - .3, .05, 7, c, 0, .05, 0, false); for (let i = 0; i < 4; i++) box(g, rand(.4, .9), .08, rand(.4, .9), shade(c, 1.25), rand(-.8, .8), .06, rand(-3, 3), false);
+  }
+  if (type === 'ramp') {
+    o.len = 3.6; const th = Math.atan2(1.3, 3.6), s = add(g, kit.UNIT, '#c98a4b', 0, .6, 0, th); s.scale.set(LANE_W - .4, .22, 3.84);
+    box(g, LANE_W - .4, 1.3, .3, '#9a6b3e', 0, .65, -1.75);
+    [-1, 1].forEach(k => { const e = add(g, kit.UNIT, '#ffd23f', k * (LANE_W / 2 - .3), .66, 0, th); e.scale.set(.14, .26, 3.84); });
+    for (let i = 0; i < 2; i++) { const a = add(g, kit.UNIT, '#ffffff', 0, .38 + i * .5, 1 - i * 1.4, th); a.scale.set(.9, .24, .3); }
+  }
+  if (type === 'nitro') {
+    o.len = 1; o.spin = new THREE.Group(); o.spin.position.y = 1.1; g.add(o.spin);
+    cyl(o.spin, .3, .66, '#e4574f', 0, 0, 0); cyl(o.spin, .14, .14, '#d5dbe3', 0, .4, 0);
+    const l = box(o.spin, .14, .4, .06, glowMat('#ffd23f'), 0, 0, .31, false); l.rotation.z = .5;
+  }
+  if (type === 'star') { o.len = 1; o.spin = add(g, OCTA, glowMat('#ffd23f'), 0, 1, 0, 0, 0, 0, false); }
+  scene.add(g); obs.push(o); return o;
+}
+function makeGate(d) {
+  const q = fk.makeSum(), half = ROAD_W / 2;
+  const opts = new Set([q.ans]); while (opts.size < LANES) { const n = q.ans + fk.pick([-3, -2, -1, 1, 2, 3]); if (n >= 0 && n <= 20) opts.add(n); }
+  const choices = [...opts].sort(() => Math.random() - .5);
+  const g = new THREE.Group(); g.position.z = -d;
+  [-1, 1].forEach(s => box(g, .5, 6.4, .5, '#8a5cc9', s * (half + .3), 3.2, 0));
+  box(g, ROAD_W + 1, .5, .4, '#8a5cc9', 0, 6.1, 0);
+  const sum = textPlane(`${q.a} ${q.op} ${q.b} = ?`, 5.4, 1.35, '#ffffff', '#3b2a1a'); sum.position.set(0, 7.15, .22); g.add(sum);
+  const boards = choices.map((n, i) => { box(g, .06, .9, .06, '#5b6472', laneX(i), 5.5, 0); const p = textPlane(String(n), 1.9, 1.3, '#ffd23f', '#3b2a1a', .8); p.position.set(laneX(i), 4.6, .1); g.add(p); return p; });
+  if (env) env.add(g);
+  gates.push({ d, q, choices, g, boards, sum, passed: false, said: false });
+}
+function clearTrack() { obs.forEach(o => scene.remove(o.g)); obs = []; gates.forEach(g => g.g.parent && g.g.parent.remove(g.g)); gates = []; }
+// Every row leaves at least one free lane; ramps sometimes have something behind them to jump over
+function layout() {
+  clearTrack();
+  const gateAt = [Math.round(FINISH * .34), Math.round(FINISH * .67)];
+  gateAt.forEach(makeGate);
+  let d = 48, safe = 1;
+  while (d < FINISH - 45) {
+    if (gateAt.some(gd => Math.abs(d - gd) < 34)) { d += 10; continue; }
+    safe = clamp(safe + fk.pick([-1, 0, 1]), 0, LANES - 1);
+    const nearGate = gateAt.some(gd => d > gd - GATE_NEAR - 10 && d < gd);   // slow there: a jump would land on what's behind the ramp
+    const others = [0, 1, 2, 3].filter(l => l !== safe).sort(() => Math.random() - .5), r = Math.random(), hard = d / FINISH;
+    if (r < .3) others.slice(0, 1 + Math.floor(Math.random() * 2.4)).forEach(l => makeObstacle('car', l, d + rand(-1.5, 1.5)));
+    else if (r < .52) others.slice(0, 1 + Math.floor(Math.random() * (1.5 + hard * 1.4))).forEach(l => makeObstacle('block', l, d));
+    else if (r < .65) others.slice(0, 1 + Math.floor(Math.random() * 2)).forEach(l => makeObstacle('mud', l, d));
+    else if (r < .83) {
+      [safe, others[0]].slice(0, Math.random() < .5 ? 1 : 2).forEach(l => { makeObstacle('ramp', l, d); if (!nearGate && Math.random() < .5) makeObstacle('block', l, d + 7); });
+      makeObstacle('car', others[1], d + 2);
+    } else { makeObstacle('nitro', fk.pick([0, 1, 2, 3]), d); makeObstacle('block', others[0], d + 3); }
+    if (Math.random() < .45) for (let i = 0; i < 4; i++) makeObstacle('star', safe, d + 7 + i * 2.2);
+    d += rand(22, 32);
+  }
+}
+
+// ── Racers: the player and three rivals ──
+let player = null, rivals = [], chooser = null, startTimer = null;
+const racerOf = (truck, isPlayer, i) => ({ truck, isPlayer, i, d: 0, x: 0, lane: 0, speed: 0, y: 0, vy: 0, airT: 0, flip: 0, flipping: false, boost: 0, nitro: isPlayer ? NITRO0 : 1, wobble: 0, mud: false, done: false, finishT: 0, think: 0, tilt: 0 });
+let playerTruck = null;
+function setPlayerTruck(v) {
+  if (playerTruck) scene.remove(playerTruck.g);
+  playerTruck = makeTruck(v); scene.add(playerTruck.g);
+  if (player) player.truck = playerTruck;
+}
+function makeRivals() {
+  rivals.forEach(r => scene.remove(r.truck.g));
+  const mine = chooser ? chooser.value.color : null, cols = COLORS.filter(c => c.id !== mine && c.id !== 'black').sort(() => Math.random() - .5);
+  rivals = AI_BASE.map((base, i) => {
+    const t = makeTruck({ body: fk.pick(['pickup', 'dino', 'shark', 'police']), color: cols[i].id, wheel: fk.pick(['big', 'spike', 'gold', 'glow']), pipe: fk.pick(['twin', 'giant', 'fire', 'rainbow']) });
+    scene.add(t.g); const r = racerOf(t, false, i); r.base = base; return r;
+  });
+  $('raceBar').querySelectorAll('.dot').forEach(d => d.remove());
+  [...rivals, player].forEach(r => { const d = document.createElement('div'); d.className = 'dot' + (r.isPlayer ? ' me' : ''); d.style.background = COLORS.find(c => c.id === r.truck.v.color).color; $('raceBar').appendChild(d); r.dot = d; });
+}
+
+// ── Game ──
+let state = 'gate', time = 0, stars = 0, crushed = 0, flips = 0, held = 0, repeat = 0, place = 0, finishedAt = 0;
+const hud = fk.hud('อันดับ');
+const rank = () => 1 + rivals.filter(r => r.done ? (!player.done || r.finishT < player.finishT) : r.d > player.d).length;
+function showHud() {
+  hud.set('🔥'.repeat(player.nitro) + '▫️'.repeat(NITRO_MAX - player.nitro), `${place || rank()}<small>/4</small>`, '⭐ ' + stars);
+  const t = player.boost > 0 ? '🔥 ฟิ้ว!' : `🔥 ×${player.nitro}`; if ($('nitroBtn').textContent !== t) { $('nitroBtn').textContent = t; }
+  $('nitroBtn').disabled = !player.nitro && !(player.boost > 0);
+  [...rivals, player].forEach(r => { const p = clamp(r.d / FINISH, 0, 1); r.dot.style.left = `calc(${p * 100}% - ${p * 26}px)`; });
+}
+function newRace() {
+  clearInterval(startTimer); layout();
+  turntable.visible = false;
+  player = racerOf(playerTruck, true, 9); makeRivals();
+  const lanes = [1, 0, 2, 3];
+  [player, ...rivals].forEach((r, k) => { r.lane = lanes[k]; r.x = laneX(r.lane); });
+  time = stars = crushed = flips = place = 0; held = 0;
+  state = 'ready'; hud.show(true); $('pads').classList.add('show'); $('raceBar').classList.add('show'); showHud(); camReady = false;
+  engineOn();
+  let n = 3;
+  const tick = () => {
+    if (fk.paused) return;
+    if (n > 0) { fk.banner(n, 750); kit.tones([330], .1); n--; }
+    else { clearInterval(startTimer); state = 'run'; fk.banner('ลุย! 🏁', 800); kit.tones([262, 392, 523, 784], .08); fk.caption('◀ ▶ เปลี่ยนเลน  🔥 นิโตร  เหยียบรถเก่าได้ ⭐'); }
+  };
+  tick(); startTimer = setInterval(tick, 850);
+}
+function move(d) { if (!['run', 'ready'].includes(state) || fk.paused || player.done) return; const l = clamp(player.lane + d, 0, LANES - 1); if (l !== player.lane) { player.lane = l; kit.tones([440 + l * 50], .04, 'sine', .08); } }
+function nitro(r = player) {
+  if (state !== 'run' || fk.paused || !r.nitro || r.boost > 0 || r.done) return;
+  r.nitro--; r.boost = NITRO_TIME;
+  if (r.isPlayer) { kit.tones([392, 523, 784, 1047], .05, 'sawtooth', .1); fk.banner('🔥 นิโตร!', 700); showHud(); }
+}
+function horn() {
+  if (fk.paused || !player) return;
+  kit.tones([349, 440], 0, 'square', .1); setTimeout(() => kit.tones([349, 440], 0, 'square', .1), 220);
+  rivals.forEach(r => { if (!r.y && Math.abs(r.d - player.d) < 14) r.vy = 4; });   // rivals jump in surprise
+}
+const say = t => { fk.caption(t, 1500); };
+function hit(r, o) {
+  const me = r.isPlayer;
+  if (o.type === 'car') {
+    if (o.gone) return; o.gone = true; o.g.scale.y = .32; o.g.position.y = 0; r.vy = Math.max(r.vy, 4.5);
+    fx.burst(o.g.position.x, .6, o.g.position.z, ['#cfd6df', fk.pick(CAR_COLORS), '#ffd23f'], me ? 14 : 6);
+    if (me) { crushed++; stars += 5; kit.tones([180, 140, 520], .05, 'square', .12); say('เหยียบรถ! ⭐+5'); }
+  }
+  if (o.type === 'block') {
+    if (o.gone) return; o.gone = true; o.fly = { vx: rand(-4, 4), vy: 7, vz: -r.speed * .6, life: 1.2 };
+    r.speed *= .45; r.wobble = .7; r.boost = 0;
+    if (me) { kit.tones([200, 150], .12, 'square', .1); say('โอ๊ะ! ชนแล้ว หลบนะ 💪'); }
+  }
+  if (o.type === 'ramp' && !r.y && r.vy <= 0) { r.vy = RAMP_VY; r.airT = 0; r.flipping = true; if (me) kit.tones([523, 659, 784], .06); }
+  if (me && o.type === 'nitro' && !o.gone) { o.gone = true; scene.remove(o.g); if (player.nitro < NITRO_MAX) player.nitro++; kit.tones([784, 1175], .06); say('🔥 ได้นิโตรเพิ่ม!'); }
+  if (me && o.type === 'star' && !o.gone) { o.gone = true; scene.remove(o.g); stars += 2; kit.tones([1047 + Math.random() * 200], .04, 'sine', .1); }
+}
+function drive(r, dt) {
+  // speed it wants
+  let want;
+  if (r.done) want = r.isPlayer || r.d > FINISH + 60 ? 0 : r.base;
+  else if (r.isPlayer) want = BASE + (r.boost > 0 ? NITRO_ADD : 0);
+  else want = r.base + clamp((player.d - r.d) * .07, -2.5, 4) + (r.boost > 0 ? NITRO_ADD * .7 : 0);
+  if (r.mud && !r.y) want *= .5;
+  const gate = gates.find(g => !g.passed);
+  if (gate && !player.done && player.d > gate.d - GATE_NEAR && r.d < gate.d + 10) want = Math.min(want, GATE_SPEED);
+  r.speed += (want - r.speed) * (1 - Math.exp(-dt * (want < r.speed ? 2.5 : 1.3)));
+  r.boost = Math.max(0, r.boost - dt); r.wobble = Math.max(0, r.wobble - dt);
+  r.d += r.speed * dt;
+  const tx = laneX(r.lane); r.tilt = (tx - r.x) * .12; r.x += (tx - r.x) * (1 - Math.exp(-dt * 9));
+  // jumping
+  if (r.y > 0 || r.vy > 0) {
+    r.airT += dt; r.y += r.vy * dt; r.vy -= G * dt;
+    if (r.flipping) r.flip = Math.PI * 2 * Math.min(1, r.airT / AIR);
+    if (r.y <= 0) {
+      r.y = 0; const big = r.vy < -6; r.vy = 0;
+      if (r.flipping) { r.flipping = false; r.flip = 0; if (r.isPlayer) { flips++; stars += 15; fk.banner('🤸 ตีลังกา! ⭐+15', 1000); kit.cheer(); } }
+      if (big) for (let i = 0; i < 6; i++) puff(r.x + rand(-1.2, 1.2), .3, -r.d + rand(-1, 1), TRACKS[theme].ground, .5, rand(-2, 2), 1, rand(0, 2), .6);
+    }
+  }
+  // what is it touching?
+  r.mud = false;
+  for (const o of obs) {
+    if (Math.abs(o.d - r.d) > o.len / 2 + 1.5 || Math.abs(laneX(o.lane) - r.x) > 1.6) continue;
+    if (o.type === 'mud') { if (!r.y) r.mud = true; continue; }
+    if (o.type === 'ramp') { if (r.d > o.d - o.len / 2 && r.d < o.d + o.len / 2) hit(r, o); continue; }
+    if ((o.type === 'nitro' || o.type === 'star') ? r.y < 3 : r.y < .9) hit(r, o);
+  }
+  if (r.mud && Math.random() < dt * 14) puff(r.x + rand(-1, 1), .3, -r.d + 1.3, TRACKS[theme].slow, .35, rand(-2, 2), 2.5, 3, .5);
+  if (!r.done && r.d >= FINISH) { r.done = true; r.finishT = time; }
+}
+function aiThink(r, dt) {
+  r.think -= dt; if (r.think > 0 || r.done) return; r.think = .16;
+  const bad = l => obs.some(o => !o.gone && (o.type === 'block' || o.type === 'mud') && o.lane === l && o.d + o.len / 2 > r.d + 1 && o.d - r.d < 24 && !o.careless[r.i]);
+  if (bad(r.lane)) { const ok = [r.lane - 1, r.lane + 1].filter(l => l >= 0 && l < LANES && !bad(l)); if (ok.length) r.lane = fk.pick(ok); }
+  else if (Math.random() < .05) { const ramp = obs.find(o => o.type === 'ramp' && Math.abs(o.lane - r.lane) === 1 && o.d - r.d > 8 && o.d - r.d < 22); if (ramp && !bad(ramp.lane)) r.lane = ramp.lane; }
+  if (r.nitro && player.d - r.d > 10 && Math.random() < .05) nitro(r);
+}
+function checkGate() {
+  const g = gates.find(x => !x.passed); if (!g) return;
+  if (!g.said && player.d > g.d - GATE_NEAR) {
+    g.said = true; fk.banner(`🔢 ${g.q.a} ${g.q.op} ${g.q.b} = ?`, 2400);
+    kit.speak(`${g.q.a} ${g.q.op === '+' ? 'บวก' : 'ลบ'} ${g.q.b} เท่ากับเท่าไร ขับไปช่องที่ถูกนะ`); kit.tones([523, 659], .1);
+  }
+  if (g.said && player.d < g.d) fk.caption(`🔢 ${g.q.a} ${g.q.op} ${g.q.b} = ?  ขับไปช่องคำตอบ`, 400);
+  if (player.d >= g.d) {
+    g.passed = true;
+    const lane = clamp(Math.round(player.x / LANE_W + (LANES - 1) / 2), 0, LANES - 1), right = g.choices[lane] === g.q.ans;
+    g.boards.forEach((b, i) => { if (g.choices[i] === g.q.ans) b.draw(String(g.choices[i]), '#2fb36a', '#ffffff'); });
+    if (right) {
+      stars += 20; if (player.nitro < NITRO_MAX) player.nitro++;
+      kit.cheer(); kit.speak('ถูกต้อง เก่งมาก'); fk.banner('✅ ถูกต้อง! ⭐+20 🔥+1', 1400); fx.burst(player.x, 4, -g.d, undefined, 30);
+    } else { kit.speak(`${g.q.a} ${g.q.op === '+' ? 'บวก' : 'ลบ'} ${g.q.b} เท่ากับ ${g.q.ans} นะ`); fk.caption(`คำตอบคือ ${g.q.ans} นะ ครั้งหน้าลองใหม่ 💪`, 2400); kit.tones([392, 330], .12); }
+  }
+}
+function finish() {
+  state = 'finish'; place = rank(); finishedAt = time; showHud();
+  $('pads').classList.remove('show');
+  const s = fk.load(), cups = Object.assign({ 1: 0, 2: 0, 3: 0 }, s.truckCups);
+  if (place <= 3) cups[place]++; fk.write({ truckCups: cups });
+  const record = fk.saveBest('truck', stars);
+  const medal = ['🥇', '🥈', '🥉', '🏁'][place - 1];
+  kit.cheer(); kit.speak(place === 1 ? 'ที่หนึ่ง แชมป์ เก่งที่สุด' : `ได้ที่ ${place} เก่งมาก`);
+  fk.banner(place === 1 ? '🏆 แชมป์!' : `${medal} ที่ ${place}!`, 1800);
+  setTimeout(() => {
+    hud.show(false); $('raceBar').classList.remove('show');
+    fk.result({
+      emoji: medal, title: place === 1 ? 'แชมป์! ที่ 1' : place === 4 ? 'เข้าเส้นชัยแล้ว! เก่งมาก' : `ได้ที่ ${place}! เก่งมาก`,
+      lines: [`⏱️ ${finishedAt.toFixed(1)} วินาที`, `🚗 เหยียบรถ ${crushed} คัน · 🤸 ตีลังกา ${flips} ครั้ง`, `⭐ ${stars} ดาว${record ? ' · 🏆 สถิติใหม่!' : ` · สูงสุด ${fk.best('truck')}`}`, `ถ้วยที่มี 🥇${cups[1]} 🥈${cups[2]} 🥉${cups[3]}`],
+      buttons: [{ text: '🔄 แข่งอีก', fn: newRace }, { text: '🔧 แต่งรถ', white: true, fn: toGarage }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+    });
+  }, 2600);
+}
+function toGarage() {
+  clearTrack(); rivals.forEach(r => scene.remove(r.truck.g)); rivals = []; player = null;
+  state = 'dress'; turntable.visible = true; hud.show(false); $('raceBar').classList.remove('show'); camReady = false; chooser.show(true);
+}
+
+// ── Engine hum: low and rough, higher when faster ──
+let eng = null;
+function engineOn() {
+  if (eng) { if (eng.ctx.state === 'suspended') eng.ctx.resume(); return; }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 45; f.type = 'lowpass'; f.frequency.value = 340; g.gain.value = 0;
+    o.connect(f).connect(g).connect(ctx.destination); o.start(); eng = { ctx, o, g };
+  } catch (e) {}
+}
+function engineTick(speed, on) {
+  if (!eng) return; const t = eng.ctx.currentTime;
+  eng.g.gain.setTargetAtTime(on && kit.soundOn() ? .045 : 0, t, .08);
+  eng.o.frequency.setTargetAtTime(38 + speed * 2.6 + (player && player.boost > 0 ? 25 : 0), t, .12);
+}
+addEventListener('pagehide', () => { if (eng) eng.g.gain.value = 0; });
+
+// ── Start: maths first, then the garage ──
+const saved = {}; Object.entries(fk.load().truck || {}).forEach(([k, id]) => { if (valid(k, id)) saved[k] = id; });
+buildEnv(saved.track || 'desert');
+setPlayerTruck(saved);
+door = fk.liftDoor(1.35); env.add(door);
+fk.tapDoor($('world'), camera, door, () => state === 'dress');
+fk.mathGate(() => {
+  state = 'dress'; fk.caption('🔧 แต่งรถมอนสเตอร์ทรัคของเราเอง'); kit.speak('แต่งรถมอนสเตอร์ทรัคเลย');
+  chooser = fk.chooser({
+    cats: PARTS, value: saved, doneText: '🏁 แข่งเลย!',
+    onPick: (c, id, v) => { if (c === 'track') { buildEnv(id); fk.caption(`${TRACKS[id].emoji} สนาม${TRACKS[id].th}`, 1400); } else setPlayerTruck(v); fk.write({ truck: Object.assign({}, v) }); },
+    onComplete: () => { fx.burst(0, 1.5, 0); kit.cheer(); fk.banner('🛻 รถพร้อมแข่ง!'); },
+    onDone: newRace,
+  });
+});
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+// Buttons, keys, and tapping the left / right half of the screen
+const press = d => { move(d); held = d; repeat = .3; }, free = d => { if (held === d) held = 0; };
+fk.hold($('leftBtn'), () => press(-1), () => free(-1));
+fk.hold($('rightBtn'), () => press(1), () => free(1));
+fk.hold($('nitroBtn'), () => nitro());
+fk.hold($('hornBtn'), horn);
+$('world').addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'run') move(e.clientX < innerWidth / 2 ? -1 : 1); });
+addEventListener('keydown', e => {
+  if (!['run', 'ready'].includes(state)) return;
+  const d = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[e.key];
+  if (d) { e.preventDefault(); if (!e.repeat) press(d); }
+  if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); if (!e.repeat) nitro(); }
+  if (e.key === 'h' && !e.repeat) horn();
+});
+addEventListener('keyup', e => { const d = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }[e.key]; if (d) free(d); });
+addEventListener('blur', () => { held = 0; });
+
+// ── Camera: garage close-up, then behind the truck; at the finish it swings round to the front ──
+let camReady = false;
+const want = new THREE.Vector3(), tgt = new THREE.Vector3();
+const portrait = () => innerWidth < innerHeight;
+function setCam(dt) {
+  const racing = ['ready', 'run', 'finish'].includes(state) && player;
+  if (!racing) {
+    door.position.set(portrait() ? -2.6 : -4.4, 0, portrait() ? -1.6 : -.6); door.scale.setScalar(portrait() ? 1.1 : 1.35);
+    if (fk.sideTray()) { want.set(2.6, 3.6, 8.4); tgt.set(2.6, 1.2, 0); }
+    else { want.set(0, portrait() ? 5.4 : 4.6, portrait() ? 19 : 12); tgt.set(0, portrait() ? -1 : -.1, 0); }
+  } else {
+    const px = player.x, pz = -player.d;
+    if (state === 'finish') { const a = Math.min(1, (time - finishedAt) / 2.2); want.set(px + 7 * Math.sin(a * 2.4), 3.2, pz + 9 * Math.cos(a * 2.4)); tgt.set(px, 1.4, pz); }
+    else if (portrait()) { want.set(px * .5, 8, pz + 14); tgt.set(px * .4, 1.2, pz - 10); }
+    else { want.set(px * .55, 6, pz + 12); tgt.set(px * .45, 1.4, pz - 10); }
+  }
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; }
+  else { const k = 1 - Math.exp(-dt * 6); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
+  const fov = racing ? (portrait() ? 66 : 56) + (player.boost > 0 ? 9 : 0) : (portrait() ? 46 : 38);
+  if (Math.abs(camera.fov - fov) > .05) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 5); camera.updateProjectionMatrix(); }
+}
+
+function game(dt) {
+  if (!player) return;
+  if (state === 'run' || state === 'finish') {
+    time += dt;
+    if (held && state === 'run') { repeat -= dt; if (repeat <= 0) { move(held); repeat = .22; } }
+    drive(player, dt);
+    rivals.forEach(r => { aiThink(r, dt); drive(r, dt); });
+    if (state === 'run') { checkGate(); if (player.done) finish(); }
+    if (state === 'finish' && Math.random() < dt * 3) fx.burst(rand(-6, 6), rand(5, 8), -FINISH + rand(-2, 2), ['#ffd23f', '#e4574f', '#4aa8e8', '#ffffff'], 14);
+  }
+  // knocked things fly away
+  obs.forEach(o => {
+    if (o.fly && o.fly.life > 0) { const f = o.fly; f.life -= dt; f.vy -= G * dt; o.g.position.x += f.vx * dt; o.g.position.y = Math.max(0, o.g.position.y + f.vy * dt); o.g.position.z += f.vz * dt; o.g.rotation.x += dt * 8; if (f.life <= 0) scene.remove(o.g); }
+    if (o.spin) o.spin.rotation.y += dt * 3;
+  });
+  if (state === 'run') showHud();
+}
+const tipPos = new THREE.Vector3();
+let smokeT = 0;
+function placeTruck(r, T, time, dt) {
+  T.g.position.set(r.x, 0, -r.d);
+  T.rig.position.y = 1.2 + r.y; T.rig.rotation.x = r.flip;
+  T.g.rotation.y = r.wobble > 0 ? Math.sin(time * 30) * .2 * r.wobble : 0;
+  T.top.rotation.z = -r.tilt * .6; T.top.position.y = Math.sin(time * 18 + r.i) * .03 * Math.min(1, r.speed / 10) + (r.mud ? Math.sin(time * 30) * .04 : 0);
+  T.wheels.forEach(w => { w.rotation.x -= r.speed * dt / T.R; });
+  T.flames.forEach((f, i) => { f.visible = r.boost > 0 || T.v.pipe === 'fire'; f.scale.y = (r.boost > 0 ? 1.1 : .55) + Math.sin(time * 40 + i) * .2; });
+  T.lights.forEach((l, i) => { l.material.color.set((Math.floor(time * 4) + i) % 2 ? (i ? '#4a8bff' : '#ff4a4a') : '#2b2f38'); });
+}
+function update(dt, t) {
+  if (!fk.paused) game(dt);
+  const racing = ['ready', 'run', 'finish'].includes(state) && player;
+  if (racing) {
+    placeTruck(player, playerTruck, t, fk.paused ? 0 : dt);
+    rivals.forEach(r => { placeTruck(r, r.truck, t, fk.paused ? 0 : dt); r.truck.g.visible = state === 'finish' || !(r.d < player.d - 3.5 && r.d > player.d - 15); });   // a rival just behind would block the view
+  } else {                                           // garage: the truck turns slowly on the turntable
+    const T = playerTruck; T.g.position.set(0, .26, 0); T.g.rotation.y = t * .5; T.rig.position.y = 1.2; T.rig.rotation.x = 0;
+    T.top.position.y = Math.sin(t * 3) * .03; T.top.rotation.z = 0; T.wheels.forEach(w => { w.rotation.x -= dt * 1.5; });
+    T.flames.forEach((f, i) => { f.visible = T.v.pipe === 'fire'; f.scale.y = .5 + Math.sin(t * 40 + i) * .15; });
+    T.lights.forEach((l, i) => { l.material.color.set((Math.floor(t * 4) + i) % 2 ? (i ? '#4a8bff' : '#ff4a4a') : '#2b2f38'); });
+    if (turntable) turntable.rotation.y = t * .5;
+  }
+  // exhaust smoke from the player's truck
+  smokeT -= dt;
+  if (smokeT <= 0 && !fk.paused && state !== 'gate') {
+    smokeT = racing ? .045 : .12;
+    const T = playerTruck, sp = racing ? player.speed : 0, big = T.v.pipe === 'giant';
+    T.tips.forEach(({ o, dir }) => {
+      o.getWorldPosition(tipPos);
+      if (dir === 'up') puff(tipPos.x, tipPos.y + .1, tipPos.z, racing && player.boost > 0 ? '#6fd3ff' : T.smoke, big ? .5 : .32, rand(-.4, .4), big ? 2.4 : 1.8, sp * .15 + .6, big ? 1.1 : .8);
+      else puff(tipPos.x, tipPos.y, tipPos.z + .4, racing && player.boost > 0 ? '#6fd3ff' : T.smoke, .26, rand(-.3, .3), .6, sp * .3 + 2, .5);
+    });
+  }
+  updatePuffs(dt);
+  engineTick(racing ? player.speed : 0, racing && !fk.paused && state !== 'finish' || (state === 'finish' && player.speed > 2));
+  const fz = racing ? -player.d : 0, fxp = racing ? player.x : 0;
+  sun.position.set(fxp + 10, 24, fz + 12); sun.target.position.set(fxp, 0, fz - 6);
+  fx.update(dt); setCam(dt);
+}
+stage.start(update);
+window.__worldReady = true;
+document.getElementById('fallback').classList.remove('show');   // a slow connection may have shown it already
+// For tests: run(sec, auto) plays without drawing; auto = steer around things like a careful child
+window.__truck = { fk, state: () => state, snapCam: () => { camReady = false; }, chooser: () => chooser, move, nitro, horn, obs: () => obs, gates: () => gates,
+  info: () => player && ({ d: +player.d.toFixed(1), lane: player.lane, speed: +player.speed.toFixed(1), stars, crushed, flips, nitro: player.nitro, rank: place || rank(), rivals: rivals.map(r => +r.d.toFixed(1)), time: +time.toFixed(1) }),
+  run(sec, auto, dt = 1 / 60) {
+    let think = 0;
+    for (let t = 0; t < sec && state === 'run'; t += dt) {
+      think -= dt;
+      if (auto && think <= 0) {
+        think = .25;
+        const g = gates.find(x => !x.passed && player.d > x.d - GATE_NEAR);
+        const bad = l => obs.some(o => !o.gone && (o.type === 'block' || o.type === 'mud') && o.lane === l && o.d + o.len / 2 > player.d && o.d - player.d < 20);
+        let goal = player.lane;
+        if (g) goal = g.choices.indexOf(g.q.ans);
+        else if (bad(player.lane)) goal = [player.lane - 1, player.lane + 1].find(l => l >= 0 && l < LANES && !bad(l)) ?? player.lane;
+        if (goal !== player.lane) move(Math.sign(goal - player.lane));
+        if (player.nitro && Math.random() < .1) nitro();
+      }
+      game(dt);
+    }
+    return this.info();
+  } };
+</script>
+</body>
+</html>
