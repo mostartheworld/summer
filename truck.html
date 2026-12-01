@@ -649,7 +649,7 @@ function checkGate() {
   const g = gates.find(x => !x.passed); if (!g) return;
   if (!g.said && player.d > g.d - GATE_NEAR) {
     g.said = true; fk.banner(`🔢 ${g.q.a} ${g.q.op} ${g.q.b} = ?`, 2400);
-    kit.speak(`${g.q.a} ${g.q.op === '+' ? 'บวก' : 'ลบ'} ${g.q.b} เท่ากับเท่าไร ขับไปช่องที่ถูกนะ`); kit.tones([523, 659], .1);
+    fk.say(`What is ${g.q.a} ${g.q.op === '+' ? 'plus' : 'minus'} ${g.q.b}? Drive to the right answer!`, `${g.q.a} ${g.q.op === '+' ? 'บวก' : 'ลบ'} ${g.q.b} เท่ากับเท่าไร ขับไปช่องที่ถูกนะ`); kit.tones([523, 659], .1);
   }
   if (g.said && player.d < g.d) fk.caption(`🔢 ${g.q.a} ${g.q.op} ${g.q.b} = ?  ขับไปช่องคำตอบ`, 400);
   if (player.d >= g.d) {
@@ -658,8 +658,8 @@ function checkGate() {
     g.boards.forEach((b, i) => { if (g.choices[i] === g.q.ans) b.draw(String(g.choices[i]), '#2fb36a', '#ffffff'); });
     if (right) {
       stars += 20; if (player.nitro < NITRO_MAX) player.nitro++;
-      kit.cheer(); kit.speak('ถูกต้อง เก่งมาก'); fk.banner('✅ ถูกต้อง! ⭐+20 🔥+1', 1400); fx.burst(player.x, 4, -g.d, undefined, 30);
-    } else { kit.speak(`${g.q.a} ${g.q.op === '+' ? 'บวก' : 'ลบ'} ${g.q.b} เท่ากับ ${g.q.ans} นะ`); fk.caption(`คำตอบคือ ${g.q.ans} นะ ครั้งหน้าลองใหม่ 💪`, 2400); kit.tones([392, 330], .12); }
+      kit.cheer(); fk.say('Correct! Great job!', 'ถูกต้อง เก่งมาก'); fk.banner('✅ ถูกต้อง! ⭐+20 🔥+1', 1400); fx.burst(player.x, 4, -g.d, undefined, 30);
+    } else { fk.say(`${g.q.a} ${g.q.op === '+' ? 'plus' : 'minus'} ${g.q.b} is ${g.q.ans}.`, `${g.q.a} ${g.q.op === '+' ? 'บวก' : 'ลบ'} ${g.q.b} เท่ากับ ${g.q.ans} นะ`); fk.caption(`คำตอบคือ ${g.q.ans} นะ ครั้งหน้าลองใหม่ 💪`, 2400); kit.tones([392, 330], .12); }
   }
 }
 function finish() {
@@ -669,7 +669,7 @@ function finish() {
   if (place <= 3) cups[place]++; fk.write({ truckCups: cups });
   const record = fk.saveBest('truck', stars);
   const medal = ['🥇', '🥈', '🥉', '🏁'][place - 1];
-  kit.cheer(); kit.speak(place === 1 ? 'ที่หนึ่ง แชมป์ เก่งที่สุด' : `ได้ที่ ${place} เก่งมาก`);
+  kit.cheer(); fk.say(place === 1 ? 'First place! You are the champion!' : `You came ${['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth'][place] || place}! Great job!`, place === 1 ? 'ที่หนึ่ง แชมป์ เก่งที่สุด' : `ได้ที่ ${place} เก่งมาก`);
   fk.banner(place === 1 ? '🏆 แชมป์!' : `${medal} ที่ ${place}!`, 1800);
   setTimeout(() => {
     hud.show(false); $('raceBar').classList.remove('show');
@@ -709,7 +709,7 @@ setPlayerTruck(saved);
 door = fk.liftDoor(1.35); env.add(door);
 fk.tapDoor($('world'), camera, door, () => state === 'dress');
 fk.mathGate(() => {
-  state = 'dress'; fk.caption('🔧 แต่งรถมอนสเตอร์ทรัคของเราเอง'); kit.speak('แต่งรถมอนสเตอร์ทรัคเลย');
+  state = 'dress'; fk.caption('🔧 แต่งรถมอนสเตอร์ทรัคของเราเอง'); fk.say('Let\'s build a monster truck!', 'แต่งรถมอนสเตอร์ทรัคเลย');
   chooser = fk.chooser({
     cats: PARTS, value: saved, doneText: '🏁 แข่งเลย!',
     onPick: (c, id, v) => { if (c === 'track') { buildEnv(id); const o = TRACK_OPTIONS.find(o => o.id === id); fk.caption(`${o.emoji} สนาม${o.th}`, 1400); } else setPlayerTruck(v); fk.write({ truck: Object.assign({}, v) }); },

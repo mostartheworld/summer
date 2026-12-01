@@ -140,3 +140,5 @@
   .f-playing .w-caption { top: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .f-gate.wrong .f-answer { animation: none; } }
+/* EN / ไทย voice button */
+.f-lang { font-size: 17px; font-weight: 800; color: #3f6fd8; }

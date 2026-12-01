@@ -379,7 +379,7 @@ function bump(a) {
 }
 function sink() {
   state = 'sinking'; sinkT = 0; $('pads').classList.remove('show'); boostT = 0;
-  fk.banner('💦 เรือจมแล้ว!', 1800); kit.tones([392, 330, 262, 196], .18, 'sine', .14); kit.speak('เรือจมแล้ว ว่ายน้ำขึ้นฝั่งกันเถอะ');
+  fk.banner('💦 เรือจมแล้ว!', 1800); kit.tones([392, 330, 262, 196], .18, 'sine', .14); fk.say('Oh no, the sub is sinking! Let\'s swim to the island!', 'เรือจมแล้ว ว่ายน้ำขึ้นฝั่งกันเถอะ');
 }
 // Summer swims up to the surface and on to the island: each tap is one stroke
 const swimmer = { g: null, s: null, x: 0, y: 0, z: 0, vy: 0, strokes: 0 };
@@ -388,7 +388,7 @@ function startSwim() {
   state = 'swim'; island.visible = true; island.position.z = ISLAND_Z;
   Object.assign(swimmer, { x: subX, y: subY + sub.top + .4, z: 0, vy: 0, strokes: 0 }); swimmer.g.visible = true;
   $('swimBtn').classList.add('show'); hud.set('', '🏝️ 0%', '⭐ ' + total()); hudLabel('ว่ายขึ้นฝั่ง');
-  fk.caption('กดปุ่ม 🏊 ว่ายน้ำ! รัวๆ ขึ้นไปบนฝั่งเลย', 3000); kit.speak('กดปุ่มว่ายน้ำ รัวๆ เลย');
+  fk.caption('กดปุ่ม 🏊 ว่ายน้ำ! รัวๆ ขึ้นไปบนฝั่งเลย', 3000); fk.say('Tap the swim button fast!', 'กดปุ่มว่ายน้ำ รัวๆ เลย');
   animals.forEach(a => { a.vx = (a.g.position.x >= 0 ? 1 : -1) * 6; a.scared = true; });
 }
 function swimTap() {
@@ -403,7 +403,7 @@ function swimTap() {
 function land() {
   state = 'land'; $('swimBtn').classList.remove('show'); hud.show(false);
   const record = fk.saveBest('sub', total());
-  kit.cheer(); fx.burst(swimmer.x, SURF + 2, swimmer.z, undefined, 40); kit.speak(record ? 'ขึ้นฝั่งแล้ว สถิติใหม่ เก่งมาก' : 'ขึ้นฝั่งแล้ว เก่งมาก');
+  kit.cheer(); fx.burst(swimmer.x, SURF + 2, swimmer.z, undefined, 40); fk.say(record ? 'You reached the island! New record!' : 'You reached the island! Great job!', record ? 'ขึ้นฝั่งแล้ว สถิติใหม่ เก่งมาก' : 'ขึ้นฝั่งแล้ว เก่งมาก');
   setTimeout(() => fk.result({
     emoji: record ? '🏆' : '🏝️', title: record ? 'สถิติใหม่!' : 'ขึ้นฝั่งแล้ว! เก่งมาก',
     lines: [`🌊 ดำน้ำได้ ${Math.floor(dist)} เมตร`, `🐠 หลบสัตว์ทะเล ${dodged} ตัว · ⚪ ไข่มุก ${pearlsGot} เม็ด`, `⭐ คะแนน ${total()}`, `🏆 สูงสุด ${fk.best('sub')}`],
@@ -419,7 +419,7 @@ function toBuild() {
 const saved = {}; Object.entries(fk.load().sub || {}).forEach(([k, id]) => { if (valid(k, id)) saved[k] = id; });
 buildSub(saved);
 fk.mathGate(() => {
-  state = 'dress'; fk.caption('🔧 สร้างเรือดำน้ำของเราเอง'); kit.speak('สร้างเรือดำน้ำเลย');
+  state = 'dress'; fk.caption('🔧 สร้างเรือดำน้ำของเราเอง'); fk.say('Let\'s build a submarine!', 'สร้างเรือดำน้ำเลย');
   chooser = fk.chooser({
     cats: PARTS, value: saved, doneText: '🌊 ดำน้ำเลย!',
     onPick: (c, id, v) => { buildSub(v); fk.write({ sub: Object.assign({}, v) }); },

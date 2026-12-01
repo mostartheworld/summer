@@ -233,7 +233,7 @@ function bump(m) {
 function over() {
   state = 'over'; hud.show(false); $('pads').classList.remove('show');
   const total = Math.floor(score), record = fk.saveBest('runner', total);
-  kit.speak(record ? 'สถิติใหม่ เก่งมาก' : 'วิ่งเก่งมาก');
+  fk.say(record ? 'New record! Amazing!' : 'Great running!', record ? 'สถิติใหม่ เก่งมาก' : 'วิ่งเก่งมาก');
   if (record) { kit.cheer(); fx.burst(0, 1.6, 0, undefined, 36); }
   setTimeout(() => fk.result({
     emoji: record ? '🏆' : '🏃', title: record ? 'สถิติใหม่!' : 'วิ่งเก่งมาก!',
@@ -243,7 +243,7 @@ function over() {
 }
 function toDress() { clearAll(); state = 'dress'; y = 0; themeI = 0; camReady = false; chooser.show(true); }
 fk.mathGate(() => {
-  state = 'dress'; fk.caption('👕 เลือกชุดให้ Summer'); kit.speak('เลือกชุดวิ่งเลย');
+  state = 'dress'; fk.caption('👕 เลือกชุดให้ Summer'); fk.say('Pick your running outfit!', 'เลือกชุดวิ่งเลย');
   chooser = fk.chooser({
     cats: OUTFIT, doneText: '▶ Start!',
     onPick: (c, id, v) => dress(v),
