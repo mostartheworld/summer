@@ -16,6 +16,30 @@
 (function () {
   const SAVE_KEY = 'summerWorld.v1';
 
+  // ── No accidental zoom. iPhone Safari ignores user-scalable=no, so a pinch or a double-tap on a
+  //    button used to zoom the page in and leave it stuck there. Block pinch; if a zoom happens anyway
+  //    (e.g. focusing an input), snap back to 1×. Double-tap zoom: touch-action: manipulation on everything (page rules like touch-action: none still win).
+  (function noZoom() {
+    const css = document.createElement('style');
+    css.textContent = '* { touch-action: manipulation; }';
+    (document.head || document.documentElement).prepend(css);
+    const stop = e => e.preventDefault();
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, stop, { passive: false }));
+    document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let t = 0;
+    const unzoom = () => {
+      const meta = document.querySelector('meta[name=viewport]');
+      if (!meta || vv.scale <= 1.02) return;
+      const keep = meta.content;
+      meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
+      setTimeout(() => { meta.content = keep; }, 400);
+      scrollTo(0, 0);
+    };
+    vv.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(unzoom, 350); });
+  })();
+
   window.WorldKit = function (THREE, OrbitControls) {
     const kit = { THREE };
 

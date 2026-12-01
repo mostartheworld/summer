@@ -84,7 +84,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.1</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.2</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -122,7 +122,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '2.1';                 // change this when there is something new → What's New pops up again
+const VERSION = '2.2';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -321,11 +321,10 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
-  { em: '🗣️', b: 'ใหม่! เสียงพูดภาษาอังกฤษ', t: 'ในทุกชั้นพูดภาษาอังกฤษก่อน อยากฟังไทยกดปุ่ม EN ด้านบนให้เป็น ไทย', sayEn: 'New! I speak English now. To hear Thai, tap the E N button at the top.', say: 'ใหม่ เสียงพูดเป็นภาษาอังกฤษ ถ้าอยากฟังภาษาไทย กดปุ่ม อี เอ็น ด้านบน' },
-  { em: '🐠', b: 'ใหม่! ชั้น 6 เรือดำน้ำ', t: 'สร้างเรือดำน้ำเอง ดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้งเรือจม ต้องกดว่ายน้ำขึ้นฝั่ง', sayEn: 'New! Floor 6, the submarine. Build your own sub and dive into the sea. Dodge the sea animals. After eight bumps the sub sinks, so tap swim to reach the island.', say: 'ใหม่ ชั้น 6 เรือดำน้ำ สร้างเรือเอง แล้วดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้ง เรือจะจม ต้องกดว่ายน้ำขึ้นฝั่ง' },
-  { em: '🧩', b: 'ชิ้นส่วนอย่างละ 15 แบบ', t: 'ทุกเกมเลือกชิ้นส่วนได้เยอะขึ้น เลื่อนแถวไปทางขวาเพื่อดูเพิ่ม', sayEn: 'Every game now has fifteen choices for each part. Slide the row to the right to see more.', say: 'ทุกเกม เลือกชิ้นส่วนได้อย่างละ 15 แบบ เลื่อนไปทางขวาเพื่อดูเพิ่มนะ' },
-  { em: '🕹️', b: 'จอยสติ๊ก', t: 'กดค้างแล้วดันไปทางที่อยากไป ใช้ได้ทุกเกมที่ต้องบังคับ', sayEn: 'There is a joystick now. Hold it and push the way you want to go.', say: 'มีจอยสติ๊กแล้ว กดค้างแล้วดันไปทางที่อยากไป' },
-  { em: '✨', b: 'ภาพสวยขึ้น', t: 'แสงเงานุ่มขึ้น รถและยานเป็นเงาวาว สนามแข่งมีตอนเย็นกับกลางคืน', sayEn: 'Prettier pictures! Shiny trucks and ships, and race tracks at sunset and at night.', say: 'ภาพสวยขึ้น รถกับยานเงาวาว สนามแข่งมีตอนเย็นกับกลางคืนด้วย' },
+  { em: '👾', b: 'ใหม่! ชั้น 7 ยานยิงดาว', t: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บ ⚡ ให้ปืนแรงขึ้น แล้วสู้บอส', sayEn: 'New! Floor 7, the blaster. Build a fighter, pick a gun, and blast the space critters. Grab the lightning to power up, then beat the boss!', say: 'ใหม่ ชั้น 7 ยานยิงดาว สร้างยาน เลือกปืน แล้วบินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส' },
+  { em: '🔍', b: 'แก้ซูมค้าง', t: 'เผลอแตะสองครั้งหรือถ่างนิ้ว จอจะไม่ซูมค้างแล้ว', sayEn: 'Fixed: the screen will not get stuck zoomed in any more.', say: 'แก้แล้ว จอจะไม่ซูมค้างอีกแล้ว' },
+  { em: '🗣️', b: 'เสียงพูดภาษาอังกฤษ', t: 'ในทุกชั้นพูดภาษาอังกฤษก่อน อยากฟังไทยกดปุ่ม EN ด้านบนให้เป็น ไทย', sayEn: 'New! I speak English now. To hear Thai, tap the E N button at the top.', say: 'ใหม่ เสียงพูดเป็นภาษาอังกฤษ ถ้าอยากฟังภาษาไทย กดปุ่ม อี เอ็น ด้านบน' },
+  { em: '🐠', b: 'ชั้น 6 เรือดำน้ำ', t: 'สร้างเรือดำน้ำเอง ดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้งเรือจม ต้องกดว่ายน้ำขึ้นฝั่ง', sayEn: 'New! Floor 6, the submarine. Build your own sub and dive into the sea. Dodge the sea animals. After eight bumps the sub sinks, so tap swim to reach the island.', say: 'ใหม่ ชั้น 6 เรือดำน้ำ สร้างเรือเอง แล้วดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้ง เรือจะจม ต้องกดว่ายน้ำขึ้นฝั่ง' },
 ];
 const LINES = [{ sayEn: 'Hello Summer! There are new things in our world.', say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
   .concat(UPDATES.map(u => ({ sayEn: u.sayEn, say: u.say, u })))

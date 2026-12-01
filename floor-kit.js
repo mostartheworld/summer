@@ -1,6 +1,6 @@
 /* =========================================================
    floor-kit.js — shared parts for the lift and the game floors
-   (lift.html, maze.html, runner.html, space.html, truck.html, sub.html)
+   (lift.html, maze.html, runner.html, space.html, truck.html, sub.html, blaster.html)
 
      <script src="world-kit.js"></script>
      <script src="floor-kit.js"></script>
@@ -17,7 +17,7 @@
      fk.doorsTo(href) / fk.arrive()  steel lift doors close / open between pages
 
    To add a floor: add one entry to FLOORS (the lift buttons and What's New read it).
-   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub }, truck / sub: last build, truckCups }
+   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub, blaster }, truck / sub / blaster: last build, truckCups }
    ========================================================= */
 (function () {
   window.FLOORS = [
@@ -26,7 +26,8 @@
     { n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด 15 แบบ แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก', newsEn: 'Pick from 15 outfits, then run and jump over block monsters' },
     { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยาน 15 แบบ แล้วบินหลบอุกกาบาต', newsEn: 'Build a spaceship from 15 parts, then dodge the meteors' },
     { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา', newsEn: 'Build a truck from 15 parts, pick from 15 tracks, then race, crush cars and flip' },
-    { n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'ใหม่! สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง', newsEn: 'New! Build a submarine, dive into the sea and dodge sea animals. Eight bumps and it sinks, so swim to the island' },
+    { n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง', newsEn: 'Build a submarine, dive into the sea and dodge sea animals. Eight bumps and it sinks, so swim to the island' },
+    { n: 7, href: 'blaster.html', emoji: '👾', th: 'ยานยิงดาว', en: 'BLASTER', color: '#6a4fd0', news: 'ใหม่! สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส', newsEn: 'New! Build a fighter with fifteen kinds of guns, blast space critters, grab lightning to power up, and beat the boss' },
   ];
   // 15 colours, the same in every game (ids stay stable: they are saved)
   window.FLOOR_COLORS = [
