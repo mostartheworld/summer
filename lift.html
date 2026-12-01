@@ -91,7 +91,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.5</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.6</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -113,8 +113,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.5"></script>
-<script src="floor-kit.js?v=2.5"></script>
+<script src="world-kit.js?v=2.6"></script>
+<script src="floor-kit.js?v=2.6"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -129,7 +129,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '2.5';                 // change this when there is something new → What's New pops up again
+const VERSION = '2.6';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -330,7 +330,7 @@ const news = document.getElementById('news'), newsList = document.getElementById
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
   { em: '🕹️', b: 'ใหม่! ชั้น 2 อาเขต', t: 'เกมทั้งหมดย้ายมารวมที่ชั้น 2 แล้ว เข้าไปแล้วเลื่อนซ้ายขวาเลือกเกม กดเล่นได้เลย', sayEn: 'New! Floor 2 is the arcade. Every game is there now. Slide left and right to pick a game, then tap play!', say: 'ใหม่ ชั้น 2 อาเขต เกมทั้งหมดอยู่ที่นี่แล้ว เลื่อนซ้ายขวาเลือกเกม แล้วกดเล่นเลย' },
-  { em: '🏍️', b: 'เกมใหม่ มอเตอร์ไซค์แสง', t: 'รถทุกคันทิ้งกำแพงแสงไว้ เลี้ยวซ้ายขวา ให้คู่แข่งชนก่อนเรา', sayEn: 'New game: neon bikes. Every bike leaves a wall of light, so make the rivals crash first.', say: 'เกมใหม่ มอเตอร์ไซค์แสง รถทุกคันทิ้งกำแพงแสงไว้ ให้คู่แข่งชนก่อนเรา' },
+  { em: '🏍️', b: 'มอเตอร์ไซค์แสง มี 3 โหมดแล้ว', t: 'ระบายสีสนาม (ง่ายมาก) · ทางตรง (ง่าย) · สนามสี่เหลี่ยม (ยาก)', sayEn: 'Neon bikes has three modes now: paint the floor, the straight road, and the hard square arena.', say: 'มอเตอร์ไซค์แสงมีสามโหมดแล้ว ระบายสีสนาม ทางตรง และสนามสี่เหลี่ยมแบบยาก' },
   { em: '✈️', b: 'เกมใหม่ นักบินเวหา', t: 'บินมองจากข้างบน เก็บโล่หมุน ลำแสง ระเบิด เกมปรับความยากตามฝีมือ', sayEn: 'New game: sky ace. Fly over the land, grab shields and beams. The game gets harder or easier to fit how you play.', say: 'เกมใหม่ นักบินเวหา บินมองจากข้างบน เกมปรับความยากตามฝีมือ' },
 ];
 const LINES = [{ sayEn: 'Hello Summer! There are new things in our world.', say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
