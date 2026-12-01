@@ -402,7 +402,7 @@ function win() {
   setTimeout(() => fk.result({
     emoji: '🏁', title: 'ออกจากเขาวงกตได้แล้ว!',
     lines: [`🌀 ด่านที่ ${level} (${N}×${N})`, `💎 เก็บเพชร ${gemCount} / ${gems.length}`, record ? '🏆 สถิติใหม่!' : `🏆 ไปไกลสุด ด่าน ${fk.best('maze')}`],
-    buttons: [{ text: '▶ เขาวงกตใหม่', fn: () => { level++; startMaze(); } }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+    buttons: [{ text: '▶ เขาวงกตใหม่', fn: () => { level++; startMaze(); } }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1700);
 }
 buildRobot({}); robot.g.position.copy(SHOP);

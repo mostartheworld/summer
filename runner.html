@@ -238,7 +238,7 @@ function over() {
   setTimeout(() => fk.result({
     emoji: record ? '🏆' : '🏃', title: record ? 'สถิติใหม่!' : 'วิ่งเก่งมาก!',
     lines: [`👾 กระโดดข้าม ${jumped} ตัว`, `⭐ คะแนน ${total}`, `🏆 สูงสุด ${fk.best('runner')}`],
-    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '👕 เปลี่ยนชุด', white: true, fn: toDress }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '👕 เปลี่ยนชุด', white: true, fn: toDress }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1100);
 }
 function toDress() { clearAll(); state = 'dress'; y = 0; themeI = 0; camReady = false; chooser.show(true); }
