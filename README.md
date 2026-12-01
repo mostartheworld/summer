@@ -55,5 +55,6 @@
 ## Repo notes
 
 - `home.html` is a simple redirect to `index.html` (handy for some hosting setups).
+- When world-kit.js or floor-kit.js changes, bump the `?v=` on their script tags in every page (phones keep old copies cached otherwise).
 - Games share `floor-kit.js` (`GAMES` is the Arcade list, `FLOORS` what the lift offers): maths gate, the part picker (15 options per part, the row scrolls sideways), the round joystick (`fk.joystick`, pointer capture so holding never sticks) and the 15 shared colours (`fk.COLORS`), plus the voice: `fk.say(en, th)` speaks English by default, and the EN / ไทย button at the top of every floor switches to Thai (saved as `voice`).
 - Shared 3D files: `world-kit.js` (Three.js helpers: Summer avatar, stage, coins, confetti, sound/TTS), `world-theme.css` (UI for full-3D pages), `world-shell.js` (adds the island top bar + small 3D backdrop to text/quiz pages: satit_exam, mrbeast_lab).

@@ -41,15 +41,15 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js"></script>
-<script src="floor-kit.js"></script>
+<script src="world-kit.js?v=2.5"></script>
+<script src="floor-kit.js?v=2.5"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
 
 <script type="module">
 /* =========================================================
-   ชั้น 3 — วิ่งกระโดด (Runner)
+   Arcade game — วิ่งกระโดด (Runner)
    maths gate → choose an outfit → Start → jump over block monsters (tap anywhere / Space)
    Gets faster and faster up to a limit; 3 hearts, so one mistake never ends the run
    Every gap between monsters leaves time to land and jump again (see GAP)

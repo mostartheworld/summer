@@ -59,15 +59,15 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js"></script>
-<script src="floor-kit.js"></script>
+<script src="world-kit.js?v=2.5"></script>
+<script src="floor-kit.js?v=2.5"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
 
 <script type="module">
 /* =========================================================
-   ชั้น 6 — เรือดำน้ำ (Submarine)
+   Arcade game — เรือดำน้ำ (Submarine)
    maths gate → build a submarine: windscreen, body, wings, propellers on the wings, boost pipes, colour (15 of each)
    → dive forward, looking straight ahead; joystick = up / down / left / right
    Sea animals swim across: dodge them. 8 bumps → the submarine stops and sinks
