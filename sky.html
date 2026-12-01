@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>✈️ นักบินเวหา — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css">
+<link rel="stylesheet" href="floor-theme.css">
+<style>
+  .f-hud .box { white-space: nowrap; }
+  .f-pad.bomb { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
+  .f-pad.bomb:disabled { opacity: .45; }
+  @media (max-width: 480px) { .f-pad.bomb { min-width: 92px; font-size: 17px; } .w-title { white-space: nowrap; font-size: 16px; } .w-title .en { display: none; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#fff"></div>
+<canvas class="w-canvas" id="world"></canvas>
+
+<div class="w-top">
+  <div class="w-pill w-title">✈️ นักบินเวหา <span class="en">· SKY ACE</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<div class="f-pads" id="pads">
+  <div id="joy"></div>
+  <button class="f-pad go bomb" id="bombBtn" title="ระเบิดวงกว้าง Bomb">💣 ×2</button>
+</div>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">✈️</div>
+  <h2>โหลดฉาก 3D ไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="world-kit.js"></script>
+<script src="floor-kit.js"></script>
+<script>
+  setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
+</script>
+
+<script type="module">
+/* =========================================================
+   ชั้น 8 — นักบินเวหา (Sky Ace): a top-view shooter that flies up the screen
+   maths gate → build a plane (nose, wings, engine, gun, colour — 15 each) → fly over sea, islands, forest, city
+   The gun fires by itself; the joystick flies anywhere. Pick-ups: ⚡ stronger gun, 🛡️ shields that spin
+   around the plane, 🔦 a long beam, 💣 more wide bombs, ❤️ a heart back.
+   The game watches how well you play: doing well → more and faster enemies; getting hit → it eases off.
+   Each stage ends with a boss (the iron whale).
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(8);
+const { box, mat, shade } = kit;
+const $ = id => document.getElementById(id);
+kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
+const stage = kit.createStage({ canvas: $('world'), shadowSize: 10 });
+const { scene, camera, controls, sun, hemi } = stage;
+controls.enabled = false; controls.enableDamping = false;
+const fx = kit.createConfetti(scene);
+const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ── Game numbers (easy to tune) ──
+const HEARTS = 3, SAFE = 2, SHIP_SPEED = 9, FIRE_GAP = .16, STAGE_LEN = 45;
+const BOMB0 = 2, BOMB_MAX = 3, CRAFT_SCALE = .75;
+const ORBIT_TIME = 15, BEAM_TIME = 7;
+const SKILL0 = 1, SKILL_MIN = .6, SKILL_MAX = 2.2;      // how hard the game is right now; it follows the player
+const TIERS = [['😊', 'สบายๆ', 'easy'], ['🙂', 'ปกติ', 'normal'], ['😎', 'เก่ง', 'good'], ['🔥', 'เก่งมาก', 'great'], ['🌟', 'สุดยอด', 'super']];
+const tierOf = s => clamp(Math.floor((s - SKILL_MIN) / .34), 0, TIERS.length - 1);
+
+// ── Spaceship parts (15 of each) ──
+const NOSES = [['cone', 'แหลม', '🔺'], ['round', 'กลม', '🔵'], ['shark', 'ฉลาม', '🦈'], ['drill', 'สว่าน', '🔩'], ['needle', 'เข็ม', '📍'], ['duck', 'ปากเป็ด', '🦆'], ['cat', 'แมว', '🐱'], ['star', 'ดาว', '⭐'],
+  ['crystal', 'คริสตัล', '💎'], ['dome', 'จานบิน', '🛸'], ['bulb', 'หลอดไฟ', '💡'], ['clown', 'จมูกตัวตลก', '🔴'], ['hammer', 'ฉลามหัวค้อน', '🔨'], ['box', 'กล่อง', '📦'], ['crown', 'มงกุฎ', '👑']];
+const WINGS = [['delta', 'สามเหลี่ยม', '📐'], ['double', 'สองชั้น', '✈️'], ['star', 'ดาว', '⭐'], ['ring', 'วงแหวน', '🪐'], ['bat', 'ค้างคาว', '🦇'], ['feather', 'ขนนก', '🪶'], ['butterfly', 'ผีเสื้อ', '🦋'], ['fish', 'ครีบปลา', '🐟'],
+  ['x', 'ปีกกากบาท', '✖️'], ['swept', 'ลู่หลัง', '➤'], ['tiny', 'ปีกจิ๋ว', '🐣'], ['wide', 'ปีกกว้าง', '🦅'], ['cloud', 'ก้อนเมฆ', '☁️'], ['bolt', 'สายฟ้า', '⚡'], ['leaf', 'ใบไม้', '🍃']];
+const ENGINES = {
+  one: { th: '1 ท่อ', emoji: '1️⃣', xs: [0] }, two: { th: '2 ท่อ', emoji: '2️⃣', xs: [-.24, .24] }, three: { th: '3 ท่อ', emoji: '3️⃣', xs: [-.32, 0, .32] },
+  four: { th: '4 ท่อ', emoji: '4️⃣', xs: [-.36, -.12, .12, .36], r: .11 }, big: { th: 'ท่อใหญ่', emoji: '💥', xs: [0], r: .3 },
+  blue: { th: 'ไฟฟ้า', emoji: '💙', xs: [-.24, .24], flame: '#5fb8ff' }, green: { th: 'ไฟเขียว', emoji: '💚', xs: [-.24, .24], flame: '#6dff8a' },
+  pink: { th: 'ไฟชมพู', emoji: '💗', xs: [-.24, .24], flame: '#ff7ad0' }, purple: { th: 'ไฟม่วง', emoji: '💜', xs: [-.32, 0, .32], flame: '#b77dff' },
+  rainbow: { th: 'ไฟสายรุ้ง', emoji: '🌈', xs: [-.32, 0, .32], flame: ['#ff6a5a', '#ffd23f', '#5fb8ff'] }, ice: { th: 'ไฟน้ำแข็ง', emoji: '🧊', xs: [0], r: .24, flame: '#d8fbff', nozzle: '#bfe7ff' },
+  pods: { th: 'ท่อข้างปีก', emoji: '🛰️', xs: [-.9, .9], r: .17 }, ring: { th: 'ท่อวงแหวน', emoji: '⭕', xs: [0], ring: true, flame: '#ffe066' },
+  turbo: { th: 'เทอร์โบ', emoji: '⚡', xs: [-.36, -.12, .12, .36], r: .1, flame: '#7dd8ff' }, star: { th: 'ไฟดาว', emoji: '🌟', xs: [-.32, 0, .32], flame: '#fff066', nozzle: '#ffd23f' },
+};
+const opts3 = list => list.map(([id, th, emoji]) => ({ id, th, emoji }));
+
+// ── Guns: what the barrels look like and what they shoot (an emoji, or a laser colour) ──
+const GUNS = [
+  ['laser', 'เลเซอร์', '🟢', { laser: '#6dff8a' }], ['blue', 'เลเซอร์ฟ้า', '🔵', { laser: '#5fb8ff' }], ['rainbow', 'เลเซอร์รุ้ง', '🌈', { laser: 'rainbow' }],
+  ['bubble', 'ฟองสบู่', '🫧', { e: '🫧' }], ['star', 'ดาว', '⭐', { e: '⭐' }], ['heart', 'หัวใจ', '💗', { e: '💗' }], ['fire', 'ลูกไฟ', '🔥', { e: '🔥' }],
+  ['ice', 'เกล็ดน้ำแข็ง', '❄️', { e: '❄️' }], ['bolt', 'สายฟ้า', '⚡', { e: '⚡' }], ['note', 'ตัวโน้ต', '🎵', { e: '🎵' }], ['candy', 'ลูกอม', '🍬', { e: '🍬' }],
+  ['donut', 'โดนัท', '🍩', { e: '🍩' }], ['flower', 'ดอกไม้', '🌸', { e: '🌸' }], ['ball', 'ลูกบอล', '⚽', { e: '⚽' }], ['rocket', 'จรวดจิ๋ว', '🚀', { e: '🚀' }],
+];
+const GUN = Object.fromEntries(GUNS.map(([id, th, emoji, s]) => [id, Object.assign({ th, emoji }, s)]));
+const PARTS = [
+  { id: 'nose', th: 'หัวยาน', emoji: '🔺', options: opts3(NOSES) },
+  { id: 'wing', th: 'ปีก', emoji: '🪽', options: opts3(WINGS) },
+  { id: 'engine', th: 'เครื่องยนต์', emoji: '🔥', options: Object.entries(ENGINES).map(([id, e]) => ({ id, th: e.th, emoji: e.emoji })) },
+  { id: 'gun', th: 'ปืน', emoji: '🔫', options: GUNS.map(([id, th, emoji]) => ({ id, th, emoji })) },
+  { id: 'color', th: 'สี', emoji: '🎨', options: fk.COLORS },
+];
+// craft = the plane, seen from above (it points up the screen, −z)
+const craft = new THREE.Group(); scene.add(craft);
+const ship = { g: new THREE.Group(), flames: [], spin: [] };
+craft.add(ship.g);
+const GEO = { sph: new THREE.SphereGeometry(1, 18, 12), cone4: new THREE.ConeGeometry(1, 1, 4), cone8: new THREE.ConeGeometry(1, 1, 8), cyl: new THREE.CylinderGeometry(1, 1, 1, 14), oct: new THREE.OctahedronGeometry(1), tor: new THREE.TorusGeometry(1, .09, 8, 36) };
+// The ship points to −z; parts not chosen yet are pale grey
+function buildShip(v) {
+  const b = ship.g; b.clear(); ship.flames = []; ship.spin = [];
+  const C = v.color ? fk.colorOf(v.color) : '#d5dae2', D = shade(C, .7), W = '#f4f7fa', NO = '#aeb6c2', P = v.color ? kit.shiny(C) : mat(C), PD = v.color ? kit.shiny(D) : mat(D), CH = kit.chrome('#cfd6df');
+  const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; b.add(o); return o; };
+  const bx = (w, h, d, m, x, y, z, ry = 0, rz = 0, rx = 0) => { const o = add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz); return o; };
+  const glowM = c => new THREE.MeshBasicMaterial({ color: c });
+  bx(.8, .6, 1.7, P, 0, 0, 0); bx(.86, .16, 1.5, W, 0, -.1, 0); bx(.6, .1, 1.2, PD, 0, .34, .1);
+  add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#bfe7ff', transparent: true, opacity: .6, roughness: .05, metalness: .2 }), 0, .36, -.25, .34);
+  bx(.3, .26, .28, '#ffd23f', 0, .4, -.22); bx(.2, .12, .04, '#ffd9bf', 0, .4, -.375);   // Summer's yellow helmet inside
+  // nose
+  const N = v.nose;
+  if (!N) bx(.5, .4, .4, NO, 0, 0, -1.02);
+  if (N === 'cone') { bx(.62, .46, .3, P, 0, 0, -1); add(GEO.cone4, W, 0, 0, -1.48, .3, .7, .3, -Math.PI / 2, Math.PI / 4); }
+  if (N === 'round') add(GEO.sph, W, 0, 0, -.9, .42);
+  if (N === 'shark') { bx(.66, .44, .6, PD, 0, .02, -1.1); bx(.6, .1, .5, '#fff', 0, -.24, -1.1); [-.2, 0, .2].forEach(x => bx(.1, .12, .06, '#fff', x, -.16, -1.42)); [-.34, .34].forEach(x => bx(.03, .14, .14, '#fff', x, .1, -1.2)); }
+  if (N === 'drill') ship.spin.push(add(GEO.cone8, CH, 0, 0, -1.3, .36, .9, .36, -Math.PI / 2));
+  if (N === 'needle') { bx(.5, .36, .3, P, 0, 0, -.98); add(GEO.cone8, CH, 0, 0, -1.75, .12, 1.4, .12, -Math.PI / 2); }
+  if (N === 'duck') { bx(.6, .44, .3, P, 0, 0, -.98); bx(.56, .1, .55, '#ffb13d', 0, -.05, -1.35); bx(.5, .08, .5, '#f28c38', 0, -.15, -1.33); }
+  if (N === 'cat') { add(GEO.sph, P, 0, 0, -.95, .4); [-1, 1].forEach(s => { add(GEO.cone4, PD, s * .22, .36, -.95, .12, .26, .1); [0, 1].forEach(k => bx(.4, .02, .02, '#ffffff', s * .3, -.02 - k * .07, -1.28, 0, s * (k ? -.15 : .15))); }); bx(.1, .08, .04, '#ff8fbf', 0, .02, -1.35); }
+  if (N === 'star') { bx(.6, .44, .3, P, 0, 0, -.98); add(GEO.cone8, W, 0, 0, -1.35, .25, .5, .25, -Math.PI / 2); [0, Math.PI / 4].forEach(r => bx(.4, .4, .08, glowM('#ffe066'), 0, 0, -1.68, 0, r)); }
+  if (N === 'crystal') add(GEO.oct, new THREE.MeshStandardMaterial({ color: '#8ff0ff', roughness: .05, metalness: .3, transparent: true, opacity: .85 }), 0, 0, -1.2, .4, .4, .7);
+  if (N === 'dome') { add(GEO.cyl, PD, 0, -.05, -.95, .7, .18, .7); add(GEO.sph, '#bfe7ff', 0, .05, -.95, .4, .25, .4); }
+  if (N === 'bulb') { bx(.5, .4, .25, CH, 0, 0, -.95); add(GEO.sph, glowM('#fff3a0'), 0, 0, -1.3, .32); }
+  if (N === 'clown') { bx(.62, .46, .3, P, 0, 0, -1); add(GEO.sph, kit.shiny('#e4574f'), 0, 0, -1.35, .3); }
+  if (N === 'hammer') { bx(.5, .4, .4, PD, 0, 0, -1.05); bx(1.4, .3, .32, P, 0, 0, -1.35); [-.65, .65].forEach(x => bx(.1, .12, .05, '#1c2233', x, .04, -1.52)); }
+  if (N === 'box') { bx(.74, .54, .5, '#c98a4b', 0, 0, -1.1); bx(.76, .08, .52, '#a8703a', 0, .12, -1.1); }
+  if (N === 'crown') { bx(.62, .46, .3, P, 0, 0, -1); bx(.6, .14, .4, kit.chrome('#ffcc33'), 0, .3, -1.05); [-.22, 0, .22].forEach(x => bx(.1, .16, .1, kit.chrome('#ffcc33'), x, .44, -1.05)); bx(.08, .08, .04, '#e4574f', 0, .3, -1.26); }
+  // wings
+  const Wg = v.wing, side = f => [-1, 1].forEach(f);
+  if (!Wg) side(k => bx(.6, .1, .6, NO, k * .7, -.1, .3));
+  if (Wg === 'delta') side(k => { bx(.6, .1, 1, PD, k * .7, -.1, .3); bx(.5, .1, .6, P, k * 1.2, -.1, .5); bx(.08, .4, .5, W, k * 1.45, .05, .55); });
+  if (Wg === 'double') { [-.22, .28].forEach(y => bx(2.7, .08, .5, y > 0 ? P : PD, 0, y, .2)); side(k => bx(.08, .5, .3, W, k * 1.2, .03, .2)); }
+  if (Wg === 'star') side(k => { bx(.9, .1, .22, '#ffd23f', k * .85, -.05, .2); bx(.22, .1, .9, '#ffd23f', k * .95, -.05, .2); bx(.5, .1, .5, '#ffe58a', k * .95, -.04, .2, Math.PI / 4); });
+  if (Wg === 'ring') add(GEO.tor, '#ffd9a0', 0, 0, .25, 1.15, 1.15, 1.15, Math.PI / 2 - .12);
+  if (Wg === 'bat') side(k => { bx(1.3, .06, .7, '#3a3f4b', k * 1, -.05, .3); [0, 1, 2].forEach(i => bx(.08, .06, .3, '#3a3f4b', k * (.55 + i * .35), -.05, .75)); bx(.06, .1, .8, PD, k * .4, -.02, .3); });
+  if (Wg === 'feather') side(k => [0, 1, 2, 3].forEach(i => bx(.9 - i * .12, .06, .22, i % 2 ? '#ffffff' : '#ffe9c4', k * (.75 + i * .12), -.05 + i * .02, .1 + i * .2, k * .15)));
+  if (Wg === 'butterfly') side(k => { bx(.9, .06, .7, '#ff8fbf', k * .85, .05, -.05, 0, k * .2); bx(.7, .06, .55, '#9a6fd0', k * .8, -.05, .65, 0, k * .2); add(GEO.sph, '#ffffff', k * 1.05, .1, -.05, .14, .05, .14); });
+  if (Wg === 'fish') side(k => { bx(.7, .08, .5, PD, k * .65, -.15, .4, 0, -k * .3); bx(.08, .5, .4, PD, 0, .45, .7); });
+  if (Wg === 'x') side(k => [-1, 1].forEach(u => bx(1.4, .08, .5, u > 0 ? P : PD, k * .9, u * .28, .45, 0, k * u * .35)));
+  if (Wg === 'swept') side(k => { bx(1.3, .08, .45, P, k * .85, -.08, .55, k * .5); bx(.1, .3, .3, W, k * 1.38, 0, .98); });
+  if (Wg === 'tiny') side(k => bx(.36, .08, .3, P, k * .55, -.05, .3));
+  if (Wg === 'wide') side(k => { bx(2.0, .08, .55, P, k * 1.3, -.08, .3); bx(.3, .08, .56, PD, k * 2.1, -.08, .3); });
+  if (Wg === 'cloud') side(k => [[.7, .25], [1, .05], [1.2, .35], [.9, .45]].forEach(([x, z]) => add(GEO.sph, '#ffffff', k * x, -.05, z, .3, .2, .3)));
+  if (Wg === 'bolt') side(k => { bx(.6, .08, .2, '#ffd23f', k * .65, -.05, .1, k * .5); bx(.6, .08, .2, '#ffd23f', k * .95, -.05, .35, -k * .5); bx(.5, .08, .2, '#ffd23f', k * 1.25, -.05, .6, k * .5); });
+  if (Wg === 'leaf') side(k => { add(GEO.sph, '#4fb86a', k * .95, -.05, .3, .6, .05, .3, 0, k * .4); bx(.9, .07, .04, '#2f7a4f', k * .9, -.02, .3, k * .4); });
+  // engine
+  const E = ENGINES[v.engine];
+  if (!E) bx(.5, .3, .3, NO, 0, 0, .95);
+  else E.xs.forEach((x, i) => {
+    const r = E.r || .15, y = Math.abs(x) > .6 ? -.1 : 0, fc = Array.isArray(E.flame) ? E.flame[i % E.flame.length] : E.flame || '#ffb13d';
+    if (E.ring) { add(GEO.tor, CH, x, y, 1.0, .3, .3, .6); add(GEO.cyl, '#5b6472', x, y, .9, .12, .3, .12, Math.PI / 2); }
+    else add(GEO.cyl, E.nozzle ? kit.shiny(E.nozzle) : CH, x, y, 1, r, .4, r * 1.3, Math.PI / 2);
+    const f = add(GEO.cone8, new THREE.MeshBasicMaterial({ color: fc, transparent: true, opacity: .9 }), x, y, 1.6, r, .9, r, Math.PI / 2); f.castShadow = false; f.userData.r = r;
+    ship.flames.push(f);
+  });
+}
+
+// Guns hang under the wings; the shot comes out of their tips
+const shotLook = { laser: '#6dff8a' };
+function buildFighter(v) {
+  buildShip(v);
+  const g = GUN[v.gun], CH = kit.chrome('#cfd6df');
+  Object.assign(shotLook, g ? { laser: g.laser, e: g.e } : { laser: '#6dff8a', e: null });
+  if (!g) return;
+  const tipC = g.laser && g.laser !== 'rainbow' ? g.laser : g.laser ? '#ffd23f' : '#ffffff';
+  [-1, 1].forEach(k => {
+    const barrel = new THREE.Mesh(GEO.cyl, CH); barrel.scale.set(.09, .9, .09); barrel.rotation.x = Math.PI / 2; barrel.position.set(k * .62, -.3, -.35); barrel.castShadow = true; ship.g.add(barrel);
+    const tip = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: tipC })); tip.scale.setScalar(.12); tip.position.set(k * .62, -.3, -.82); ship.g.add(tip);
+    if (g.e) { const s = new THREE.Sprite(emojiMat(g.e)); s.scale.setScalar(.36); s.position.set(k * .62, -.3, -.2); ship.g.add(s); }
+  });
+}
+// one cached sprite material per emoji
+const EMOJI = {};
+function emojiMat(e) {
+  if (EMOJI[e]) return EMOJI[e];
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const x = c.getContext('2d'); x.font = '76px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 48, 54);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (EMOJI[e] = new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+}
+
+
+// ── Lands below: strips that scroll down the screen; the land type changes each stage ──
+const BIOMES = [
+  { id: 'sea', th: 'ทะเล', en: 'the sea', base: '#2f8fd0' },
+  { id: 'island', th: 'หมู่เกาะ', en: 'the islands', base: '#35a3dc' },
+  { id: 'forest', th: 'ป่าใหญ่', en: 'the big forest', base: '#4f9e4a' },
+  { id: 'city', th: 'เมือง', en: 'the city', base: '#8a93a0' },
+];
+let stageI = 0;
+const biome = () => BIOMES[stageI % BIOMES.length];
+const GROUND_Y = -12, STRIP = 12, GW = 140, GSPEED = 6;
+const MATS = {};
+const M = c => MATS[c] || (MATS[c] = kit.mat(c));
+const strips = [];
+function deco(g, b) {
+  const p = (geo, c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  const U = kit.UNIT, X = () => rand(-GW / 3, GW / 3), Z = () => rand(-STRIP / 2, STRIP / 2);
+  if (b.id === 'sea' || b.id === 'island') {
+    for (let i = 0; i < 26; i++) p(U, '#e8f6ff', X(), .12, Z(), rand(.8, 1.6), .04, .14);
+    if (Math.random() < .35) { const x = X(), z = Z(); p(U, '#f4f7fa', x, .35, z, .9, .4, 2.2); p(U, '#e4574f', x, .55, z, .7, .2, 1.6); p(U, '#ffffff', x, 1.4, z, .06, 1.6, .9); }
+  }
+  if (b.id === 'island') for (let k = 0; k < 2; k++) {
+    const x = X() * .7, z = Z() * .5, r = rand(2.2, 4);
+    p(GEO.cyl, '#f2d48a', x, .15, z, r, .3, r * .8); p(GEO.cyl, '#6cc35a', x, .35, z, r * .65, .25, r * .5);
+    for (let i = 0; i < 4; i++) { const tx = x + rand(-r * .5, r * .5), tz = z + rand(-r * .35, r * .35); p(U, '#9a6b3e', tx, 1, tz, .2, 1.4, .2); p(GEO.cone8, '#3f9e4a', tx, 1.9, tz, .9, .5, .9); }
+  }
+  if (b.id === 'forest') {
+    if (Math.random() < .35) p(U, '#3a8fd0', 0, .12, Z(), GW, .05, 2.2);
+    for (let i = 0; i < 46; i++) { const x = X(), z = Z(), h = rand(1.2, 2.4); p(GEO.cone8, fk.pick(['#2f7a3f', '#3f9e4a', '#4fb86a', '#2a6b36']), x, h / 2 + .2, z, rand(.6, 1), h, rand(.6, 1)); }
+    for (let i = 0; i < 6; i++) p(GEO.sph, '#ff8fbf', X(), .3, Z(), .25, .2, .25);
+  }
+  if (b.id === 'city') {
+    p(U, '#4a505c', 0, .12, 0, GW, .05, 2.4); for (let i = -20; i < 20; i++) p(U, '#ffd23f', i * 3, .16, 0, 1, .02, .14);
+    p(U, '#4a505c', X() * .6, .13, 0, 2.2, .05, STRIP);
+    for (let i = 0; i < 26; i++) { const x = X(), z = (Math.random() < .5 ? -1 : 1) * rand(2, STRIP / 2 - .8), h = rand(1, 5.5), w = rand(1.4, 2.6); const c = fk.pick(['#e9e2d0', '#cfd6df', '#f2b8a0', '#a8c8e8', '#f4d58a', '#c9b8e8']); p(U, c, x, h / 2, z, w, h, w); p(U, shade(c, .8), x, h + .05, z, w * .8, .1, w * .8); }
+    for (let i = 0; i < 8; i++) p(GEO.sph, '#4fb86a', X(), .5, Z(), .6, .5, .6);
+  }
+}
+function setStrip(s, z) {
+  s.g.clear(); s.z = z; s.g.position.set(0, GROUND_Y, z);
+  const b = biome(), base = new THREE.Mesh(kit.UNIT, M(b.base)); base.scale.set(GW, .2, STRIP + .02); s.g.add(base);
+  deco(s.g, b);
+}
+let visZ = 20;
+function layGround() {
+  const n = Math.ceil((2 * visZ + 2 * STRIP) / STRIP) + 1;
+  while (strips.length < n) { const g = new THREE.Group(); scene.add(g); strips.push({ g, z: 0 }); }
+  strips.forEach((s, i) => { setStrip(s, visZ + STRIP - i * STRIP); s.g.visible = true; });
+}
+function scrollGround(dt) {
+  strips.forEach(s => { s.z += GSPEED * dt; s.g.position.z = s.z; });
+  const top = Math.min(...strips.map(s => s.z));
+  strips.forEach(s => { if (s.z - STRIP / 2 > visZ + 2) setStrip(s, top - STRIP); });
+}
+
+// ── Build platform (while building) ──
+scene.background = new THREE.Color('#8fd3f5');
+hemi.color.set('#ffffff'); hemi.groundColor.set('#7aa86a'); hemi.intensity = 1.4;
+const pad = new THREE.Group(); scene.add(pad);
+[['#4a9fd8', 2.8, -1.05], ['#ffd23f', 2.5, -.97], ['#3c86c0', 2.3, -.9]].forEach(([c, r, y]) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .14, 40), mat(c)); m.position.y = y; m.receiveShadow = true; pad.add(m); });
+const clouds = [];
+for (let i = 0; i < 8; i++) { const g = new THREE.Group(); [[0, 0, 0, 1.2], [1, -.2, .2, .9], [-1, -.2, -.1, .8]].forEach(([x, y, z, r]) => { const m = new THREE.Mesh(GEO.sph, M('#ffffff')); m.position.set(x, y, z); m.scale.set(r, r * .6, r); g.add(m); }); g.position.set(rand(-14, 14), rand(-3, 4), rand(-14, -6)); pad.add(g); clouds.push(g); }
+const door = fk.liftDoor(1.35); pad.add(door);
+fk.tapDoor($('world'), camera, door, () => state === 'dress');
+
+// ── View: the camera looks down; the plane flies in x (left / right) and z (up the screen = −z) ──
+const FOV = 50;
+let W = 8, HZ = 10, D = 22, zMin = -8, zMax = 8;
+function measure() {
+  const a = innerWidth / innerHeight, t = Math.tan(FOV * Math.PI / 360);
+  HZ = Math.max(7.6, 6.4 / a); D = HZ / t; W = Math.min(HZ * a, 10.5);
+  const upp = 2 * HZ / innerHeight;
+  zMin = -HZ + 150 * upp; zMax = HZ - 190 * upp;
+  visZ = HZ * (D - GROUND_Y) / D + 3;
+}
+measure(); addEventListener('resize', measure);
+
+// ── Flying critters (built facing up, so we see their faces from above; +z = toward the player) ──
+function eyesTop(g, z, y, s = 1, x = 0) { [-1, 1].forEach(k => { box(g, .22 * s, .06, .2 * s, '#ffffff', x + k * .16 * s, y, z, false); box(g, .11 * s, .06, .1 * s, '#1c2233', x + k * .16 * s, y + .03, z + .04 * s, false); }); }
+const MAKE = {
+  bee(g) { box(g, .8, .5, .9, '#ffc93c', 0, 0, 0, false); [-.18, .14].forEach(z => box(g, .82, .52, .12, '#3a3f4b', 0, 0, z, false)); g.userData.wings = [-1, 1].map(k => { const w = new THREE.Mesh(kit.UNIT, M('#ffffff')); w.scale.set(.55, .05, .38); w.position.set(k * .6, .3, -.05); g.add(w); return w; }); eyesTop(g, .3, .27); return { hp: 1, r: .6, pts: 10 }; },
+  ufo(g) { const s = new THREE.Mesh(GEO.cyl, kit.chrome('#cfd6df')); s.scale.set(.8, .18, .8); g.add(s); const d = new THREE.Mesh(GEO.sph, new THREE.MeshStandardMaterial({ color: '#9fe08a' })); d.scale.set(.4, .3, .4); d.position.y = .12; g.add(d); eyesTop(g, .16, .42, .8); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(g, .12, .08, .12, '#ffd23f', Math.cos(a) * .66, .1, Math.sin(a) * .66, false); } return { hp: 1, r: .75, pts: 15 }; },
+  rock(g) { const c = fk.pick(['#a98f7c', '#98806e', '#8f86a8']); box(g, 1.1, 1, 1, c, 0, 0, 0, false); [[.45, .3, .1], [-.35, -.3, .3], [.1, .45, -.3], [-.4, .25, -.2]].forEach(([x, y, z]) => box(g, .5, .5, .5, shade(c, .85 + Math.random() * .3), x, y, z, false)); return { hp: 3, r: .8, pts: 20 }; },
+  jelly(g) { const d = new THREE.Mesh(GEO.sph, new THREE.MeshStandardMaterial({ color: '#ff8fbf', transparent: true, opacity: .85, roughness: .2 })); d.scale.set(.6, .4, .6); g.add(d); [-.3, -.1, .1, .3].forEach(x => box(g, .08, .06, .8, '#ffb3d6', x, 0, -.8, false)); eyesTop(g, .2, .42, .8); return { hp: 2, r: .65, pts: 15 }; },
+  dart(g) { const c = new THREE.Mesh(GEO.cone4, kit.shiny('#e4574f')); c.scale.set(.5, 1.3, .3); c.rotation.x = Math.PI / 2; g.add(c); [-1, 1].forEach(k => box(g, .5, .06, .4, '#ff9a8a', k * .4, 0, -.3, false)); eyesTop(g, 0, .22, .7); return { hp: 1, r: .55, pts: 15 }; },
+};
+const foes = [], shots = [], zaps = [], pickups = [];
+let waveId = 0; const waves = {};
+const sp = () => .75 + .25 * skill;                 // enemy speed follows the skill level
+function addFoe(type, x, z, extra = {}) {
+  const g = new THREE.Group(); const o = Object.assign({ type, g, t: 0, x, z, x0: x, vz: 3 }, MAKE[type](g), extra);
+  g.position.set(x, 0, z); scene.add(g); foes.push(o); return o;
+}
+const zTop = () => -HZ - 2;
+function spawnWave() {
+  const r = Math.random(), x = rand(-W + 2, W - 2), n = Math.round(4 + skill);
+  if (r < .3) { const id = ++waveId; waves[id] = { left: n, killed: 0 }; for (let i = 0; i < n; i++) addFoe('bee', x, zTop() - i * 1.3, { vz: 4 * sp(), ph: i * .7, wave: id }); }
+  else if (r < .48) { const k = 1 + (skill > 1.2) + (skill > 1.8); for (let i = 0; i < k; i++) addFoe('ufo', rand(-W + 1.5, W - 1.5), zTop() - i * 2, { vz: 3 * sp(), stopZ: rand(zMin + 1, zMin + 5), fireIn: rand(1, 2) }); }
+  else if (r < .64) addFoe('rock', x, zTop(), { vz: 2.4 * sp(), spin: new THREE.Vector3(rand(-2, 2), rand(-2, 2), rand(-1, 1)) });
+  else if (r < .8) addFoe('jelly', x, zTop(), { vz: 2 * sp() });
+  else { const k = 2 + Math.floor(skill); for (let i = 0; i < k; i++) addFoe('dart', rand(-W + 1, W - 1), zMin - .5 - i * .4, { vz: 0, wait: .7 + i * .35 }); }
+}
+// ── Boss: the iron whale, a flying ship with three turrets ──
+let boss = null;
+function addBoss() {
+  const g = new THREE.Group(), C = fk.pick(['#5b6b86', '#7a5b86', '#3f7c96', '#86605b']);
+  box(g, 5.2, 1.2, 2.8, kit.shiny(C), 0, 0, 0, false); box(g, 4, .3, 1.9, kit.shiny(shade(C, .75)), 0, .7, -.1, false);
+  box(g, 1.4, .5, 1.6, kit.shiny(shade(C, 1.2)), -3, 0, -.6, false); box(g, 1.4, .5, 1.6, kit.shiny(shade(C, 1.2)), 3, 0, -.6, false);
+  box(g, 1.6, .9, .8, kit.shiny(shade(C, .9)), 0, .2, -1.8, false);
+  eyesTop(g, 1.15, .9, 2.2);
+  box(g, 1.4, .1, .2, '#ffffff', 0, .86, 1.45, false);
+  const guns = [-1.7, 0, 1.7].map(x => { const t = new THREE.Group(); t.position.set(x, .9, .2); g.add(t); const c = new THREE.Mesh(GEO.cyl, kit.chrome('#cfd6df')); c.scale.set(.35, .3, .35); t.add(c); box(t, .16, .16, .8, '#3a3f4b', 0, .1, .45, false); return t; });
+  const core = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: '#7dfcff' })); core.scale.setScalar(.45); core.position.set(0, .95, -.7); g.add(core);
+  const hp = Math.round((40 + stageI * 15) * (.7 + .3 * skill));
+  const s = W < 7 ? .8 : 1; g.scale.setScalar(s); g.position.set(0, 0, zTop() - 2); scene.add(g);
+  boss = { g, core, guns, hp, max: hp, t: 0, fireIn: 2, s };
+  fk.banner('⚠️ บอสมาแล้ว!', 1600); kit.tones([196, 165, 196, 165], .16, 'square', .12); fk.say('Here comes the iron whale!', 'วาฬเหล็กมาแล้ว');
+}
+
+// ── Game state ──
+let state = 'gate', score = 0, hearts = HEARTS, safe = 0, level = 1, bombs = BOMB0, stageT = 0, spawnIn = 1, fireIn = 0, kills = 0, bosses = 0, nextIn = 0;
+let skill = SKILL0, tier = tierOf(SKILL0), bestTier = tier, orbitT = 0, beamT = 0, chooser = null, startTimer = null;
+let sx = 0, sz = 4, bank = 0;
+const keys = { x: 0, y: 0 };
+const hud = fk.hud('ด่าน');
+const hudLabel = t => { const e = document.querySelector('.f-hud .main span'); if (e) e.textContent = t; };
+const total = () => Math.floor(score);
+function showHud() {
+  hud.set('❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(HEARTS - Math.max(0, hearts)) + ` ⚡${level}` + (orbitT > 0 ? ' 🛡️' : '') + (beamT > 0 ? ' 🔦' : ''), boss ? Math.max(0, Math.ceil(boss.hp)) : stageI + 1, `${TIERS[tier][0]} ${TIERS[tier][1]} · ⭐ ${total()}`);
+  hudLabel(boss ? 'บอส' : 'ด่าน');
+  const t = `💣 ×${bombs}`; if ($('bombBtn').textContent !== t) $('bombBtn').textContent = t; $('bombBtn').disabled = !bombs;
+}
+// spinning shields, the long beam
+const orbs = [0, 1, 2].map(() => { const m = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: '#7dfcff' })); m.scale.setScalar(.38); m.visible = false; scene.add(m); return m; });
+const beam = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: .85 })); beam.visible = false; scene.add(beam);
+const beamGlow = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .35, depthWrite: false })); beamGlow.visible = false; scene.add(beamGlow);
+function clearAll() {
+  [foes, shots, zaps, pickups].forEach(a => a.splice(0).forEach(o => scene.remove(o.g || o.m || o)));
+  if (boss) { scene.remove(boss.g); boss = null; }
+  orbitT = beamT = 0;
+}
+// the skill level: it creeps up while you do well and drops when you get hit
+function setSkill(v) {
+  skill = clamp(v, SKILL_MIN, SKILL_MAX);
+  const t = tierOf(skill);
+  if (t === tier) return;
+  const up = t > tier; tier = t; bestTier = Math.max(bestTier, t);
+  if (state !== 'run') return;
+  if (up) { fk.caption(`${TIERS[t][0]} เก่งขึ้น! ศัตรูมาเยอะขึ้นนะ (${TIERS[t][1]})`, 1800); kit.tones([523, 784], .07); }
+  else { fk.caption(`${TIERS[t][0]} ผ่อนให้นิดนึงนะ (${TIERS[t][1]})`, 1600); }
+}
+function newRun() {
+  clearAll(); clearInterval(startTimer);
+  score = 0; hearts = HEARTS; safe = 0; level = 1; bombs = BOMB0; stageT = 0; spawnIn = 1.5; fireIn = 0; kills = 0; bosses = 0; nextIn = 0;
+  skill = SKILL0; tier = bestTier = tierOf(SKILL0); stageI = 0; sx = 0; sz = zMax - 2;
+  layGround(); pad.visible = false;
+  state = 'ready'; hud.show(true); $('pads').classList.add('show'); showHud(); camReady = false;
+  let n = 3;
+  const tick = () => {
+    if (fk.paused) return;
+    if (n > 0) { fk.banner(n, 750); kit.tones([330], .1); n--; }
+    else { clearInterval(startTimer); state = 'run'; fk.banner('บินเลย! ✈️', 800); kit.tones([262, 392, 523, 784], .08); fk.caption('จอยสติ๊กบินไปมา ปืนยิงเอง เก็บ ⚡ 🛡️ 🔦 💣', 3200); fk.say('Fly with the joystick. Your gun shoots by itself!', 'บังคับด้วยจอยสติ๊ก ปืนยิงเองนะ'); }
+  };
+  tick(); startTimer = setInterval(tick, 850);
+}
+function shoot(x, z, vx = 0) {
+  let m;
+  if (shotLook.e) { m = new THREE.Sprite(emojiMat(shotLook.e)); m.scale.setScalar(.66); }
+  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: c })); m.scale.set(.16, .16, .8); }
+  m.position.set(x, .3, z); scene.add(m); shots.push({ m, vx });
+}
+function fire() {
+  const z = sz - 1.1;
+  if (level >= 2) { shoot(sx - .26, z); shoot(sx + .26, z); } else shoot(sx, z);
+  if (level >= 3) { shoot(sx - .1, z + .2, -3.5); shoot(sx + .1, z + .2, 3.5); }
+  kit.tones([880 + level * 40], .03, 'square', .03);
+}
+function zapAt(x, z, tx, tz, v) { const a = Math.atan2(tz - z, tx - x); zap(x, z, Math.cos(a) * v, Math.sin(a) * v); }
+function zap(x, z, vx, vz) { const m = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: '#ff5fa2' })); m.scale.setScalar(.22); m.position.set(x, .2, z); scene.add(m); zaps.push({ m, vx, vz }); }
+const ICON = { power: '⚡', orbit: '🛡️', beam: '🔦', bomb: '💣', heart: '❤️', star: '⭐' };
+function drop(kind, x, z) { const m = new THREE.Sprite(emojiMat(ICON[kind])); m.scale.setScalar(kind === 'star' ? .9 : 1.15); m.position.set(x, .5, z); scene.add(m); pickups.push({ m, kind, t: 0 }); }
+const randomPower = () => level < 3 && Math.random() < .5 ? 'power' : fk.pick(['power', 'orbit', 'beam']);
+function getPick(kind) {
+  if (kind === 'power') { if (level < 3) { level++; fk.caption(level === 2 ? '⚡ ปืนคู่!' : '⚡ ปืนสามทาง!', 1300); } else { score += 50; fk.caption('⚡ ปืนเต็มแล้ว ⭐ +50', 1000); } }
+  if (kind === 'orbit') { orbitT = ORBIT_TIME; fk.caption('🛡️ โล่หมุนรอบยาน! ชนศัตรูได้เลย', 1600); }
+  if (kind === 'beam') { beamT = BEAM_TIME; fk.caption('🔦 ลำแสงยาว!', 1300); }
+  if (kind === 'bomb') { bombs = Math.min(BOMB_MAX, bombs + 1); fk.caption('💣 ได้ระเบิดเพิ่ม!', 1100); }
+  if (kind === 'heart') { hearts = Math.min(HEARTS, hearts + 1); fk.caption('❤️ ได้หัวใจคืน!', 1100); }
+  if (kind === 'star') { score += 25; fk.caption('⭐ +25', 700); }
+  kit.tones([523, 659, 784, 1047], .05); showHud();
+}
+function killFoe(o, quiet) {
+  o.dead = true; scene.remove(o.g); kills++; score += o.pts; setSkill(skill + .012);
+  fx.burst(o.x, .3, o.z, ['#ffd23f', '#ff9a2e', '#ffffff'], 12); kit.tones([520, 330], .04, 'square', .06);
+  if (o.wave && waves[o.wave]) { const w = waves[o.wave]; if (++w.killed === w.left && !quiet) drop(randomPower(), o.x, o.z); }
+  else if (o.type === 'ufo' && Math.random() < .25) drop(randomPower(), o.x, o.z);
+  else if (o.type === 'rock') drop(hearts < HEARTS && Math.random() < .2 ? 'heart' : Math.random() < .14 ? 'bomb' : 'star', o.x, o.z);
+}
+function hurt() {
+  if (safe > 0 || state !== 'run') return;
+  safe = SAFE; hearts--; setSkill(skill - .35);
+  kit.tones([200, 150], .12, 'square', .1); fx.burst(sx, .3, sz, ['#ff9a2e', '#ffd23f'], 16);
+  if (hearts > 0) fk.caption(hearts === 1 ? 'ระวังนะ เหลือ 1 หัวใจ ❤️' : 'ไม่เป็นไร บินต่อเลย! 💪', 1500);
+  else over();
+  showHud();
+}
+function bomb() {
+  if (state !== 'run' || fk.paused || !bombs) return;
+  bombs--; fk.banner('💣 ตูม!', 900); kit.tones([150, 120, 90], .1, 'sawtooth', .14);
+  foes.forEach(o => { if (!o.dead && Math.hypot(o.x - sx, o.z - sz) < 9) killFoe(o, true); });
+  zaps.splice(0).forEach(z => scene.remove(z.m));
+  if (boss) boss.hp -= 12;
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; fx.burst(sx + Math.cos(a) * 4, .5, sz + Math.sin(a) * 4, ['#ff9a2e', '#ffd23f', '#ffffff'], 8); }
+  showHud();
+}
+function beatBoss() {
+  const { x, z } = boss.g.position;
+  for (let i = 0; i < 5; i++) setTimeout(() => fx.burst(x + rand(-2, 2), .5, z + rand(-1, 1), undefined, 24), i * 160);
+  scene.remove(boss.g); boss = null; bosses++; score += 300; kit.cheer();
+  if (hearts < HEARTS) hearts++;
+  bombs = Math.min(BOMB_MAX, bombs + 1);
+  const next = BIOMES[(stageI + 1) % BIOMES.length];
+  fk.banner(`🏆 ชนะบอส! บินไป${next.th}`, 2200); fk.say(`You beat the boss! Now fly over ${next.en}!`, `ชนะบอสแล้ว บินไป${next.th}กัน`);
+  stageT = -1.5; spawnIn = 2.5; nextIn = 1.2;
+  showHud();
+}
+function over() {
+  state = 'over'; hud.show(false); $('pads').classList.remove('show');
+  const record = fk.saveBest('sky', total());
+  fk.say(record ? 'New record! Amazing!' : 'Great flying!', record ? 'สถิติใหม่ เก่งมาก' : 'บินเก่งมาก');
+  if (record) { kit.cheer(); fx.burst(sx, 1, sz, undefined, 36); }
+  setTimeout(() => fk.result({
+    emoji: record ? '🏆' : '✈️', title: record ? 'สถิติใหม่!' : 'บินเก่งมาก!',
+    lines: [`🎯 ยิงได้ ${kills} ตัว · ชนะบอส ${bosses} ตัว`, `🗺️ บินถึงด่าน ${stageI + 1} (${biome().th})`, `${TIERS[bestTier][0]} เก่งสุดถึงระดับ "${TIERS[bestTier][1]}"`, `⭐ คะแนน ${total()} · 🏆 สูงสุด ${fk.best('sky')}`],
+    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งยาน', white: true, fn: toBuild }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+  }), 1100);
+}
+function toBuild() { clearAll(); state = 'dress'; pad.visible = true; camReady = false; strips.forEach(s => { s.g.visible = false; }); chooser.show(true); }
+const saved = Object.assign({}, fk.load().sky || {});
+fk.mathGate(() => {
+  state = 'dress'; fk.caption('🛠️ สร้างเครื่องบินของเราเอง'); fk.say('Let\'s build your plane!', 'สร้างเครื่องบินเลย');
+  chooser = fk.chooser({
+    cats: PARTS, value: saved, doneText: '✈️ Start!',
+    onPick: (c, id, v) => { buildFighter(v); fk.write({ sky: Object.assign({}, v) }); },
+    onComplete: () => { fx.burst(0, .8, 0); kit.cheer(); fk.banner('✈️ พร้อมบิน!'); },
+    onDone: newRun,
+  });
+});
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+// ── Controls: joystick (analog), arrows / WASD, 💣 (Space or B) ──
+const joy = fk.joystick($('joy'));
+fk.hold($('bombBtn'), bomb);
+const KX = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }, KY = { ArrowUp: 1, w: 1, ArrowDown: -1, s: -1 };
+addEventListener('keydown', e => {
+  if (!['run', 'ready'].includes(state)) return;
+  if (KX[e.key]) { keys.x = KX[e.key]; e.preventDefault(); }
+  if (KY[e.key]) { keys.y = KY[e.key]; e.preventDefault(); }
+  if ((e.key === ' ' || e.key === 'b') && !e.repeat) { e.preventDefault(); bomb(); }
+});
+addEventListener('keyup', e => { if (KX[e.key] === keys.x) keys.x = 0; if (KY[e.key] === keys.y) keys.y = 0; });
+addEventListener('blur', () => { keys.x = keys.y = 0; });
+
+// ── Camera: high above, tipped a little; around the pad while building ──
+let camReady = false;
+const want = new THREE.Vector3(), tgt = new THREE.Vector3();
+const portrait = () => innerWidth < innerHeight;
+function setCam(dt) {
+  const inGame = ['ready', 'run', 'over'].includes(state);
+  if (!inGame) {
+    door.position.set(portrait() ? -1 : -1.7, -.9, portrait() ? -2 : -1.4); door.scale.setScalar(portrait() ? .95 : 1);
+    if (fk.sideTray()) { want.set(1.9, 3, 6.4); tgt.set(1.9, 0, 0); }
+    else { want.set(0, 3.2, portrait() ? 9.5 : 8); tgt.set(0, portrait() ? -1.6 : -1.1, 0); }
+  } else { want.set(0, D, D * .18); tgt.set(0, 0, 0); }
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; }
+  else { const k = 1 - Math.exp(-dt * 5); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
+  const fov = inGame ? FOV : (portrait() ? 46 : 36);
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+
+function game(dt) {
+  const run = state === 'run', live = run || state === 'ready';
+  if (live) {
+    const ix = clamp(joy.x + keys.x, -1, 1), iy = clamp(joy.y + keys.y, -1, 1);
+    sx = clamp(sx + ix * SHIP_SPEED * dt, -W + 1, W - 1); sz = clamp(sz - iy * SHIP_SPEED * dt, zMin, zMax);
+    bank += (ix * .5 - bank) * (1 - Math.exp(-dt * 8));
+    scrollGround(dt);
+  }
+  if (!run) return;
+  score += dt * 2; safe = Math.max(0, safe - dt); stageT += dt;
+  if (nextIn > 0 && (nextIn -= dt) <= 0) stageI++;
+  setSkill(skill + dt * (safe > 0 ? 0 : .008));               // doing fine → slowly harder
+  orbitT = Math.max(0, orbitT - dt); beamT = Math.max(0, beamT - dt);
+  // spawn: busier at higher skill; the boss when the stage time is up
+  if (!boss && stageT < STAGE_LEN) { spawnIn -= dt; if (spawnIn <= 0) { spawnWave(); spawnIn = (2.4 + rand(0, .8)) / (.55 + .45 * skill); } }
+  else if (!boss && stageT >= STAGE_LEN && !foes.some(o => !o.dead)) { addBoss(); stageT = -999; }
+  fireIn -= dt; if (fireIn <= 0) { fire(); fireIn = FIRE_GAP; }
+  shots.forEach(s => { s.m.position.z -= 24 * dt; s.m.position.x += s.vx * dt; });
+  // shields and beam
+  const orbOn = orbitT > 0, beamOn = beamT > 0;
+  orbs.forEach((m, i) => { m.visible = orbOn; if (orbOn) { const a = performance.now() / 1000 * 5 + i * Math.PI * 2 / 3; m.position.set(sx + Math.cos(a) * 1.7, .3, sz + Math.sin(a) * 1.7); } });
+  const bTop = zTop(), bLen = Math.max(.1, sz - 1 - bTop);
+  [beam, beamGlow].forEach((m, i) => { m.visible = beamOn; if (beamOn) { m.position.set(sx, .25, sz - 1 - bLen / 2); m.scale.set(i ? 1.2 : .45, .1, bLen); } });
+  // critters
+  foes.forEach(o => {
+    if (o.dead) return;
+    o.t += dt;
+    if (o.type === 'bee') { o.z += o.vz * dt; o.x = o.x0 + Math.sin(o.t * 2.5 + o.ph) * 2; o.g.userData.wings.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * Math.sin(o.t * 30) * .5; }); }
+    if (o.type === 'ufo') { if (o.z < o.stopZ) o.z += o.vz * dt; else { o.x = clamp(o.x + Math.sin(o.t * 1.3) * 3 * dt, -W + 1, W - 1); if (o.t > 9) o.z += o.vz * dt; } o.g.rotation.y += dt * 3; o.fireIn -= dt; if (o.fireIn <= 0 && o.z > zTop() + 2) { o.fireIn = 2.2 / skill + rand(0, .6); zapAt(o.x, o.z, sx, sz, 3 + skill); } }
+    if (o.type === 'rock') { o.z += o.vz * dt; o.g.rotation.x += o.spin.x * dt; o.g.rotation.y += o.spin.y * dt; }
+    if (o.type === 'jelly') { o.z += o.vz * dt; o.x = o.x0 + Math.sin(o.t * 1.4) * 1.6; }
+    if (o.type === 'dart') { if (o.wait > 0) { o.wait -= dt; o.z = zMin - 1 + Math.min(1.5, o.t * 2); if (o.wait <= 0) { const a = Math.atan2(sz - o.z, sx - o.x), v = 8 * sp(); o.vx = Math.cos(a) * v; o.vz = Math.sin(a) * v; o.g.rotation.y = -a + Math.PI / 2; } } else { o.x += o.vx * dt; o.z += o.vz * dt; } }
+    o.g.position.set(o.x, 0, o.z);
+    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - o.x) < o.r + .2 && Math.abs(s.m.position.z - o.z) < o.r + .3) { s.used = true; if (--o.hp <= 0) { killFoe(o); break; } else { kit.tones([300], .03, 'square', .05); o.g.scale.setScalar(1.15); } }
+    if (!o.dead && beamOn && Math.abs(o.x - sx) < o.r + .4 && o.z < sz) { o.hp -= 8 * dt; if (o.hp <= 0) killFoe(o); }
+    if (!o.dead && orbOn && orbs.some(m => Math.hypot(m.position.x - o.x, m.position.z - o.z) < o.r + .4)) killFoe(o);
+    if (!o.dead) { o.g.scale.lerp(new THREE.Vector3(1, 1, 1), .2); if (Math.hypot(o.x - sx, o.z - sz) < o.r + .5) { hurt(); killFoe(o, true); } }
+    if (!o.dead && (o.z > HZ + 3 || Math.abs(o.x) > W + 4)) { o.dead = true; scene.remove(o.g); if (o.wave && waves[o.wave]) waves[o.wave].killed = -99; }
+  });
+  // boss
+  if (boss) {
+    const b = boss; b.t += dt;
+    const homeZ = zMin + 2.6 * b.s;
+    b.g.position.z += (homeZ - b.g.position.z) * (1 - Math.exp(-dt * 1.1));
+    b.g.position.x = Math.sin(b.t * .6) * Math.max(0, W - 3.2 * b.s);
+    b.core.material.color.setHSL(.5 + Math.sin(b.t * 6) * .05, 1, .6 + Math.sin(b.t * 8) * .15);
+    const bx = b.g.position.x, bz = b.g.position.z;
+    b.guns.forEach(t => { t.rotation.y = Math.atan2(sx - (bx + t.position.x * b.s), sz - bz); });
+    b.fireIn -= dt;
+    if (b.fireIn <= 0 && bz > zTop() + 1) {
+      b.fireIn = Math.max(1.1, 2.6 - stageI * .15) / (.6 + .4 * skill);
+      const v = 3 + skill * .8;
+      if (Math.random() < .5) [-.5, -.25, 0, .25, .5].forEach(d => { const a = Math.PI / 2 + d; zap(bx, bz + 1.4 * b.s, Math.cos(a) * v, Math.sin(a) * v); });
+      else b.guns.forEach(t => zapAt(bx + t.position.x * b.s, bz + .6, sx, sz, v));
+      kit.tones([240, 200], .05, 'square', .06);
+    }
+    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - bx) < 2.6 * b.s && Math.abs(s.m.position.z - bz) < 1.5 * b.s) { s.used = true; b.hp--; score += 2; }
+    if (beamOn && Math.abs(bx - sx) < 2.6 * b.s) b.hp -= 6 * dt;
+    if (orbOn && orbs.some(m => Math.abs(m.position.x - bx) < 2.6 * b.s && Math.abs(m.position.z - bz) < 1.5 * b.s)) b.hp -= 3 * dt;
+    if (Math.abs(sx - bx) < 2.6 * b.s && Math.abs(sz - bz) < 1.4 * b.s) hurt();
+    if (b.hp <= 0) beatBoss();
+  }
+  // enemy shots (shields eat them)
+  zaps.forEach(z => {
+    z.m.position.x += z.vx * dt; z.m.position.z += z.vz * dt;
+    if (orbOn && orbs.some(m => m.position.distanceTo(z.m.position) < .55)) z.used = true;
+    else if (!z.used && Math.hypot(z.m.position.x - sx, z.m.position.z - sz) < .5) { z.used = true; hurt(); }
+  });
+  // pick-ups float down
+  pickups.forEach(p => { p.t += dt; p.m.position.z += 2.6 * dt; p.m.scale.setScalar((p.kind === 'star' ? .9 : 1.15) * (1 + Math.sin(p.t * 6) * .08));
+    if (!p.used && Math.hypot(p.m.position.x - sx, p.m.position.z - sz) < 1.1) { p.used = true; getPick(p.kind); } });
+  const gone = (arr, test) => { for (let i = arr.length - 1; i >= 0; i--) if (test(arr[i])) { const o = arr.splice(i, 1)[0]; scene.remove(o.g || o.m); } };
+  gone(foes, o => o.dead); gone(shots, s => s.used || s.m.position.z < zTop() - 2);
+  gone(zaps, z => z.used || Math.abs(z.m.position.z) > HZ + 4 || Math.abs(z.m.position.x) > W + 4);
+  gone(pickups, p => p.used || p.m.position.z > HZ + 3);
+  showHud();
+}
+function update(dt, time) {
+  if (!fk.paused) game(dt);
+  const inGame = ['ready', 'run', 'over'].includes(state);
+  if (inGame) {
+    craft.scale.setScalar(CRAFT_SCALE); craft.position.set(sx, .2 + Math.sin(time * 3) * .05, sz);
+    craft.rotation.set(0, 0, -bank); ship.g.rotation.set(0, 0, 0);
+  } else {
+    craft.scale.setScalar(1); craft.position.set(0, Math.sin(time * 2) * .08, 0); craft.rotation.set(0, time * .6, 0); ship.g.rotation.set(0, 0, 0);
+    clouds.forEach((c, i) => { c.position.x += dt * (.3 + i * .05); if (c.position.x > 16) c.position.x = -16; });
+  }
+  craft.visible = state !== 'over' || hearts > 0;
+  ship.g.visible = !(safe > 0 && Math.sin(time * 26) > .35);
+  ship.flames.forEach((f, i) => { const r = f.userData.r; f.scale.set(r, .9 * ((inGame ? 1 : .5) + Math.sin(time * 34 + i) * .22), r); });
+  ship.spin.forEach(m => m.rotateY(dt * 8));
+  if (inGame) { sun.position.set(sx + 6, 30, sz + 10); sun.target.position.set(sx, 0, sz); }
+  else { sun.position.set(6, 14, 10); sun.target.position.set(0, 0, 0); }
+  fx.update(dt); setCam(dt);
+}
+buildFighter(saved);
+stage.start(update);
+window.__worldReady = true;
+document.getElementById('fallback').classList.remove('show');
+// For tests: run(sec, auto) plays without drawing; auto = slide away from the nearest danger, stay low
+window.__sky = { fk, state: () => state, chooser: () => chooser, bomb, foes, zaps, getPick,
+  info: () => ({ score: total(), hearts, level, bombs, kills, bosses, stage: stageI + 1, boss: boss ? Math.ceil(boss.hp) : 0, skill: +skill.toFixed(2), tier: TIERS[tier][2], bestTier: TIERS[bestTier][2], orbit: +orbitT.toFixed(1), beam: +beamT.toFixed(1) }),
+  run(sec, auto, dt = 1 / 60) {
+    for (let t = 0; t < sec && state === 'run'; t += dt) {
+      if (auto) {
+        const near = zaps.map(z => z.m.position).concat(foes.filter(o => !o.dead).map(o => o.g.position)).filter(p => p.z > sz - 4 && p.z < sz + 1 && Math.abs(p.x - sx) < 1.6).sort((a, b) => b.z - a.z)[0];
+        keys.x = near ? (near.x > sx ? -1 : 1) : (Math.abs(sx) > 1 ? -Math.sign(sx) : 0);
+        keys.y = sz < zMax - 1 ? -1 : 0;
+      }
+      game(dt);
+    }
+    keys.x = keys.y = 0;
+    return this.info();
+  } };
+</script>
+</body>
+</html>

@@ -42,6 +42,13 @@
     .fbtn { min-height: 58px; } .fbtn .num { width: 56px; height: 56px; font-size: 26px; }
     .screen { min-height: 40px; line-height: 40px; font-size: 26px; }
   }
+  /* more than 6 floors: two columns, like a big real lift */
+  .panel.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 10px; }
+  .panel.two .screen { grid-column: 1 / -1; }
+  .panel.two .fbtn { min-height: 62px; gap: 6px; } .panel.two .fbtn .num { width: 60px; height: 60px; font-size: 27px; }
+  .panel.two .fbtn .name { width: 82px; font-size: 14px; } .panel.two .fbtn .em { font-size: 21px; }
+  @media (max-width: 480px) { .panel.two { right: 8px; padding: 8px; gap: 8px 6px; } .panel.two .fbtn .num { width: 54px; height: 54px; font-size: 24px; } .panel.two .fbtn .name { width: 74px; font-size: 13px; } }
+  @media (max-height: 620px) { .panel.two .fbtn { min-height: 50px; } .panel.two .fbtn .num { width: 48px; height: 48px; font-size: 22px; } }
   @media (max-height: 460px) {           /* phones held sideways: two columns of buttons under the icons */
     .panel { display: grid; grid-template-columns: 1fr 1fr; top: auto; bottom: 12px; transform: translateX(130%); gap: 8px; }
     .panel.show { transform: none; }
@@ -84,7 +91,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.2</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.4</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -122,7 +129,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '2.2';                 // change this when there is something new → What's New pops up again
+const VERSION = '2.4';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -296,6 +303,7 @@ async function ride(f, btn) {
   fk.markRide(); fk.warpTo(f.href);
 }
 
+if (FLOORS.length > 6) panel.classList.add('two');
 FLOORS.slice().reverse().forEach(f => {
   const b = document.createElement('button');
   b.className = 'fbtn'; b.dataset.n = f.n; b.title = `ชั้น ${f.n} ${f.en}`;
@@ -321,10 +329,10 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
-  { em: '👾', b: 'ใหม่! ชั้น 7 ยานยิงดาว', t: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บ ⚡ ให้ปืนแรงขึ้น แล้วสู้บอส', sayEn: 'New! Floor 7, the blaster. Build a fighter, pick a gun, and blast the space critters. Grab the lightning to power up, then beat the boss!', say: 'ใหม่ ชั้น 7 ยานยิงดาว สร้างยาน เลือกปืน แล้วบินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส' },
+  { em: '🏍️', b: 'ใหม่! ชั้น 9 มอเตอร์ไซค์แสง', t: 'แต่งมอเตอร์ไซค์ เลือกสีแสง ขี่ในสนามนีออน รถทุกคันทิ้งกำแพงแสงไว้ ให้คู่แข่งชนก่อนเรา', sayEn: 'New! Floor 9, neon bikes. Build a light bike. Every bike leaves a wall of light, so turn left and right and make the rivals crash first!', say: 'ใหม่ ชั้น 9 มอเตอร์ไซค์แสง รถทุกคันทิ้งกำแพงแสงไว้ เลี้ยวซ้ายขวา ให้คู่แข่งชนก่อนเรา' },
+  { em: '✈️', b: 'ใหม่! ชั้น 8 นักบินเวหา', t: 'บินมองจากข้างบน ผ่านทะเล เกาะ ป่า เมือง เก็บโล่หมุน 🛡️ ลำแสง 🔦 ระเบิด 💣 เกมปรับความยากตามฝีมือ', sayEn: 'New! Floor 8, sky ace. Fly over the sea, the islands, the forest and the city. Grab spinning shields, a long beam and bombs. The game watches how you play and makes it just right.', say: 'ใหม่ ชั้น 8 นักบินเวหา บินผ่านทะเล เกาะ ป่า และเมือง เก็บโล่หมุน ลำแสง และระเบิด เกมจะปรับความยากให้พอดีกับฝีมือ' },
+  { em: '👾', b: 'ชั้น 7 ยานยิงดาว', t: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บ ⚡ ให้ปืนแรงขึ้น แล้วสู้บอส', sayEn: 'New! Floor 7, the blaster. Build a fighter, pick a gun, and blast the space critters. Grab the lightning to power up, then beat the boss!', say: 'ใหม่ ชั้น 7 ยานยิงดาว สร้างยาน เลือกปืน แล้วบินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส' },
   { em: '🔍', b: 'แก้ซูมค้าง', t: 'เผลอแตะสองครั้งหรือถ่างนิ้ว จอจะไม่ซูมค้างแล้ว', sayEn: 'Fixed: the screen will not get stuck zoomed in any more.', say: 'แก้แล้ว จอจะไม่ซูมค้างอีกแล้ว' },
-  { em: '🗣️', b: 'เสียงพูดภาษาอังกฤษ', t: 'ในทุกชั้นพูดภาษาอังกฤษก่อน อยากฟังไทยกดปุ่ม EN ด้านบนให้เป็น ไทย', sayEn: 'New! I speak English now. To hear Thai, tap the E N button at the top.', say: 'ใหม่ เสียงพูดเป็นภาษาอังกฤษ ถ้าอยากฟังภาษาไทย กดปุ่ม อี เอ็น ด้านบน' },
-  { em: '🐠', b: 'ชั้น 6 เรือดำน้ำ', t: 'สร้างเรือดำน้ำเอง ดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้งเรือจม ต้องกดว่ายน้ำขึ้นฝั่ง', sayEn: 'New! Floor 6, the submarine. Build your own sub and dive into the sea. Dodge the sea animals. After eight bumps the sub sinks, so tap swim to reach the island.', say: 'ใหม่ ชั้น 6 เรือดำน้ำ สร้างเรือเอง แล้วดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้ง เรือจะจม ต้องกดว่ายน้ำขึ้นฝั่ง' },
 ];
 const LINES = [{ sayEn: 'Hello Summer! There are new things in our world.', say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
   .concat(UPDATES.map(u => ({ sayEn: u.sayEn, say: u.say, u })))
