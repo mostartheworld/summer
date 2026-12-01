@@ -110,8 +110,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.5"></script>
-<script src="floor-kit.js?v=2.5"></script>
+<script src="world-kit.js?v=2.6"></script>
+<script src="floor-kit.js?v=2.6"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -144,7 +144,7 @@ const room = document.querySelector('.room');
 // ── Cabinets ──
 const track = $('track'), dots = $('dots');
 const cabs = GAMES.map((g, i) => {
-  const best = fk.best(g.id);
+  const best = Math.max(fk.best(g.id), ...(g.bestKeys || []).map(fk.best));
   const b = fk.el('button', 'cab', `
     <div class="shell">
       <span class="num">${i + 1}/${GAMES.length}</span>${g.isNew ? '<span class="new">ใหม่!</span>' : ''}

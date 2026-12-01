@@ -17,6 +17,17 @@
   .f-pad.boost:disabled { opacity: .45; }
   #mini { position: fixed; right: 14px; top: 136px; z-index: 4; width: 120px; height: 120px; border-radius: 14px; border: 3px solid rgba(255,255,255,.85); background: #05060f; display: none; image-rendering: pixelated; }
   body.f-playing #mini { display: block; }
+  body.road #mini { display: none !important; }
+  .modes .w-card { text-align: center; }
+  .modes .list { display: grid; gap: 12px; margin: 6px 0 14px; }
+  .mode { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 3px solid transparent; border-radius: 20px; padding: 12px 14px; background: #f3f0ff; box-shadow: 0 5px 0 rgba(0,0,0,.12); cursor: pointer; font: inherit; color: inherit; }
+  .mode:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+  .mode.last { border-color: #7a5cff; }
+  .mode .em { font-size: 42px; line-height: 1; }
+  .mode b { display: block; font-size: 20px; font-weight: 900; }
+  .mode small { display: block; font-size: 14px; color: #6b6478; line-height: 1.4; }
+  .mode .lvl { margin-left: auto; flex: none; font-weight: 800; font-size: 14px; padding: 5px 10px; border-radius: 12px; background: #dff7e4; color: #23863f; white-space: nowrap; }
+  .mode.hard .lvl { background: #ffe1e1; color: #c0392b; }
   @media (max-width: 480px) { .f-pad.boost { min-width: 92px; font-size: 17px; } .w-title { white-space: nowrap; font-size: 13px; padding: 0 12px; } .w-title .en { display: none; } #mini { width: 96px; height: 96px; top: 130px; } }
 </style>
 </head>
@@ -49,8 +60,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.5"></script>
-<script src="floor-kit.js?v=2.5"></script>
+<script src="world-kit.js?v=2.6"></script>
+<script src="floor-kit.js?v=2.6"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -58,9 +69,11 @@
 <script type="module">
 /* =========================================================
    Arcade game — มอเตอร์ไซค์แสง (Neon Bikes): a light-bike arena
-   maths gate → build a bike (body, wheels, light trail, helmet topper, colour — 15 each) → rounds in a neon arena
-   Every bike leaves a wall of light. Joystick ◀ ▶ (or tap the left / right of the screen) turns; ▲ / ⚡ boosts.
-   A round is won when every rival has crashed; crashing costs a heart. Each win adds a rival.
+   maths gate → build a bike (body, wheels, light trail, helmet topper, colour — 15 each) → pick a mode:
+   🎨 Paint (easiest): drive round the arena, the wheels paint the floor; nobody crashes. Paint more than your friend in 60 s.
+   🛣️ Straight road (easy): the bike runs ahead by itself; ◀ ▶ slides a lane, ▲ / 🦘 jumps over light walls; grab ⭐.
+   🔲 Square arena (hard): every bike leaves a wall of light. ◀ ▶ turns; ▲ / ⚡ boosts.
+      A round is won when every rival has crashed; crashing costs a heart. Each win adds a rival.
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -83,6 +96,21 @@ const SPEED0 = 6.5, SPEED_UP = .4, SPEED_MAX = 9;  // cells per second, + per ro
 const BOOST = 1.7, BOOST_TIME = 1.2, BOOST_GAP = 3.5;
 const RIVALS0 = 2, RIVALS_MAX = 5;
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // 0 = up the arena (−z), 1 = +x, 2 = +z, 3 = −x
+// straight road (easy)
+const LANES = 5, LANE_W = 1.7, ROAD_SPEED0 = 12, ROAD_SPEED_UP = 1.2, ROAD_SPEED_MAX = 18, ROAD_STAGE = 420;
+const RIDER_SPEED = .3, WALL_MAX = 7, ROW_GAP0 = 24, ROW_GAP_MIN = 13, AHEAD = 62;
+const JUMP_TIME = .9, JUMP_GAP = 1.6, SAFE_TIME = 1.8;
+// paint (easiest)
+const PAINT_TIME = 60, PAINT_SPEED = 6, FRIEND_SPEED = .55, PAINT_STARS = 4;
+// the three modes, easiest first
+const MODES = [
+  { id: 'paint', em: '🎨', th: 'ระบายสีสนาม', en: 'Paint the floor', lvl: '😊 ง่ายมาก', d: 'ขับไปทั่วสนาม ล้อทาสีพื้น ไม่มีชน ทาสีให้เยอะกว่าเพื่อน',
+    sayEn: 'Paint the floor! Drive anywhere, your wheels paint the floor. Paint more than your friend!', say: 'ระบายสีสนาม ขับไปไหนก็ได้ ล้อจะทาสีพื้น ทาสีให้เยอะกว่าเพื่อนนะ' },
+  { id: 'road', em: '🛣️', th: 'ทางตรง', en: 'Straight road', lvl: '🙂 ง่าย', d: 'รถวิ่งตรงไปเอง เลื่อนซ้ายขวา กระโดดข้ามกำแพงแสง เก็บดาว',
+    sayEn: 'Straight road! Slide left and right, jump over the light walls and grab the stars!', say: 'ทางตรง เลื่อนซ้ายขวา กระโดดข้ามกำแพงแสง เก็บดาวนะ' },
+  { id: 'arena', em: '🔲', th: 'สนามสี่เหลี่ยม', en: 'Square arena', lvl: '🔥 ยาก', hard: true, d: 'แบบเดิม เลี้ยวหลบกำแพงแสง ให้คู่แข่งชนก่อนเรา',
+    sayEn: 'Square arena! Turn and make the rivals crash first.', say: 'สนามสี่เหลี่ยม เลี้ยวหลบกำแพงแสง ให้คู่แข่งชนก่อนเรานะ' },
+];
 
 // ── Parts (15 of each) ──
 const BODIES = [['sport', 'สปอร์ต', '🏍️'], ['chopper', 'ช็อปเปอร์', '🛵'], ['scooter', 'สกู๊ตเตอร์', '🛴'], ['dirt', 'วิบาก', '🏔️'], ['cruiser', 'ครุยเซอร์', '🦬'],
@@ -197,9 +225,28 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(N + 8, N + 8), floorMat); f
 let grid = null;
 const wallMat = new THREE.MeshBasicMaterial({ color: THEMES[0].wall });
 [[0, -H - .5, N + 1, .3], [0, H - .5, N + 1, .3], [-H - .5, 0, .3, N + 1], [H - .5, 0, .3, N + 1]].forEach(([x, z, w, d]) => { const m = new THREE.Mesh(kit.UNIT, wallMat); m.scale.set(w, 1.2, d); m.position.set(x - .5 * (w > 1 ? 1 : 0), .6, z - .5 * (d > 1 ? 1 : 0)); arena.add(m); });
+// Paint tiles: one flat square per cell, shown once a bike paints it
+const tileGeo = new THREE.PlaneGeometry(.96, .96); tileGeo.rotateX(-Math.PI / 2);
+const tiles = new THREE.InstancedMesh(tileGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8 }), N * N);
+const tmpO = new THREE.Object3D(), tmpC = new THREE.Color();
+function hideTiles() { tmpO.position.set(0, -5, 0); tmpO.scale.setScalar(0); tmpO.updateMatrix(); for (let i = 0; i < N * N; i++) tiles.setMatrixAt(i, tmpO.matrix); tiles.instanceMatrix.needsUpdate = true; }
+hideTiles(); tiles.visible = false; arena.add(tiles);
+// Straight road: five glowing lanes; the group follows the bike in steps of 4 so the cross stripes seem to rush past
+const road = new THREE.Group(); scene.add(road); road.visible = false;
+const ROAD_W = LANES * LANE_W, laneX = l => (l - (LANES - 1) / 2) * LANE_W;
+const roadFloorMat = new THREE.MeshBasicMaterial({ color: THEMES[0].floor });
+const roadMat = new THREE.MeshStandardMaterial({ color: '#161b3c', roughness: .5, metalness: .3 });
+const laneMat = new THREE.MeshBasicMaterial({ color: THEMES[0].grid, transparent: true, opacity: .8 });
+{
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W + 60, 170), roadFloorMat); g.rotation.x = -Math.PI / 2; g.position.set(0, -.02, -55); road.add(g);
+  const r = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 170), roadMat); r.rotation.x = -Math.PI / 2; r.position.set(0, 0, -55); road.add(r);
+  for (let i = 1; i < LANES; i++) { const m = new THREE.Mesh(kit.UNIT, laneMat); m.scale.set(.07, .02, 170); m.position.set(laneX(i) - LANE_W / 2, .02, -55); road.add(m); }
+  [-1, 1].forEach(s => { const m = new THREE.Mesh(kit.UNIT, wallMat); m.scale.set(.3, .1, 170); m.position.set(s * (ROAD_W / 2 + .15), .05, -55); road.add(m); });
+  for (let z = 28; z > -140; z -= 4) { const m = new THREE.Mesh(kit.UNIT, laneMat); m.scale.set(ROAD_W, .015, .06); m.position.set(0, .015, z); road.add(m); }
+}
 function setTheme(i) {
   themeI = i; const t = THEMES[i % THEMES.length];
-  scene.background.set(t.bg); floorMat.color.set(t.floor); wallMat.color.set(t.wall);
+  scene.background.set(t.bg); floorMat.color.set(t.floor); wallMat.color.set(t.wall); roadFloorMat.color.set(t.floor); laneMat.color.set(t.grid);
   if (grid) arena.remove(grid);
   grid = new THREE.GridHelper(N, N, t.grid, t.grid); grid.position.set(-.5, .02, -.5); grid.material.transparent = true; grid.material.opacity = .55; arena.add(grid);
 }
@@ -240,7 +287,8 @@ function addBike(id, x, z, dir, v, isMe) {
   scene.add(built.g);
   const b = Object.assign(built, { id, x, z, dir, prog: 0, alive: true, me: isMe, v, col: trailColors(v.trail), segs: [], segN: 0, cells: [], turns: [], boostT: 0, look: 3, fade: 0 });
   b.mapCol = b.col[0];
-  mark(b, x, z); newSeg(b); bikes.push(b); return b;
+  if (mode === 'arena') { mark(b, x, z); newSeg(b); }
+  bikes.push(b); return b;
 }
 function crash(b, why) {
   b.alive = false; b.fade = 1;
@@ -278,42 +326,57 @@ function stepBike(b, dt) {
 }
 
 // ── Game state ──
+let mode = MODES.some(m => m.id === fk.load().neonMode) ? fk.load().neonMode : 'road';
 let state = 'gate', score = 0, hearts = HEARTS, round = 1, wins = 0, rivalsDown = 0, speed = SPEED0, mistake = .25, chooser = null, startTimer = null, boostGap = 0, roundT = 0, endT = 0;
 const me = () => bikes.find(b => b.me);
 const hud = fk.hud('รอบ');
+const hudLabel = t => { const e = document.querySelector('.f-hud .main span'); if (e && e.textContent !== t) e.textContent = t; };
 const total = () => Math.floor(score);
+const heartsTxt = () => '❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(HEARTS - Math.max(0, hearts));
 function showHud() {
-  hud.set('❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(HEARTS - Math.max(0, hearts)), round, `🏆 ${wins} · ⭐ ${total()}`);
-  const b = $('boostBtn'), t = boostGap > 0 ? `⚡ ${boostGap.toFixed(1)}` : '⚡ เร่ง';
-  if (b.textContent !== t) b.textContent = t; b.disabled = boostGap > 0;
+  let btn = '⚡ เร่ง', gap = boostGap;
+  if (mode === 'road') {
+    hudLabel('ด่าน'); hud.set(heartsTxt(), round, `⭐ ${stars} · ${total()}`);
+    btn = '🦘 กระโดด'; gap = jumpGap;
+  } else if (mode === 'paint') {
+    hudLabel('วินาที');
+    const dot = c => `<span style="color:${c};text-shadow:0 0 2px #0006">●</span>`;
+    hud.set(`${dot(myCol)} เรา ${pct(1)}%`, Math.ceil(paintT), `${dot(friendCol)} เพื่อน ${pct(2)}%`);
+  } else { hudLabel('รอบ'); hud.set(heartsTxt(), round, `🏆 ${wins} · ⭐ ${total()}`); }
+  const b = $('boostBtn'), t = gap > 0 ? `${btn.split(' ')[0]} ${gap.toFixed(1)}` : btn;
+  if (b.textContent !== t) b.textContent = t; b.disabled = gap > 0;
 }
 function clearBikes() { bikes.forEach(b => { scene.remove(b.g); b.segs.forEach(m => scene.remove(m)); }); bikes = []; cells.fill(0); miniClear(); }
+function clearAll() { clearInterval(startTimer); clearBikes(); clearRoad(); clearPaint(); document.body.classList.remove('road'); }
 const RIVAL_TRAILS = ['orange', 'pink', 'lime', 'purple', 'yellow', 'red', 'white', 'blue'];
 function randomBike(trail) { const r = list => fk.pick(list)[0]; return { body: r(BODIES), wheel: r(WHEELS), top: r(TOPS), color: fk.pick(fk.COLORS).id, trail }; }
+const otherTrails = () => { const c = trailColors(chooser.value.trail)[0]; return RIVAL_TRAILS.filter(t => trailColors(t)[0] !== c); };
+// 3 · 2 · 1 · go
+function countdown(go) {
+  clearInterval(startTimer);
+  let k = 3;
+  const tick = () => {
+    if (fk.paused) return;
+    if (k > 0) { fk.banner(k, 750); kit.tones([330], .1); k--; }
+    else { clearInterval(startTimer); state = 'run'; fk.banner(go, 900); kit.tones([262, 392, 523, 784], .08); }
+  };
+  tick(); startTimer = setInterval(tick, 850);
+}
+
+// ── 🔲 Square arena (hard) ──
 function startRound() {
-  clearBikes(); clearInterval(startTimer);
+  clearAll();
   setTheme(round - 1);
   const v = chooser.value, n = Math.min(RIVALS_MAX, RIVALS0 + wins);
   // a pinwheel: one bike in each corner, all going round the same way, so nobody meets head-on at the start
   addBike(0, -H + 6, H - 7, 0, Object.assign({}, v), true);
   const spots = [[H - 7, -H + 6, 2], [-H + 6, -H + 6, 1], [H - 7, H - 7, 3], [0, -4, 1], [-2, 4, 3]];
-  const myC = trailColors(v.trail)[0], rivalT = RIVAL_TRAILS.filter(t => trailColors(t)[0] !== myC);
+  const rivalT = otherTrails();
   for (let i = 0; i < n; i++) { const [x, z, d] = spots[i]; const b = addBike(i + 1, x, z, d, randomBike(rivalT[i % rivalT.length]), false); b.look = 2 + Math.min(3, wins); }
   mistake = Math.max(.06, .25 - wins * .04); speed = Math.min(SPEED_MAX, SPEED0 + wins * SPEED_UP);
   state = 'ready'; roundT = 0; boostGap = 0; camReady = false; showHud();
-  let k = 3;
-  const tick = () => {
-    if (fk.paused) return;
-    if (k > 0) { fk.banner(k, 750); kit.tones([330], .1); k--; }
-    else { clearInterval(startTimer); state = 'run'; fk.banner(`รอบ ${round} ไปเลย! 🏍️`, 900); kit.tones([262, 392, 523, 784], .08); }
-  };
-  tick(); startTimer = setInterval(tick, 850);
+  countdown(`รอบ ${round} ไปเลย! 🏍️`);
   if (round === 1) { fk.caption('◀ ▶ เลี้ยว  ⚡ เร่ง  อย่าชนกำแพงแสงนะ', 3600); fk.say('Turn left and right. Don\'t touch the light walls!', 'เลี้ยวซ้าย เลี้ยวขวา อย่าชนกำแพงแสงนะ'); }
-}
-function newRun() {
-  score = 0; hearts = HEARTS; round = 1; wins = 0; rivalsDown = 0;
-  pad.visible = false; arena.visible = true; hud.show(true); $('pads').classList.add('show');
-  startRound();
 }
 function roundWon() {
   state = 'end'; wins++; score += 100 + Math.floor(roundT * 2); kit.cheer();
@@ -326,24 +389,232 @@ function roundLost() {
   if (hearts > 0) { fk.banner('💥 ชนแล้ว!', 1400); fk.caption(hearts === 1 ? 'เหลือ 1 หัวใจ ระวังนะ ❤️' : 'ไม่เป็นไร รอบใหม่! 💪', 1800); endT = 2; }
   else { endT = 1.4; }
 }
+
+// ── 🛣️ Straight road (easy): the bike runs ahead by itself; slide lanes, jump light walls ──
+let rp = null, riders = [], pickups = [], trail = [], roadSpeed = ROAD_SPEED0, dist = 0, rowAcc = 0, stars = 0, jumpT = 0, jumpGap = 0, safeT = 0, trailT = 0;
+const TRAIL_N = 16;
+function clearRoad() {
+  if (rp) scene.remove(rp.g); rp = null;
+  riders.forEach(r => { scene.remove(r.g); scene.remove(r.wall); }); riders = [];
+  pickups.forEach(p => scene.remove(p.s)); pickups = [];
+  trail.forEach(t => scene.remove(t.m)); trail = [];
+  road.visible = false;
+}
+function startRoad() {
+  clearAll(); setTheme(0);
+  document.body.classList.add('road'); road.visible = true; arena.visible = false;
+  const v = Object.assign({}, chooser.value);
+  rp = Object.assign(buildBike(v), { lane: 2, x: laneX(2), y: 0, z: 0, col: trailColors(v.trail), pts: [] });
+  scene.add(rp.g);
+  for (let i = 0; i < TRAIL_N; i++) { const m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: rp.col[i % rp.col.length], transparent: true, opacity: .8 * (1 - i / TRAIL_N) })); m.visible = false; scene.add(m); trail.push({ m }); }
+  roadSpeed = ROAD_SPEED0; dist = 0; rowAcc = ROW_GAP0 - 8; stars = 0; jumpT = 0; jumpGap = 0; safeT = 0; trailT = 0; speed = roadSpeed / 2;
+  state = 'ready'; camReady = false; showHud();
+  countdown('ไปเลย! 🛣️');
+  fk.caption('◀ ▶ เลื่อนเลน  🦘 กระโดดข้ามกำแพงแสง  ⭐ เก็บดาว', 4200);
+}
+function roadRow() {
+  const z = rp.z - AHEAD, gap = Math.max(ROW_GAP_MIN, ROW_GAP0 - (round - 1) * 2.5);
+  // how many light walls in this row: 1 at first, up to 3 later — never all five lanes
+  let n = 1; if (round >= 2 && Math.random() < .45) n++; if (round >= 4 && Math.random() < .35) n++;
+  const lanes = fk.shuffle ? fk.shuffle([0, 1, 2, 3, 4]) : [0, 1, 2, 3, 4].sort(() => Math.random() - .5);
+  const used = lanes.slice(0, n), freeL = lanes.slice(n), rt = otherTrails();
+  used.forEach((l, i) => {
+    const v = randomBike(rt[(Math.random() * rt.length) | 0]), b = buildBike(v), c = trailColors(v.trail);
+    b.g.position.set(laneX(l), 0, z); scene.add(b.g);
+    const wall = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: c[0], transparent: true, opacity: .85 })); scene.add(wall);
+    riders.push(Object.assign(b, { lane: l, z, z0: z + 1.5 + Math.random() * 2, wall }));
+  });
+  // a line of stars in a free lane (sometimes a heart)
+  const sl = freeL[0], cnt = 3 + ((Math.random() * 3) | 0);
+  for (let i = 0; i < cnt; i++) addPickup('⭐', sl, z - 2 - i * 2.2);
+  if (hearts < HEARTS && Math.random() < .12) addPickup('❤️', freeL[1], z - 6);
+  return gap;
+}
+function addPickup(e, lane, z) { const s = new THREE.Sprite(emojiMat(e)); s.scale.setScalar(e === '⭐' ? .95 : 1.1); s.position.set(laneX(lane), .9, z); scene.add(s); pickups.push({ e, lane, z, s }); }
+function roadHit(r) {
+  hearts--; safeT = SAFE_TIME;
+  fx.burst(r.g.position.x, .8, r.z, [r.wall.material.color.getStyle(), '#ffffff'], 26);
+  scene.remove(r.g); scene.remove(r.wall); riders = riders.filter(o => o !== r);
+  kit.tones([300, 200, 120], .07, 'square', .1); showHud();
+  if (hearts <= 0) { state = 'end'; endT = 1.4; return; }
+  fk.banner('💥 โดนแล้ว!', 1000); fk.caption(hearts === 1 ? 'เหลือ 1 หัวใจ ระวังนะ ❤️ กด 🦘 กระโดดได้นะ' : 'ไม่เป็นไร ไปต่อ! 💪', 1800);
+}
+function roadGame(dt) {
+  const step = roadSpeed * dt;
+  rp.z -= step; dist += step; score += step * .2;
+  rp.x += (laneX(rp.lane) - rp.x) * (1 - Math.exp(-dt * 12));
+  jumpGap = Math.max(0, jumpGap - dt); safeT = Math.max(0, safeT - dt);
+  if (jumpT > 0) { jumpT = Math.max(0, jumpT - dt); rp.y = Math.sin(Math.PI * (1 - jumpT / JUMP_TIME)) * 1.6; } else rp.y = 0;
+  rowAcc += step; if (rowAcc >= Math.max(ROW_GAP_MIN, ROW_GAP0 - (round - 1) * 2.5)) { rowAcc = 0; roadRow(); }
+  // stage up every ROAD_STAGE units: faster, new colours
+  if (dist >= round * ROAD_STAGE) {
+    round++; roadSpeed = Math.min(ROAD_SPEED_MAX, roadSpeed + ROAD_SPEED_UP); score += 50; setTheme(round - 1); kit.cheer();
+    fk.banner(`🎉 ด่าน ${round}!`, 1500); fk.say(`Stage ${round}!`, `ด่าน ${round}`); fx.burst(rp.x, 1.5, rp.z - 3, undefined, 30);
+  }
+  speed = roadSpeed / 2;
+  // riders: slower bikes up ahead, each dragging a short wall of light
+  const lane = Math.round(rp.x / LANE_W + (LANES - 1) / 2);
+  for (const r of riders.slice()) {
+    r.z -= roadSpeed * RIDER_SPEED * dt;
+    const tail = Math.min(r.z0, r.z + WALL_MAX), len = tail - r.z;
+    r.g.position.z = r.z; r.wall.position.set(laneX(r.lane), .45, r.z + len / 2); r.wall.scale.set(.32, .9, Math.max(.1, len));
+    if (r.z > rp.z + 14) { scene.remove(r.g); scene.remove(r.wall); riders = riders.filter(o => o !== r); continue; }
+    const near = Math.abs(rp.x - laneX(r.lane)) < LANE_W * .55;
+    if (near && safeT <= 0 && rp.y < .75 && rp.z > r.z - .5 && rp.z < tail + .4) { roadHit(r); if (state !== 'run') return; }
+  }
+  for (const p of pickups.slice()) {
+    if (p.z > rp.z + 10) { scene.remove(p.s); pickups = pickups.filter(o => o !== p); continue; }
+    if (Math.abs(rp.x - laneX(p.lane)) < LANE_W * .6 && Math.abs(rp.z - p.z) < 1 && rp.y < 1.4) {
+      scene.remove(p.s); pickups = pickups.filter(o => o !== p);
+      if (p.e === '⭐') { stars++; score += 10; kit.tones([880, 1320], .04, 'sine', .07); }
+      else { hearts = Math.min(HEARTS, hearts + 1); kit.tones([523, 659, 784], .06); fk.caption('❤️ ได้หัวใจคืน!', 1200); }
+      fx.burst(p.s.position.x, 1, p.z, ['#ffe94a', '#ffffff'], 10);
+    }
+  }
+  // the player's own ribbon of light: a point every 0.05 s, drawn as joined pieces
+  trailT -= dt; if (trailT <= 0) { trailT = .05; rp.pts.unshift([rp.x, rp.z]); if (rp.pts.length > TRAIL_N + 1) rp.pts.pop(); }
+  void lane;
+  showHud();
+}
+function roadLook(dt, time) {
+  if (!rp) return;
+  rp.g.position.set(rp.x, rp.y, rp.z);
+  rp.g.rotation.z = (laneX(rp.lane) - rp.x) * -.18; rp.g.rotation.x = rp.y > 0 ? -.15 : 0;
+  rp.g.visible = safeT <= 0 || Math.sin(time * 30) > 0;
+  if (state === 'run') rp.wheels.forEach(w => { w.rotation.x -= dt * roadSpeed * 2; });
+  rp.spin.forEach(m => { m.rotation.y += dt * 12; });
+  road.position.z = Math.ceil(rp.z / 4) * 4;
+  const pts = [[rp.x, rp.z + .9]].concat(rp.pts.map(([x, z]) => [x, z + .9]));
+  trail.forEach((t, i) => {
+    const a = pts[i], b = pts[i + 1];
+    if (!a || !b) { t.m.visible = false; return; }
+    const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+    t.m.visible = len > .01; t.m.position.set((a[0] + b[0]) / 2, .4, (a[1] + b[1]) / 2);
+    t.m.rotation.y = Math.atan2(dx, dz); t.m.scale.set(.14, .75, len + .05);
+  });
+  riders.forEach(r => { r.wheels.forEach(w => { w.rotation.x -= dt * 10; }); r.spin.forEach(m => { m.rotation.y += dt * 12; }); });
+  pickups.forEach(p => { p.s.position.y = .9 + Math.sin(time * 4 + p.z) * .15; });
+}
+
+// ── 🎨 Paint (easiest): nobody crashes; the wheels paint the floor ──
+const paint = new Int8Array(N * N), counts = [0, 0, 0];
+let paintT = PAINT_TIME, myCol = '#38f2ff', friendCol = '#ff9a2e', paintStars = [];
+const pct = who => Math.round(counts[who] / (N * N) * 100);
+function clearPaint() { paint.fill(0); counts.fill(0); hideTiles(); tiles.visible = false; paintStars.forEach(p => arena.remove(p.s)); paintStars = []; }
+function paintCell(x, z, who) {
+  if (!inside(x, z)) return;
+  const i = idx(x, z), was = paint[i];
+  if (was === who) return;
+  counts[was]--; counts[who]++; paint[i] = who;
+  tmpO.position.set(x, .012, z); tmpO.scale.setScalar(1); tmpO.updateMatrix(); tiles.setMatrixAt(i, tmpO.matrix);
+  tiles.setColorAt(i, tmpC.set(who === 1 ? myCol : friendCol));
+  tiles.instanceMatrix.needsUpdate = true; if (tiles.instanceColor) tiles.instanceColor.needsUpdate = true;
+  miniCell(x, z, who === 1 ? myCol : friendCol);
+}
+// a brush three cells wide
+function brush(b, r = 1) { const who = b.me ? 1 : 2; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (r > 1 || !(dx && dz)) paintCell(b.x + dx, b.z + dz, who); }
+function placeStar(p) { let x, z; do { x = ((Math.random() * (N - 6)) | 0) - H + 3; z = ((Math.random() * (N - 6)) | 0) - H + 3; } while (paintStars.some(o => o !== p && Math.abs(o.x - x) + Math.abs(o.z - z) < 6)); p.x = x; p.z = z; p.s.position.set(x, .9, z); }
+function startPaint() {
+  clearAll(); setTheme(1); arena.visible = true; tiles.visible = true; miniClear();
+  const v = Object.assign({}, chooser.value), rt = otherTrails();
+  myCol = trailColors(v.trail)[0]; friendCol = trailColors(rt[(Math.random() * rt.length) | 0])[0];
+  counts[0] = N * N;
+  const a = addBike(0, -6, 8, 0, v, true), f = addBike(1, 6, -8, 2, randomBike(rt.find(t => trailColors(t)[0] === friendCol)), false);
+  brush(a); brush(f);
+  for (let i = 0; i < PAINT_STARS; i++) { const p = { s: new THREE.Sprite(emojiMat('⭐')) }; p.s.scale.setScalar(1.2); arena.add(p.s); paintStars.push(p); placeStar(p); }
+  speed = PAINT_SPEED; paintT = PAINT_TIME; stars = 0; boostGap = 0;
+  state = 'ready'; camReady = false; showHud();
+  countdown('ระบายเลย! 🎨');
+  fk.caption('◀ ▶ เลี้ยว  ⚡ เร่ง  ⭐ ดาวทาสีวงใหญ่!', 4200);
+}
+function stepPaint(b, dt) {
+  const sp = speed * (b.me ? 1 : FRIEND_SPEED) * (b.boostT > 0 ? BOOST : 1);
+  b.boostT = Math.max(0, b.boostT - dt);
+  b.prog += sp * dt;
+  while (b.prog >= 1) {
+    if (!inside(b.x + DIRS[b.dir][0], b.z + DIRS[b.dir][1])) {   // at a wall: turn by itself, toward the inside
+      const d = [(b.dir + 1) % 4, (b.dir + 3) % 4, (b.dir + 2) % 4].find(d => inside(b.x + DIRS[d][0], b.z + DIRS[d][1])); b.dir = d;
+    }
+    b.x += DIRS[b.dir][0]; b.z += DIRS[b.dir][1]; b.prog -= 1; brush(b);
+    if (b.me) {
+      paintStars.forEach(p => { if (Math.abs(p.x - b.x) <= 1 && Math.abs(p.z - b.z) <= 1) { stars++; brush(b, 3); fx.burst(p.x, 1, p.z, [myCol, '#ffe94a', '#ffffff'], 18); kit.tones([784, 1047, 1319], .05); placeStar(p); } });
+      const t = b.turns.shift(); if (t) b.dir = (b.dir + t + 4) % 4;
+    } else {
+      // the friend heads for floor that isn't theirs yet
+      const look = d => { let n = 0; for (let k = 1; k <= 6; k++) { const x = b.x + DIRS[d][0] * k, z = b.z + DIRS[d][1] * k; if (!inside(x, z)) break; if (paint[idx(x, z)] !== 2) n++; } return n; };
+      if (Math.random() < .25) { const opts = [b.dir, (b.dir + 1) % 4, (b.dir + 3) % 4].map(d => ({ d, n: look(d) + (d === b.dir ? 1 : 0) + Math.random() * 3 })); opts.sort((p, q) => q.n - p.n); b.dir = opts[0].d; }
+    }
+  }
+}
+function paintGame(dt) {
+  paintT = Math.max(0, paintT - dt); boostGap = Math.max(0, boostGap - dt);
+  bikes.forEach(b => stepPaint(b, dt));
+  if (paintT <= 10 && Math.ceil(paintT) !== Math.ceil(paintT + dt)) kit.tones([660], .05);
+  showHud();
+  if (paintT <= 0) { state = 'end'; endT = 1; fk.banner('⏰ หมดเวลา!', 1200); }
+}
+
+// ── Start / end ──
+function newRun() {
+  score = 0; hearts = HEARTS; round = 1; wins = 0; rivalsDown = 0;
+  pad.visible = false; arena.visible = mode !== 'road'; hud.show(true); $('pads').classList.add('show');
+  if (mode === 'road') startRoad(); else if (mode === 'paint') startPaint(); else startRound();
+}
 function nextAfterEnd() {
-  if (hearts <= 0) return over();
+  if (mode !== 'arena' || hearts <= 0) return over();
   round++; startRound();
 }
 function over() {
   state = 'over'; hud.show(false); $('pads').classList.remove('show');
-  const record = fk.saveBest('neon', total());
-  fk.say(record ? 'New record! Amazing!' : 'Great riding!', record ? 'สถิติใหม่ เก่งมาก' : 'ขี่เก่งมาก');
-  if (record) kit.cheer();
+  let key, lines, title, emoji, value;
+  if (mode === 'road') {
+    value = total(); key = 'neon_road';
+    lines = [`🛣️ ถึงด่าน ${round}`, `📏 ขี่ไป ${Math.floor(dist)} เมตร`, `⭐ เก็บดาว ${stars} ดวง`, `⭐ คะแนน ${value}`];
+  } else if (mode === 'paint') {
+    const a = pct(1), b = pct(2), won = counts[1] >= counts[2];
+    value = a * 10 + stars * 20; key = 'neon_paint';
+    title = won ? 'ทาสีชนะเพื่อน!' : 'เกือบแล้ว!'; emoji = won ? '🎨' : '🖌️';
+    lines = [`🎨 เรา ${a}% · เพื่อน ${b}%`, `⭐ ดาว ${stars} ดวง`, `⭐ คะแนน ${value}`];
+  } else {
+    value = total(); key = 'neon';
+    lines = [`🏆 ชนะ ${wins} รอบ จาก ${round} รอบ`, `💥 คู่แข่งชน ${rivalsDown} คัน`, `⭐ คะแนน ${value}`];
+  }
+  const record = fk.saveBest(key, value);
+  lines.push(`🏆 สูงสุด ${fk.best(key)}`);
+  if (mode === 'paint') fk.say(counts[1] >= counts[2] ? 'You painted the most! Amazing!' : 'So close! Great painting!', counts[1] >= counts[2] ? 'ทาสีได้เยอะกว่าเพื่อน เก่งมาก' : 'เกือบแล้ว ทาสีเก่งมาก');
+  else fk.say(record ? 'New record! Amazing!' : 'Great riding!', record ? 'สถิติใหม่ เก่งมาก' : 'ขี่เก่งมาก');
+  if (record || (mode === 'paint' && counts[1] >= counts[2])) kit.cheer();
   setTimeout(() => fk.result({
-    emoji: record ? '🏆' : '🏍️', title: record ? 'สถิติใหม่!' : 'ขี่เก่งมาก!',
-    lines: [`🏆 ชนะ ${wins} รอบ จาก ${round} รอบ`, `💥 คู่แข่งชน ${rivalsDown} คัน`, `⭐ คะแนน ${total()}`, `🏆 สูงสุด ${fk.best('neon')}`],
-    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งรถ', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
+    emoji: record ? '🏆' : emoji || '🏍️', title: record ? 'สถิติใหม่!' : title || 'ขี่เก่งมาก!', lines,
+    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🎮 เลือกโหมด', white: true, fn: showModes }, { text: '🛠️ แต่งรถ', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 900);
 }
-function toBuild() { clearBikes(); state = 'dress'; pad.visible = true; arena.visible = false; camReady = false; setTheme(0); chooser.show(true); }
-function turn(t) { const b = me(); if (!b || !b.alive || !['run', 'ready'].includes(state) || fk.paused) return; if (b.turns.length < 2) b.turns.push(t); }
-function boost() { const b = me(); if (!b || state !== 'run' || fk.paused || boostGap > 0) return; b.boostT = BOOST_TIME; boostGap = BOOST_GAP; kit.tones([523, 784, 1047], .05); showHud(); }
+function backToPad() { clearAll(); hud.show(false); $('pads').classList.remove('show'); pad.visible = true; arena.visible = false; camReady = false; setTheme(0); }
+function toBuild() { backToPad(); state = 'dress'; chooser.show(true); }
+// pick a mode: big cards, easiest first
+function showModes() {
+  backToPad(); state = 'mode';
+  fk.say('Pick a game mode!', 'เลือกโหมดเลย');
+  const bg = fk.el('div', 'w-modal-bg show modes', `<div class="w-card"><h2>🎮 เลือกโหมด</h2><div class="list"></div></div>`);
+  MODES.forEach(m => {
+    const b = fk.el('button', 'mode' + (m.hard ? ' hard' : '') + (m.id === mode ? ' last' : ''), `<span class="em">${m.em}</span><span><b>${m.th}</b><small>${m.d}</small></span><span class="lvl">${m.lvl}</span>`);
+    b.onclick = () => { bg.remove(); mode = m.id; fk.write({ neonMode: mode }); fk.say(m.sayEn, m.say); newRun(); };
+    bg.querySelector('.list').appendChild(b);
+  });
+  const back = fk.el('button', 'w-btn white', '🛠️ แต่งรถ'); back.onclick = () => { bg.remove(); toBuild(); };
+  bg.querySelector('.w-card').appendChild(back);
+  document.body.appendChild(bg);
+}
+function turn(t) {
+  if (!['run', 'ready'].includes(state) || fk.paused) return;
+  if (mode === 'road') { if (rp) { const l = clamp(rp.lane + t, 0, LANES - 1); if (l !== rp.lane) { rp.lane = l; kit.tones([660], .03, 'sine', .06); } } return; }
+  const b = me(); if (!b || !b.alive) return; if (b.turns.length < 2) b.turns.push(t);
+}
+function boost() {
+  if (state !== 'run' || fk.paused) return;
+  if (mode === 'road') { if (!rp || jumpGap > 0) return; jumpT = JUMP_TIME; jumpGap = JUMP_GAP; kit.tones([392, 523, 784], .05); showHud(); return; }
+  const b = me(); if (!b || boostGap > 0) return; b.boostT = BOOST_TIME; boostGap = BOOST_GAP; kit.tones([523, 784, 1047], .05); showHud();
+}
 // the bike on the pad
 const saved = Object.assign({}, fk.load().neon || {});
 let show = null;
@@ -354,7 +625,7 @@ fk.mathGate(() => {
     cats: PARTS, value: saved, doneText: '🏍️ Start!',
     onPick: (c, id, v) => { showBike(v); fk.write({ neon: Object.assign({}, v) }); },
     onComplete: () => { fx.burst(0, 1, 0); kit.cheer(); fk.banner('🏍️ รถพร้อมแล้ว!'); },
-    onDone: newRun,
+    onDone: showModes,
   });
 });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
@@ -376,7 +647,10 @@ const want = new THREE.Vector3(), tgt = new THREE.Vector3();
 const portrait = () => innerWidth < innerHeight;
 function setCam(dt) {
   const inGame = ['ready', 'run', 'end', 'over'].includes(state), b = me();
-  if (!inGame || !b) {
+  if (inGame && mode === 'road' && rp) {
+    const p = rp.g.position;
+    want.set(p.x * .5, portrait() ? 6.8 : 4.8, p.z + (portrait() ? 8.5 : 6.5)); tgt.set(p.x * .6, .4, p.z - 10);
+  } else if (!inGame || !b) {
     door.position.set(portrait() ? -1 : -1.7, .1, portrait() ? -2 : -1.4); door.scale.setScalar(portrait() ? .95 : 1);
     if (fk.sideTray()) { want.set(1.9, 3.4, 5.6); tgt.set(1.9, .9, 0); }
     else { want.set(2.2, 3.4, portrait() ? 7.5 : 6.2); tgt.set(0, portrait() ? .3 : .7, 0); }
@@ -387,14 +661,16 @@ function setCam(dt) {
     want.set(p.x - Math.sin(camYaw) * back, up, p.z - Math.cos(camYaw) * back);
     tgt.set(p.x + Math.sin(camYaw) * 5, 0, p.z + Math.cos(camYaw) * 5);
   }
-  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; if (b) camYaw = Math.atan2(DIRS[b.dir][0], DIRS[b.dir][1]); }
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; if (b && mode !== 'road') camYaw = Math.atan2(DIRS[b.dir][0], DIRS[b.dir][1]); }
   else { const k = 1 - Math.exp(-dt * 6); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
   const fov = inGame ? (portrait() ? 70 : 60) : (portrait() ? 46 : 36);
   if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
 }
 
 function game(dt) {
-  if (state === 'run') {
+  if (state === 'run' && mode === 'road') roadGame(dt);
+  else if (state === 'run' && mode === 'paint') paintGame(dt);
+  else if (state === 'run') {
     roundT += dt; score += dt * 2; boostGap = Math.max(0, boostGap - dt);
     bikes.forEach(b => { if (b.alive) stepBike(b, dt); });
     showHud();
@@ -414,7 +690,8 @@ function update(dt, time) {
     if (b.alive && b.v.trail === 'fire') b.segs.forEach((m, i) => { m.material.opacity = .65 + Math.sin(time * 20 + i) * .2; });
   });
   if (show) { show.g.rotation.y = time * .6; show.wheels.forEach(w => { w.rotation.x -= dt * 3; }); show.spin.forEach(m => { m.rotation.y += dt * 12; }); }
-  const b = me();
+  roadLook(dt, time);
+  const b = rp || me();
   if (b) { sun.position.set(b.g.position.x + 6, 14, b.g.position.z + 8); sun.target.position.copy(b.g.position); }
   else { sun.position.set(6, 14, 10); sun.target.position.set(0, 0, 0); }
   fx.update(dt); setCam(dt);
@@ -424,10 +701,16 @@ stage.start(update);
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');
 // For tests: run(sec, auto) plays without drawing; auto = turn toward the longer free run, like the rivals do
-window.__neon = { fk, state: () => state, chooser: () => chooser, turn, boost, bikes: () => bikes,
-  info: () => ({ score: total(), hearts, round, wins, rivalsDown, alive: bikes.filter(b => b.alive).length, speed }),
+window.__neon = { fk, state: () => state, chooser: () => chooser, turn, boost, bikes: () => bikes, showModes,
+  setMode(m) { mode = m; }, mode: () => mode,
+  info: () => ({ mode, score: total(), hearts, round, wins, rivalsDown, alive: bikes.filter(b => b.alive).length, speed, stars, dist: Math.floor(dist), riders: riders.length, me: pct(1), friend: pct(2), paintT }),
   run(sec, auto, dt = 1 / 60) {
     for (let t = 0; t < sec && state !== 'over'; t += dt) {
+      if (auto && mode === 'road' && rp && state === 'run') {
+        // dodge: if a wall is close ahead in my lane, move to a lane that is clear, or jump
+        const bad = l => riders.some(r => r.lane === l && r.z < rp.z + 1 && Math.min(r.z0, r.z + WALL_MAX) > rp.z - 9);
+        if (bad(rp.lane)) { const c = [rp.lane - 1, rp.lane + 1].filter(l => l >= 0 && l < LANES && !bad(l)); if (c.length) turn(c[0] - rp.lane); else boost(); }
+      }
       const b = me();
       if (auto && b && b.alive && state === 'run' && b.prog > .5 && !b.turns.length) {
         const run = d => { const [dx, dz] = DIRS[d]; let n = 0; while (n < 14 && free(b.x + dx * (n + 1), b.z + dz * (n + 1))) n++; return n; };
