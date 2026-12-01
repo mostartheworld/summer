@@ -84,7 +84,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v1.2</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.1</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -122,11 +122,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '1.2';                 // change this when there is something new → What's New pops up again
+const VERSION = '2.1';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
 kit.bindSoundButton(document.getElementById('soundBtn'));
+fk.langButton(() => { if (talking) startTalk(); else fk.say('I will speak English', 'พูดภาษาไทยนะ'); });
 kit.bindFadeLinks();
 // This browser session has met the lift, so "back to the island" goes straight to the island from now on
 try { sessionStorage.setItem('summerWorld.inside', '1'); sessionStorage.setItem('summerWorld.started', '1'); } catch (e) {}
@@ -256,7 +257,7 @@ async function enterLift() {
   await wait(800);
   lobby.visible = false; shaft.visible = true; state = 'inside';
   display('▲'); panel.classList.add('show');
-  fk.caption('กดปุ่มเลือกชั้นเลย! 👉'); kit.speak('กดปุ่มเลือกชั้นเลย');
+  fk.caption('กดปุ่มเลือกชั้นเลย! 👉'); fk.say('Pick a floor!', 'กดปุ่มเลือกชั้นเลย');
 }
 let walkFn = null;
 // Coming back from a floor (?from=2): already inside the cabin, the panel is ready
@@ -269,7 +270,7 @@ function comeBack() {
   lobby.visible = false; shaft.visible = true; state = 'inside';
   display(String(floorNow)); panel.classList.add('show');
   panel.querySelector(`[data-n="${floorNow}"]`).classList.add('here');
-  fk.caption('ไปชั้นไหนต่อดี? 👉'); kit.speak('ไปชั้นไหนต่อดี');
+  fk.caption('ไปชั้นไหนต่อดี? 👉'); fk.say('Which floor next?', 'ไปชั้นไหนต่อดี');
 }
 // Where Summer stands in the cabin: left of the button panel on every screen shape
 function spot() { summer.g.position.set(portrait() ? .28 : -.75, 0, portrait() ? -1 : -.5); }
@@ -277,7 +278,7 @@ function spot() { summer.g.position.set(portrait() ? .28 : -.75, 0, portrait() ?
 async function ride(f, btn) {
   if (state !== 'inside') return;
   state = 'riding'; panel.classList.add('busy'); btn.classList.add('lit');
-  kit.tones([880], .1); kit.speak(`ไปชั้น ${f.n} ${f.th}`);
+  kit.tones([880], .1); fk.say(`Going to floor ${f.n}, ${f.en.toLowerCase()}!`, `ไปชั้น ${f.n} ${f.th}`);
   riding = { speed: 0, dir: 1 };
   strips.forEach(s => { s.visible = true; });
   // Count the floors on the way, up or down
@@ -320,15 +321,16 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
-  { em: '🐠', b: 'ใหม่! ชั้น 6 เรือดำน้ำ', t: 'สร้างเรือดำน้ำเอง ดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้งเรือจม ต้องกดว่ายน้ำขึ้นฝั่ง', say: 'ใหม่ ชั้น 6 เรือดำน้ำ สร้างเรือเอง แล้วดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้ง เรือจะจม ต้องกดว่ายน้ำขึ้นฝั่ง' },
-  { em: '🧩', b: 'ชิ้นส่วนอย่างละ 15 แบบ', t: 'ทุกเกมเลือกชิ้นส่วนได้เยอะขึ้น เลื่อนแถวไปทางขวาเพื่อดูเพิ่ม', say: 'ทุกเกม เลือกชิ้นส่วนได้อย่างละ 15 แบบ เลื่อนไปทางขวาเพื่อดูเพิ่มนะ' },
-  { em: '🕹️', b: 'จอยสติ๊ก', t: 'กดค้างแล้วดันไปทางที่อยากไป ใช้ได้ทุกเกมที่ต้องบังคับ', say: 'มีจอยสติ๊กแล้ว กดค้างแล้วดันไปทางที่อยากไป' },
-  { em: '✨', b: 'ภาพสวยขึ้น', t: 'แสงเงานุ่มขึ้น รถและยานเป็นเงาวาว สนามแข่งมีตอนเย็นกับกลางคืน', say: 'ภาพสวยขึ้น รถกับยานเงาวาว สนามแข่งมีตอนเย็นกับกลางคืนด้วย' },
+  { em: '🗣️', b: 'ใหม่! เสียงพูดภาษาอังกฤษ', t: 'ในทุกชั้นพูดภาษาอังกฤษก่อน อยากฟังไทยกดปุ่ม EN ด้านบนให้เป็น ไทย', sayEn: 'New! I speak English now. To hear Thai, tap the E N button at the top.', say: 'ใหม่ เสียงพูดเป็นภาษาอังกฤษ ถ้าอยากฟังภาษาไทย กดปุ่ม อี เอ็น ด้านบน' },
+  { em: '🐠', b: 'ใหม่! ชั้น 6 เรือดำน้ำ', t: 'สร้างเรือดำน้ำเอง ดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้งเรือจม ต้องกดว่ายน้ำขึ้นฝั่ง', sayEn: 'New! Floor 6, the submarine. Build your own sub and dive into the sea. Dodge the sea animals. After eight bumps the sub sinks, so tap swim to reach the island.', say: 'ใหม่ ชั้น 6 เรือดำน้ำ สร้างเรือเอง แล้วดำลงทะเล หลบสัตว์ทะเล ถ้าชน 8 ครั้ง เรือจะจม ต้องกดว่ายน้ำขึ้นฝั่ง' },
+  { em: '🧩', b: 'ชิ้นส่วนอย่างละ 15 แบบ', t: 'ทุกเกมเลือกชิ้นส่วนได้เยอะขึ้น เลื่อนแถวไปทางขวาเพื่อดูเพิ่ม', sayEn: 'Every game now has fifteen choices for each part. Slide the row to the right to see more.', say: 'ทุกเกม เลือกชิ้นส่วนได้อย่างละ 15 แบบ เลื่อนไปทางขวาเพื่อดูเพิ่มนะ' },
+  { em: '🕹️', b: 'จอยสติ๊ก', t: 'กดค้างแล้วดันไปทางที่อยากไป ใช้ได้ทุกเกมที่ต้องบังคับ', sayEn: 'There is a joystick now. Hold it and push the way you want to go.', say: 'มีจอยสติ๊กแล้ว กดค้างแล้วดันไปทางที่อยากไป' },
+  { em: '✨', b: 'ภาพสวยขึ้น', t: 'แสงเงานุ่มขึ้น รถและยานเป็นเงาวาว สนามแข่งมีตอนเย็นกับกลางคืน', sayEn: 'Prettier pictures! Shiny trucks and ships, and race tracks at sunset and at night.', say: 'ภาพสวยขึ้น รถกับยานเงาวาว สนามแข่งมีตอนเย็นกับกลางคืนด้วย' },
 ];
-const LINES = [{ say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
-  .concat(UPDATES.map(u => ({ say: u.say, u })))
-  .concat(FLOORS.map(f => ({ say: `ชั้น ${f.n} ${f.th} ${f.news}`, f })))
-  .concat([{ say: 'ก่อนเข้าเกม ต้องตอบเลขบวกลบให้ถูกก่อนนะ', gate: true }]);
+const LINES = [{ sayEn: 'Hello Summer! There are new things in our world.', say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
+  .concat(UPDATES.map(u => ({ sayEn: u.sayEn, say: u.say, u })))
+  .concat(FLOORS.map(f => ({ sayEn: `Floor ${f.n}, ${f.en.toLowerCase()}. ${f.newsEn}`, say: `ชั้น ${f.n} ${f.th} ${f.news}`, f })))
+  .concat([{ sayEn: 'Before each game, answer a plus or minus question.', say: 'ก่อนเข้าเกม ต้องตอบเลขบวกลบให้ถูกก่อนนะ', gate: true }]);
 LINES.forEach(l => {
   const d = document.createElement('div'); d.className = 'item'; l.el = d;
   if (l.u) { d.className = 'item upd'; d.innerHTML = `<span class="em">${l.u.em}</span><div><b>${l.u.b}</b><br>${l.u.t}</div>`; }
@@ -350,8 +352,7 @@ function startTalk() {
     LINES.forEach((l, k) => l.el.classList.toggle('now', k === i));
     if (i >= LINES.length) { showTalk(false); return; }
     LINES[i].el.scrollIntoView({ block: 'nearest' });
-    const u = new SpeechSynthesisUtterance(LINES[i].say);
-    u.lang = 'th-TH'; u.rate = .95; u.pitch = 1.15;
+    const u = fk.utter(LINES[i].sayEn, LINES[i].say);
     u.onstart = () => { heard = true; };
     u.onend = () => next(i + 1);
     u.onerror = e => { if (id === talkId && e.error !== 'canceled' && e.error !== 'interrupted') showTalk(false); };

@@ -9,6 +9,7 @@
      fk.chooser({ cats, … })         dress-up / build tray (options scroll sideways, 15 per part)
      fk.joystick(host, { onDir })    round joystick: j.x / j.y (−1…1, up = +), onDir('u'|'d'|'l'|'r'|null, old)
      fk.COLORS                       the 15 colours every game offers
+     fk.say(en, th)                  speak a line: English by default, Thai after the EN/ไทย button (fk.langButton())
      fk.hud() · fk.result({ … })     hearts, score, end card
      fk.warpTo(href)                 white flash, then the next floor
      fk.exit(n)                      🛗 ออก button (top left) + pause card; check fk.paused in the game loop
@@ -16,16 +17,16 @@
      fk.doorsTo(href) / fk.arrive()  steel lift doors close / open between pages
 
    To add a floor: add one entry to FLOORS (the lift buttons and What's New read it).
-   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', best: { maze, runner, space, truck, sub }, truck / sub: last build, truckCups }
+   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub }, truck / sub: last build, truckCups }
    ========================================================= */
 (function () {
   window.FLOORS = [
-    { n: 1, href: 'index.html?floor=1', emoji: '🏠', th: 'บ้านของ Summer', en: 'HOUSES', color: '#2fb36a', news: 'บ้านและเกมเดิมทั้งหมดอยู่ที่นี่' },
-    { n: 2, href: 'maze.html',   emoji: '🌀', th: 'เขาวงกต',     en: 'MAZE',   color: '#8a5cc9', news: 'แต่งหุ่นยนต์ 15 แบบ แล้วเดินเขาวงกตที่ไม่ซ้ำกันเลย' },
-    { n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด 15 แบบ แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก' },
-    { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยาน 15 แบบ แล้วบินหลบอุกกาบาต' },
-    { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา' },
-    { n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'ใหม่! สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง' },
+    { n: 1, href: 'index.html?floor=1', emoji: '🏠', th: 'บ้านของ Summer', en: 'HOUSES', color: '#2fb36a', news: 'บ้านและเกมเดิมทั้งหมดอยู่ที่นี่', newsEn: 'Your houses and all the old games are here' },
+    { n: 2, href: 'maze.html',   emoji: '🌀', th: 'เขาวงกต',     en: 'MAZE',   color: '#8a5cc9', news: 'แต่งหุ่นยนต์ 15 แบบ แล้วเดินเขาวงกตที่ไม่ซ้ำกันเลย', newsEn: 'Dress a robot from 15 parts, then walk a new maze every time' },
+    { n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด 15 แบบ แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก', newsEn: 'Pick from 15 outfits, then run and jump over block monsters' },
+    { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยาน 15 แบบ แล้วบินหลบอุกกาบาต', newsEn: 'Build a spaceship from 15 parts, then dodge the meteors' },
+    { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา', newsEn: 'Build a truck from 15 parts, pick from 15 tracks, then race, crush cars and flip' },
+    { n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'ใหม่! สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง', newsEn: 'New! Build a submarine, dive into the sea and dodge sea animals. Eight bumps and it sinks, so swim to the island' },
   ];
   // 15 colours, the same in every game (ids stay stable: they are saved)
   window.FLOOR_COLORS = [
@@ -53,6 +54,39 @@
   window.FloorKit = function (kit) {
     const fk = { load, write, el, pick, makeSum, COLORS: window.FLOOR_COLORS };
     fk.colorOf = (id, fallback = '#c9ced6') => (fk.COLORS.find(c => c.id === id) || { color: fallback }).color;
+
+    // ── Voice: spoken lines are English unless the player picks ไทย (saved, shared by every floor) ──
+    fk.voice = () => load().voice === 'th' ? 'th' : 'en';
+    let enVoice = null;
+    const pickVoice = () => {
+      const vs = speechSynthesis.getVoices();
+      enVoice = vs.find(v => /en[-_]US/i.test(v.lang) && /Samantha|Google US|Aria|Jenny|Ava/i.test(v.name))
+        || vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+    };
+    if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); }
+    fk.utter = function (en, th) {          // a ready utterance in the chosen language (for chained talks)
+      const u = new SpeechSynthesisUtterance(fk.voice() === 'th' ? th : en);
+      if (fk.voice() === 'th') { u.lang = 'th-TH'; u.rate = .9; u.pitch = 1.2; }
+      else { u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = .9; u.pitch = 1.15; }
+      return u;
+    };
+    fk.say = function (en, th) {
+      if (!kit.soundOn() || !('speechSynthesis' in window)) return;
+      speechSynthesis.cancel(); speechSynthesis.speak(fk.utter(en, th));
+    };
+    fk.langButton = function (onChange) {
+      if (document.querySelector('.f-lang')) return;
+      const b = el('button', 'w-pill w-icon f-lang'); b.title = 'ภาษาเสียงพูด Voice language';
+      const show = () => { b.textContent = fk.voice() === 'th' ? 'ไทย' : 'EN'; };
+      b.onclick = () => {
+        write({ voice: fk.voice() === 'th' ? 'en' : 'th' }); show(); kit.tones([660], .06);
+        if (onChange) onChange(); else fk.say('I will speak English', 'พูดภาษาไทยนะ');
+      };
+      show();
+      const icons = document.querySelector('.w-top .w-icons') || document.querySelector('.w-top');
+      icons.prepend(b);
+      return b;
+    };
 
     // ── Best scores ──
     fk.best = id => (load().best || {})[id] || 0;
@@ -101,6 +135,7 @@
       const b = el('button', 'w-pill f-exit', '🛗 <span>ออก</span>'); b.title = 'ออกไปลิฟต์ Exit to the lift';
       b.onclick = fk.askExit;
       document.querySelector('.w-top').prepend(b);
+      fk.langButton();
       fk.arrive();
     };
     fk.askExit = function () {
@@ -115,7 +150,7 @@
           { text: '🏝️ กลับเกาะ', white: true, fn: () => kit.fadeTo('index.html?floor=1') },
         ],
       });
-      kit.speak('ออกไปลิฟต์ไหม หรือเล่นต่อ');
+      fk.say('Go back to the lift, or keep playing?', 'ออกไปลิฟต์ไหม หรือเล่นต่อ');
     };
     fk.toLift = () => fk.doorsTo('lift.html?from=' + fk.floor);
     // While the card is open the game must not hear the keyboard (Escape = open / keep playing)
@@ -165,7 +200,7 @@
         </div>`);
       document.body.appendChild(gate);
       const $ = s => gate.querySelector(s);
-      const say = () => kit.speak(`${q.a} ${q.op === '+' ? 'บวก' : 'ลบ'} ${q.b} เท่ากับเท่าไร`);
+      const say = () => fk.say(`What is ${q.a} ${q.op === '+' ? 'plus' : 'minus'} ${q.b}?`, `${q.a} ${q.op === '+' ? 'บวก' : 'ลบ'} ${q.b} เท่ากับเท่าไร`);
       const show = () => { $('.q').textContent = `${q.a} ${q.op} ${q.b} =`; $('.f-answer').textContent = typed || '?'; };
       // Pictures to count, in groups of ten; for − the ones taken away are crossed out
       const hint = () => {
@@ -185,14 +220,14 @@
         if (+typed === q.ans) {
           locked = true;
           $('.f-answer').style.cssText = 'background:#e3f8ea;border-color:#2fb36a;color:#1f8a4f';
-          $('.tip').textContent = '✅ ถูกต้อง! เก่งมาก'; kit.cheer(); kit.speak('ถูกต้อง เก่งมาก');
+          $('.tip').textContent = '✅ ถูกต้อง! เก่งมาก'; kit.cheer(); fk.say('Correct! Great job!', 'ถูกต้อง เก่งมาก');
           removeEventListener('keydown', onKey);
           setTimeout(() => { gate.remove(); gate = null; onPass(); }, 1100);
         } else {
           typed = ''; show(); hint();
           $('.tip').textContent = 'เกือบแล้ว! ลองนับรูปดูนะ 💪';
           gate.classList.remove('wrong'); void gate.offsetWidth; gate.classList.add('wrong');
-          kit.tones([300, 260], .12); kit.speak('ลองใหม่นะ');
+          kit.tones([300, 260], .12); fk.say('Try again!', 'ลองใหม่นะ');
         }
       };
       const onKey = e => {

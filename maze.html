@@ -364,7 +364,7 @@ $('hintBtn').onclick = () => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(.2 - i * .012, .2 - i * .012, .05, 16), hintMat);
     m.position.set(x, .05, y); scene.add(m); hintDots.push(m);
   });
-  kit.tones([660, 880, 1047], .09); kit.speak('ตามจุดสีส้มไปเลย');
+  kit.tones([660, 880, 1047], .09); fk.say('Follow the orange dots!', 'ตามจุดสีส้มไปเลย');
 };
 $('viewBtn').onclick = () => { view = view === 'close' ? 'map' : 'close'; held = null; $('viewBtn').textContent = view === 'close' ? '👀' : '🦅'; fk.caption(view === 'close' ? '👀 มุมมองใกล้' : '🦅 มุมมองจากข้างบน'); };
 
@@ -392,12 +392,12 @@ function startMaze() {
   me.yaw = DIRYAW[me.dir]; camYaw = me.yaw; gemCount = 0; won = false; held = null;
   shop.visible = false; state = 'play'; camReady = false;
   $('pads').classList.add('show'); $('map').classList.add('show'); hud.show(true); look();
-  fk.caption(`🗺️ ${theme.th} — หาประตูแสง 🏁`, 3500); kit.speak('หาประตูแสงให้เจอนะ');
+  fk.caption(`🗺️ ${theme.th} — หาประตูแสง 🏁`, 3500); fk.say('Find the glowing door!', 'หาประตูแสงให้เจอนะ');
 }
 function win() {
   won = true; state = 'won'; held = null;
   $('pads').classList.remove('show'); $('map').classList.remove('show'); hud.show(false);
-  fx.burst(me.x, 1.4, me.y, undefined, 40); kit.cheer(); kit.speak('ถึงแล้ว เก่งมาก');
+  fx.burst(me.x, 1.4, me.y, undefined, 40); kit.cheer(); fk.say('You made it! Great job!', 'ถึงแล้ว เก่งมาก');
   const record = fk.saveBest('maze', level);
   setTimeout(() => fk.result({
     emoji: '🏁', title: 'ออกจากเขาวงกตได้แล้ว!',
@@ -408,13 +408,13 @@ function win() {
 buildRobot({}); robot.g.position.copy(SHOP);
 let chooser = null, cheerUntil = 0;
 fk.mathGate(() => {
-  state = 'dress'; fk.caption('🤖 ช่วยแต่งหุ่นยนต์ให้ครบนะ'); kit.speak('ช่วยแต่งหุ่นยนต์ให้ครบนะ');
+  state = 'dress'; fk.caption('🤖 ช่วยแต่งหุ่นยนต์ให้ครบนะ'); fk.say('Help me build the robot!', 'ช่วยแต่งหุ่นยนต์ให้ครบนะ');
   chooser = fk.chooser({
     cats: PARTS, doneText: '🌀 เข้าเขาวงกต!',
     onPick: (c, id, v) => buildRobot(v),
     onComplete: v => {                                    // every part chosen → it comes alive
       robot.alive = true; buildRobot(v); cheerUntil = performance.now() + 2600;
-      fx.burst(SHOP.x, 1.8, 0, undefined, 36); fk.banner('⚡ หุ่นยนต์มีชีวิตแล้ว!'); kit.tones([262, 330, 392, 523, 659, 784], .09); kit.speak('หุ่นยนต์มีชีวิตแล้ว');
+      fx.burst(SHOP.x, 1.8, 0, undefined, 36); fk.banner('⚡ หุ่นยนต์มีชีวิตแล้ว!'); kit.tones([262, 330, 392, 523, 659, 784], .09); fk.say('The robot is alive!', 'หุ่นยนต์มีชีวิตแล้ว');
     },
     onDone: startMaze,
   });
