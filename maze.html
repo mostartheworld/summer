@@ -55,15 +55,15 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js"></script>
-<script src="floor-kit.js"></script>
+<script src="world-kit.js?v=2.5"></script>
+<script src="floor-kit.js?v=2.5"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
 
 <script type="module">
 /* =========================================================
-   ชั้น 2 — เขาวงกต (Maze)
+   Arcade game — เขาวงกต (Maze)
    maths gate → dress a robot (all parts chosen = it comes alive) → walk a big maze, newly random every time
    No timer and nothing dangerous: the map, the 💡 hint and the two camera views help a child who is lost
    Each maze solved makes the next one bigger (up to 37×37 blocks)

@@ -49,15 +49,15 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js"></script>
-<script src="floor-kit.js"></script>
+<script src="world-kit.js?v=2.5"></script>
+<script src="floor-kit.js?v=2.5"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
 
 <script type="module">
 /* =========================================================
-   ชั้น 9 — มอเตอร์ไซค์แสง (Neon Bikes): a light-bike arena
+   Arcade game — มอเตอร์ไซค์แสง (Neon Bikes): a light-bike arena
    maths gate → build a bike (body, wheels, light trail, helmet topper, colour — 15 each) → rounds in a neon arena
    Every bike leaves a wall of light. Joystick ◀ ▶ (or tap the left / right of the screen) turns; ▲ / ⚡ boosts.
    A round is won when every rival has crashed; crashing costs a heart. Each win adds a rival.
