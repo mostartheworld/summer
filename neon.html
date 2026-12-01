@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🏍️ มอเตอร์ไซค์แสง — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css">
+<link rel="stylesheet" href="floor-theme.css">
+<style>
+  .f-hud .box { white-space: nowrap; }
+  .f-pad.boost { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
+  .f-pad.boost:disabled { opacity: .45; }
+  #mini { position: fixed; right: 14px; top: 136px; z-index: 4; width: 120px; height: 120px; border-radius: 14px; border: 3px solid rgba(255,255,255,.85); background: #05060f; display: none; image-rendering: pixelated; }
+  body.f-playing #mini { display: block; }
+  @media (max-width: 480px) { .f-pad.boost { min-width: 92px; font-size: 17px; } .w-title { white-space: nowrap; font-size: 13px; padding: 0 12px; } .w-title .en { display: none; } #mini { width: 96px; height: 96px; top: 130px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#fff"></div>
+<canvas class="w-canvas" id="world"></canvas>
+
+<div class="w-top">
+  <div class="w-pill w-title">🏍️ มอเตอร์ไซค์แสง <span class="en">· NEON BIKES</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<canvas id="mini" width="120" height="120" aria-label="แผนที่ Map"></canvas>
+<div class="f-pads" id="pads">
+  <div id="joy"></div>
+  <button class="f-pad go boost" id="boostBtn" title="เร่ง Boost">⚡ เร่ง</button>
+</div>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">🏍️</div>
+  <h2>โหลดฉาก 3D ไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="world-kit.js"></script>
+<script src="floor-kit.js"></script>
+<script>
+  setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
+</script>
+
+<script type="module">
+/* =========================================================
+   ชั้น 9 — มอเตอร์ไซค์แสง (Neon Bikes): a light-bike arena
+   maths gate → build a bike (body, wheels, light trail, helmet topper, colour — 15 each) → rounds in a neon arena
+   Every bike leaves a wall of light. Joystick ◀ ▶ (or tap the left / right of the screen) turns; ▲ / ⚡ boosts.
+   A round is won when every rival has crashed; crashing costs a heart. Each win adds a rival.
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(9);
+const { box, mat, shade } = kit;
+const $ = id => document.getElementById(id);
+kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
+const stage = kit.createStage({ canvas: $('world'), shadowSize: 10 });
+const { scene, camera, controls, sun, hemi } = stage;
+controls.enabled = false; controls.enableDamping = false;
+const fx = kit.createConfetti(scene);
+const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ── Game numbers (easy to tune) ──
+const HEARTS = 3, N = 40, H = N / 2;               // arena is N × N cells, from −H to H − 1
+const SPEED0 = 6.5, SPEED_UP = .4, SPEED_MAX = 9;  // cells per second, + per round won
+const BOOST = 1.7, BOOST_TIME = 1.2, BOOST_GAP = 3.5;
+const RIVALS0 = 2, RIVALS_MAX = 5;
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // 0 = up the arena (−z), 1 = +x, 2 = +z, 3 = −x
+
+// ── Parts (15 of each) ──
+const BODIES = [['sport', 'สปอร์ต', '🏍️'], ['chopper', 'ช็อปเปอร์', '🛵'], ['scooter', 'สกู๊ตเตอร์', '🛴'], ['dirt', 'วิบาก', '🏔️'], ['cruiser', 'ครุยเซอร์', '🦬'],
+  ['rocket', 'จรวด', '🚀'], ['cat', 'แมว', '🐱'], ['shark', 'ฉลาม', '🦈'], ['dragon', 'มังกร', '🐉'], ['bee', 'ผึ้ง', '🐝'],
+  ['police', 'ตำรวจ', '🚓'], ['robot', 'หุ่นยนต์', '🤖'], ['hover', 'ลอยฟ้า', '🛸'], ['duck', 'เป็ด', '🦆'], ['unicorn', 'ยูนิคอร์น', '🦄']];
+const WHEELS = [['neon', 'วงแหวนนีออน', '⭕'], ['double', 'วงคู่', '➰'], ['spike', 'หนาม', '🌵'], ['star', 'ดาว', '⭐'], ['flower', 'ดอกไม้', '🌸'],
+  ['sun', 'พระอาทิตย์', '☀️'], ['gold', 'ทอง', '🥇'], ['ice', 'น้ำแข็ง', '🧊'], ['fire', 'ไฟ', '🔥'], ['rainbow', 'สายรุ้ง', '🌈'],
+  ['candy', 'ลูกอม', '🍬'], ['donut', 'โดนัท', '🍩'], ['galaxy', 'กาแล็กซี', '🌌'], ['heart', 'หัวใจ', '💗'], ['ball', 'ลูกบอล', '⚽']];
+const TRAILS = [['cyan', 'ฟ้านีออน', '#38f2ff'], ['pink', 'ชมพูนีออน', '#ff4fd8'], ['orange', 'ส้มนีออน', '#ff9a2e'], ['lime', 'เขียวนีออน', '#9dff3a'], ['purple', 'ม่วงนีออน', '#b77dff'],
+  ['yellow', 'เหลืองนีออน', '#ffe94a'], ['red', 'แดงนีออน', '#ff4d5e'], ['white', 'ขาวสว่าง', '#ffffff'], ['blue', 'น้ำเงินนีออน', '#4f7dff'], ['gold', 'ทองคำ', '#ffcc33'],
+  ['rainbow', 'สายรุ้ง', ['#ff4d5e', '#ff9a2e', '#ffe94a', '#9dff3a', '#38f2ff', '#b77dff']], ['fire', 'ไฟลุก', ['#ff6a2e', '#ffb13d', '#ffe066']], ['ice', 'น้ำแข็ง', ['#bff6ff', '#ffffff']],
+  ['candy', 'ลูกกวาด', ['#ff8fbf', '#ffffff']], ['galaxy', 'กาแล็กซี', ['#7a5cff', '#38f2ff', '#ff4fd8']]];
+const TOPS = [['ears', 'หูแมว', '🐱'], ['bunny', 'หูกระต่าย', '🐰'], ['horns', 'เขาปีศาจ', '😈'], ['uni', 'เขายูนิคอร์น', '🦄'], ['mohawk', 'หงอนพังก์', '🎸'],
+  ['crown', 'มงกุฎ', '👑'], ['antenna', 'เสาอากาศ', '📡'], ['prop', 'ใบพัด', '🚁'], ['flower', 'ดอกไม้', '🌼'], ['star', 'ดาว', '⭐'],
+  ['halo', 'วงแหวนนางฟ้า', '😇'], ['dino', 'หนามไดโน', '🦕'], ['bow', 'โบว์', '🎀'], ['fin', 'ครีบฉลาม', '🦈'], ['pompom', 'ปอมปอม', '🧶']];
+const trailColors = id => { const t = TRAILS.find(t => t[0] === id); const c = t ? t[2] : '#38f2ff'; return Array.isArray(c) ? c : [c]; };
+const PARTS = [
+  { id: 'body', th: 'ตัวรถ', emoji: '🏍️', options: BODIES.map(([id, th, emoji]) => ({ id, th, emoji })) },
+  { id: 'wheel', th: 'ล้อ', emoji: '⭕', options: WHEELS.map(([id, th, emoji]) => ({ id, th, emoji })) },
+  { id: 'trail', th: 'แสง', emoji: '✨', options: TRAILS.map(([id, th, c]) => ({ id, th, color: Array.isArray(c) ? `linear-gradient(90deg,${c.join(',')})` : c })) },
+  { id: 'top', th: 'หมวก', emoji: '⛑️', options: TOPS.map(([id, th, emoji]) => ({ id, th, emoji })) },
+  { id: 'color', th: 'สี', emoji: '🎨', options: fk.COLORS },
+];
+
+// ── Bike builder: faces −z, wheels at front (−z) and back (+z) ──
+const GEO = { tor: new THREE.TorusGeometry(1, .22, 10, 28), ring: new THREE.TorusGeometry(1, .07, 8, 32), cyl: new THREE.CylinderGeometry(1, 1, 1, 16), sph: new THREE.SphereGeometry(1, 16, 12), cone4: new THREE.ConeGeometry(1, 1, 4), cone8: new THREE.ConeGeometry(1, 1, 8) };
+const glow = c => new THREE.MeshBasicMaterial({ color: c });
+function buildBike(v, rider = true) {
+  const g = new THREE.Group(), wheels = [], spin = [];
+  const C = v.color ? fk.colorOf(v.color) : '#d5dae2', P = v.color ? kit.shiny(C) : mat(C), PD = v.color ? kit.shiny(shade(C, .7)) : mat(shade(C, .7)), CH = kit.chrome('#cfd6df');
+  const TC = trailColors(v.trail || 'cyan'), T0 = v.trail ? TC[0] : '#9aa3b0', T1 = TC[1 % TC.length];
+  const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0, par = g) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; par.add(o); return o; };
+  const bx = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz, par);
+  // wheels
+  const W = v.wheel;
+  [-1, 1].forEach(k => {
+    const w = new THREE.Group(); w.position.set(0, .45, k * .95); g.add(w); wheels.push(w);
+    const tyre = W === 'gold' ? kit.chrome('#ffcc33') : W === 'ice' ? kit.shiny('#bfe7ff') : W === 'candy' ? kit.shiny('#ff8fbf') : W === 'donut' ? kit.shiny('#d9a066') : W === 'ball' ? kit.shiny('#ffffff') : mat('#1c2233');
+    add(GEO.tor, tyre, 0, 0, 0, .36, .36, .36, 0, Math.PI / 2, 0, w);
+    const rc = !W ? '#9aa3b0' : W === 'rainbow' ? '#ff4d5e' : W === 'fire' ? '#ff9a2e' : W === 'galaxy' ? '#7a5cff' : W === 'heart' ? '#ff4fd8' : W === 'sun' ? '#ffd23f' : W === 'flower' ? '#ff8fbf' : T0;
+    add(GEO.ring, glow(rc), 0, 0, 0, .3, .3, .3, 0, Math.PI / 2, 0, w);
+    if (W === 'double' || W === 'rainbow') add(GEO.ring, glow(W === 'rainbow' ? '#38f2ff' : T1), 0, 0, 0, .2, .2, .2, 0, Math.PI / 2, 0, w);
+    if (W === 'spike') for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; bx(.05, .1, .1, CH, 0, Math.sin(a) * .47, Math.cos(a) * .47, a, 0, 0, w); }
+    if (W === 'star' || W === 'sun' || W === 'flower' || W === 'heart') { const s = new THREE.Sprite(emojiMat({ star: '⭐', sun: '☀️', flower: '🌸', heart: '💗' }[W])); s.scale.setScalar(.34); s.position.x = .12; w.add(s); }
+    if (W === 'fire') for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; add(GEO.cone8, glow('#ffb13d'), 0, Math.sin(a) * .44, Math.cos(a) * .44, .05, .16, .05, a, 0, 0, w); }
+    if (W === 'ball') [0, 1, 2, 3, 4].forEach(i => { const a = i / 5 * Math.PI * 2; bx(.06, .1, .1, '#1c2233', .1, Math.sin(a) * .3, Math.cos(a) * .3, 0, 0, 0, w); });
+    if (W === 'galaxy') { const s = new THREE.Sprite(emojiMat('✨')); s.scale.setScalar(.3); s.position.x = .12; w.add(s); }
+  });
+  // body
+  const B = v.body;
+  const neon = (x, y, z, l) => bx(.04, .05, l, glow(T0), x, y, z);
+  if (!B) bx(.36, .3, 1.3, '#c9ced6', 0, .75, 0);
+  if (B === 'sport') { bx(.4, .34, 1.4, P, 0, .78, 0); bx(.36, .28, .5, PD, 0, .82, -.75, -.3); bx(.3, .2, .05, glow('#bfe7ff'), 0, 1.02, -.75, -.6); neon(-.21, .72, 0, 1.3); neon(.21, .72, 0, 1.3); bx(.3, .14, .5, PD, 0, .98, .45); }
+  if (B === 'chopper') { bx(.3, .26, 1.2, P, 0, .72, .1); add(GEO.cyl, CH, 0, .78, -.88, .04, .8, .04, -.6); bx(.7, .04, .04, CH, 0, 1.25, -.7); bx(.36, .1, .4, '#3a3f4b', 0, .9, .45); add(GEO.sph, P, 0, .9, -.3, .22, .16, .3); neon(-.16, .6, .1, 1.1); neon(.16, .6, .1, 1.1); }
+  if (B === 'scooter') { bx(.4, .08, 1.2, P, 0, .55, 0); bx(.4, .7, .14, P, 0, .9, -.6, .2); bx(.36, .3, .5, PD, 0, .8, .45); bx(.5, .04, .04, CH, 0, 1.3, -.66); add(GEO.sph, glow('#fff3a0'), 0, 1.05, -.7, .08); neon(0, .6, 0, 1.1); }
+  if (B === 'dirt') { bx(.3, .3, 1.1, P, 0, .95, 0); bx(.3, .06, .6, P, 0, 1.0, -.95, -.25); bx(.3, .06, .5, P, 0, 1.05, .85, .3); bx(.6, .04, .04, CH, 0, 1.4, -.55); add(GEO.cyl, CH, 0, .9, -.75, .04, .8, .04, -.35); neon(-.16, .88, 0, 1); neon(.16, .88, 0, 1); }
+  if (B === 'cruiser') { bx(.55, .38, 1.4, P, 0, .75, 0); add(GEO.sph, PD, 0, .95, -.25, .3, .22, .4); bx(.9, .05, .05, CH, 0, 1.25, -.65); [-.32, .32].forEach(x => add(GEO.cyl, CH, x, .55, .6, .07, .8, .07, Math.PI / 2)); neon(-.28, .65, 0, 1.3); neon(.28, .65, 0, 1.3); }
+  if (B === 'rocket') { add(GEO.cyl, P, 0, .8, 0, .26, 1.5, .26, Math.PI / 2); add(GEO.cone8, kit.shiny('#ffffff'), 0, .8, -.95, .26, .45, .26, -Math.PI / 2); [-1, 1].forEach(k => bx(.04, .4, .4, PD, k * .26, .95, .55, 0, 0, k * .3)); add(GEO.cone8, glow('#ffb13d'), 0, .8, 1.0, .18, .4, .18, Math.PI / 2); spin.push(g.children[g.children.length - 1]); neon(0, 1.07, 0, 1.2); }
+  if (B === 'cat') { bx(.4, .34, 1.3, P, 0, .78, 0); add(GEO.sph, P, 0, 1.0, -.7, .26); [-1, 1].forEach(k => add(GEO.cone4, PD, k * .14, 1.25, -.7, .08, .18, .08)); [-1, 1].forEach(k => bx(.06, .07, .02, '#1c2233', k * .09, 1.03, -.95)); add(GEO.cyl, P, 0, 1.05, .8, .05, .7, .05, .6); neon(-.21, .72, 0, 1.2); neon(.21, .72, 0, 1.2); }
+  if (B === 'shark') { bx(.42, .36, 1.4, P, 0, .78, 0); bx(.05, .45, .4, PD, 0, 1.15, .2, 0, 0, 0); bx(.38, .1, .3, '#ffffff', 0, .64, -.75); [-.12, 0, .12].forEach(x => add(GEO.cone4, '#ffffff', x, .72, -.9, .04, .1, .04, Math.PI)); neon(-.22, .72, 0, 1.3); neon(.22, .72, 0, 1.3); }
+  if (B === 'dragon') { bx(.4, .34, 1.4, P, 0, .78, 0); [-1, 1].forEach(k => { bx(.7, .04, .5, PD, k * .55, .95, .1, 0, 0, k * .35); add(GEO.cone4, '#ffe58a', k * .12, 1.1, -.75, .05, .25, .05, -.4); }); add(GEO.sph, P, 0, .95, -.75, .22); neon(-.21, .72, 0, 1.2); neon(.21, .72, 0, 1.2); }
+  if (B === 'bee') { add(GEO.sph, kit.shiny('#ffc93c'), 0, .82, 0, .3, .3, .7); [-.2, .15].forEach(z => bx(.62, .62, .12, '#3a3f4b', 0, .82, z)); [-1, 1].forEach(k => { const w = bx(.4, .03, .26, new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .8 }), k * .35, 1.12, .05); spin.push(w); }); neon(0, .5, 0, 1.1); }
+  if (B === 'police') { bx(.42, .36, 1.4, kit.shiny('#f4f7fa'), 0, .78, 0); bx(.44, .12, 1.0, kit.shiny('#2a5bd7'), 0, .74, 0); bx(.12, .1, .1, glow('#ff4d5e'), -.1, 1.02, -.4); bx(.12, .1, .1, glow('#4f7dff'), .1, 1.02, -.4); bx(.36, .28, .5, PD, 0, .82, -.75, -.3); neon(-.22, .66, 0, 1.3); neon(.22, .66, 0, 1.3); }
+  if (B === 'robot') { bx(.5, .45, 1.3, P, 0, .82, 0); bx(.3, .2, .08, glow(T0), 0, .92, -.66); add(GEO.cyl, CH, 0, 1.2, .3, .02, .4, .02); add(GEO.sph, glow('#ff4d5e'), 0, 1.42, .3, .05); [-1, 1].forEach(k => bx(.06, .3, .3, CH, k * .28, .82, .3)); neon(-.26, .62, 0, 1.2); neon(.26, .62, 0, 1.2); }
+  if (B === 'hover') { add(GEO.sph, P, 0, .82, 0, .4, .2, .8); add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#bfe7ff', transparent: true, opacity: .6 }), 0, .95, -.2, .2, .14, .3); bx(.6, .02, 1.2, glow(T0), 0, .62, 0); }
+  if (B === 'duck') { bx(.42, .36, 1.3, P, 0, .78, 0); add(GEO.sph, kit.shiny('#ffd23f'), 0, 1.05, -.7, .24); bx(.26, .06, .2, '#f28c38', 0, 1.0, -.95); [-1, 1].forEach(k => bx(.05, .06, .02, '#1c2233', k * .09, 1.12, -.93)); bx(.2, .2, .14, P, 0, .95, .72, -.5); neon(-.22, .72, 0, 1.2); neon(.22, .72, 0, 1.2); }
+  if (B === 'unicorn') { bx(.4, .34, 1.3, kit.shiny('#ffffff'), 0, .78, 0); add(GEO.sph, kit.shiny('#ffffff'), 0, 1.02, -.72, .24); add(GEO.cone8, kit.chrome('#ffcc33'), 0, 1.35, -.8, .05, .3, .05, -.3); ['#ff8fbf', '#9a6fd0', '#4aa8e8'].forEach((c, i) => bx(.08, .14, .3, c, 0, 1.12 - i * .08, -.45 + i * .15)); neon(-.21, .72, 0, 1.2); neon(.21, .72, 0, 1.2); }
+  // rider: Summer, sitting, with a topper on the helmet
+  let s = null;
+  if (rider) {
+    s = kit.makeSummer(); s.g.scale.setScalar(.62); s.g.position.set(0, .82, .2); g.add(s.g);
+    s.legL.rotation.x = s.legR.rotation.x = -1.3; s.armL.rotation.x = s.armR.rotation.x = -1.2; s.body.rotation.x = -.25;
+    const hd = s.head, t = v.top, sb = (w, h, d, m, x, y, z, rx = 0, ry = 0, rz = 0) => bx(w, h, d, m, x, y, z, rx, ry, rz, hd);
+    if (t === 'ears') [-1, 1].forEach(k => add(GEO.cone4, P, k * .2, .4, 0, .1, .22, .08, 0, 0, 0, hd));
+    if (t === 'bunny') [-1, 1].forEach(k => sb(.1, .45, .06, '#ffffff', k * .12, .5, 0, 0, 0, k * .15));
+    if (t === 'horns') [-1, 1].forEach(k => add(GEO.cone8, '#e4574f', k * .22, .38, 0, .06, .22, .06, 0, 0, -k * .4, hd));
+    if (t === 'uni') add(GEO.cone8, kit.chrome('#ffcc33'), 0, .45, .15, .06, .32, .06, .3, 0, 0, hd);
+    if (t === 'mohawk') [-.18, -.06, .06, .18].forEach(z => sb(.06, .22, .1, '#ff4fd8', 0, .36, z));
+    if (t === 'crown') { sb(.4, .12, .4, kit.chrome('#ffcc33'), 0, .33, 0); [-.14, 0, .14].forEach(x => sb(.07, .12, .07, kit.chrome('#ffcc33'), x, .44, .17)); }
+    if (t === 'antenna') { add(GEO.cyl, CH, 0, .45, 0, .015, .3, .015, 0, 0, 0, hd); add(GEO.sph, glow('#ff4d5e'), 0, .62, 0, .05, .05, .05, 0, 0, 0, hd); }
+    if (t === 'prop') { add(GEO.cyl, CH, 0, .36, 0, .015, .12, .015, 0, 0, 0, hd); const p = sb(.6, .02, .06, '#e4574f', 0, .43, 0); spin.push(p); }
+    if (t === 'flower' || t === 'star' || t === 'bow' || t === 'pompom') { const sp = new THREE.Sprite(emojiMat({ flower: '🌼', star: '⭐', bow: '🎀', pompom: '🧶' }[t])); sp.scale.setScalar(.34); sp.position.set(t === 'bow' ? .2 : 0, .38, 0); hd.add(sp); }
+    if (t === 'halo') add(GEO.ring, glow('#fff3a0'), 0, .52, 0, .25, .25, .25, Math.PI / 2, 0, 0, hd);
+    if (t === 'dino') [-.2, 0, .2].forEach(z => add(GEO.cone4, '#4fb86a', 0, .36, z, .07, .16, .07, 0, 0, 0, hd));
+    if (t === 'fin') sb(.05, .3, .3, '#5b6b86', 0, .4, .05, 0, 0, 0);
+  }
+  return { g, wheels, spin, rider: s };
+}
+// one cached sprite material per emoji
+const EMOJI = {};
+function emojiMat(e) {
+  if (EMOJI[e]) return EMOJI[e];
+  const c = document.createElement('canvas'); c.width = c.height = 96;
+  const x = c.getContext('2d'); x.font = '76px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 48, 54);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (EMOJI[e] = new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+}
+
+// ── Arena: dark floor, glowing grid, bright walls; colours change each round ──
+const THEMES = [
+  { bg: '#05060f', floor: '#0b0e22', grid: '#2a6cff', wall: '#dfe8ff' },
+  { bg: '#0d0414', floor: '#170824', grid: '#b03cff', wall: '#ffe0f6' },
+  { bg: '#03100a', floor: '#08190f', grid: '#2fbf5a', wall: '#e4ffd6' },
+  { bg: '#120904', floor: '#1d1006', grid: '#ff7a1a', wall: '#fff1cc' },
+];
+let themeI = 0;
+scene.background = new THREE.Color(THEMES[0].bg);
+hemi.intensity = .9; hemi.color.set('#c9d4ff'); hemi.groundColor.set('#202040');
+const arena = new THREE.Group(); scene.add(arena);
+const floorMat = new THREE.MeshStandardMaterial({ color: THEMES[0].floor, roughness: .35, metalness: .4 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(N + 8, N + 8), floorMat); floor.rotation.x = -Math.PI / 2; floor.position.set(-.5, 0, -.5); floor.receiveShadow = true; arena.add(floor);
+let grid = null;
+const wallMat = new THREE.MeshBasicMaterial({ color: THEMES[0].wall });
+[[0, -H - .5, N + 1, .3], [0, H - .5, N + 1, .3], [-H - .5, 0, .3, N + 1], [H - .5, 0, .3, N + 1]].forEach(([x, z, w, d]) => { const m = new THREE.Mesh(kit.UNIT, wallMat); m.scale.set(w, 1.2, d); m.position.set(x - .5 * (w > 1 ? 1 : 0), .6, z - .5 * (d > 1 ? 1 : 0)); arena.add(m); });
+function setTheme(i) {
+  themeI = i; const t = THEMES[i % THEMES.length];
+  scene.background.set(t.bg); floorMat.color.set(t.floor); wallMat.color.set(t.wall);
+  if (grid) arena.remove(grid);
+  grid = new THREE.GridHelper(N, N, t.grid, t.grid); grid.position.set(-.5, .02, -.5); grid.material.transparent = true; grid.material.opacity = .55; arena.add(grid);
+}
+setTheme(0);
+arena.visible = false;
+// Build pad
+const pad = new THREE.Group(); scene.add(pad);
+[['#2a2f5a', 2.8, -.05], ['#38f2ff', 2.5, .03], ['#1c2040', 2.3, .1]].forEach(([c, r, y], i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, .14, 40), i === 1 ? glow(c) : mat(c)); m.position.y = y; m.receiveShadow = true; pad.add(m); });
+const door = fk.liftDoor(1.35); door.position.y = .1; pad.add(door);
+fk.tapDoor($('world'), camera, door, () => state === 'dress');
+
+// ── Grid of cells: who left a light wall where ──
+const cells = new Int8Array(N * N);
+const idx = (x, z) => (x + H) * N + (z + H);
+const inside = (x, z) => x >= -H && x < H && z >= -H && z < H;
+const free = (x, z) => inside(x, z) && cells[idx(x, z)] === 0;
+const mini = $('mini'), mctx = mini.getContext('2d'), MS = mini.width / N;
+function miniCell(x, z, c) { mctx.fillStyle = c; mctx.fillRect((x + H) * MS, (z + H) * MS, MS, MS); }
+function miniClear() { mctx.fillStyle = '#05060f'; mctx.fillRect(0, 0, mini.width, mini.height); }
+
+// ── Bikes ──
+let bikes = [];
+function mark(b, x, z) { cells[idx(x, z)] = b.id + 1; b.cells.push(idx(x, z)); miniCell(x, z, b.col[0]); }
+function newSeg(b) {
+  const c = b.col[b.segN++ % b.col.length];
+  const m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .82 }));
+  m.position.y = .45; scene.add(m);
+  b.seg = { m, x0: b.x, z0: b.z }; b.segs.push(m);
+}
+function placeSeg(b, dir = b.dir, prog = b.prog) {
+  const s = b.seg, [dx, dz] = DIRS[dir], px = b.x + dx * prog, pz = b.z + dz * prog;
+  const len = Math.abs(px - s.x0) + Math.abs(pz - s.z0) + .14;
+  s.m.position.set((px + s.x0) / 2, .45, (pz + s.z0) / 2);
+  s.m.scale.set(dx ? len : .14, .9, dz ? len : .14);
+}
+function addBike(id, x, z, dir, v, isMe) {
+  const built = buildBike(v);
+  scene.add(built.g);
+  const b = Object.assign(built, { id, x, z, dir, prog: 0, alive: true, me: isMe, v, col: trailColors(v.trail), segs: [], segN: 0, cells: [], turns: [], boostT: 0, look: 3, fade: 0 });
+  b.mapCol = b.col[0];
+  mark(b, x, z); newSeg(b); bikes.push(b); return b;
+}
+function crash(b, why) {
+  b.alive = false; b.fade = 1;
+  fx.burst(b.g.position.x, .8, b.g.position.z, b.col.concat(['#ffffff']), 26);
+  kit.tones(b.me ? [300, 200, 120] : [520, 300], .07, 'square', .1);
+  b.cells.forEach(i => { cells[i] = 0; }); b.cells = [];
+  redrawMini();
+  if (b.me) roundLost(); else { rivalsDown++; score += 30; if (!me().alive) return; fk.caption(`💥 ชนแล้ว! เหลือคู่แข่ง ${bikes.filter(o => !o.me && o.alive).length} คัน`, 1300); if (!bikes.some(o => !o.me && o.alive)) roundWon(); }
+}
+function redrawMini() { miniClear(); bikes.forEach(b => b.cells.forEach(i => { const x = Math.floor(i / N) - H, z = i % N - H; miniCell(x, z, b.col[0]); })); }
+// at each cell centre: apply a queued turn (player) or think (rival), then step on if the way is free
+function decide(b) {
+  if (b.me) { const t = b.turns.shift(); if (t) b.dir = (b.dir + t + 4) % 4; return; }
+  const run = d => { const [dx, dz] = DIRS[d]; let n = 0; while (n < 14 && free(b.x + dx * (n + 1), b.z + dz * (n + 1))) n++; return n; };
+  const ahead = run(b.dir), look = Math.random() < mistake ? 1 : b.look;
+  if (ahead < look || Math.random() < .03) {
+    const opts = [b.dir, (b.dir + 1) % 4, (b.dir + 3) % 4].map(d => ({ d, n: run(d) + (d === b.dir ? .5 : 0) + Math.random() * 2 }));
+    opts.sort((a, c) => c.n - a.n);
+    b.dir = opts[0].d;
+  }
+}
+function stepBike(b, dt) {
+  if (state !== 'run') return;
+  const sp = speed * (b.boostT > 0 ? BOOST : 1);
+  b.boostT = Math.max(0, b.boostT - dt);
+  b.prog += sp * dt;
+  while (b.prog >= 1 && b.alive) {
+    const [dx, dz] = DIRS[b.dir], nx = b.x + dx, nz = b.z + dz;
+    if (!free(nx, nz)) { b.prog = .6; placeSeg(b); crash(b); return; }
+    b.x = nx; b.z = nz; b.prog -= 1; mark(b, nx, nz);
+    const old = b.dir; decide(b);
+    if (b.dir !== old) { placeSeg(b, old, 0); newSeg(b); if (b.me) kit.tones([660], .03, 'sine', .06); }
+  }
+  if (b.alive) placeSeg(b);
+}
+
+// ── Game state ──
+let state = 'gate', score = 0, hearts = HEARTS, round = 1, wins = 0, rivalsDown = 0, speed = SPEED0, mistake = .25, chooser = null, startTimer = null, boostGap = 0, roundT = 0, endT = 0;
+const me = () => bikes.find(b => b.me);
+const hud = fk.hud('รอบ');
+const total = () => Math.floor(score);
+function showHud() {
+  hud.set('❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(HEARTS - Math.max(0, hearts)), round, `🏆 ${wins} · ⭐ ${total()}`);
+  const b = $('boostBtn'), t = boostGap > 0 ? `⚡ ${boostGap.toFixed(1)}` : '⚡ เร่ง';
+  if (b.textContent !== t) b.textContent = t; b.disabled = boostGap > 0;
+}
+function clearBikes() { bikes.forEach(b => { scene.remove(b.g); b.segs.forEach(m => scene.remove(m)); }); bikes = []; cells.fill(0); miniClear(); }
+const RIVAL_TRAILS = ['orange', 'pink', 'lime', 'purple', 'yellow', 'red', 'white', 'blue'];
+function randomBike(trail) { const r = list => fk.pick(list)[0]; return { body: r(BODIES), wheel: r(WHEELS), top: r(TOPS), color: fk.pick(fk.COLORS).id, trail }; }
+function startRound() {
+  clearBikes(); clearInterval(startTimer);
+  setTheme(round - 1);
+  const v = chooser.value, n = Math.min(RIVALS_MAX, RIVALS0 + wins);
+  // a pinwheel: one bike in each corner, all going round the same way, so nobody meets head-on at the start
+  addBike(0, -H + 6, H - 7, 0, Object.assign({}, v), true);
+  const spots = [[H - 7, -H + 6, 2], [-H + 6, -H + 6, 1], [H - 7, H - 7, 3], [0, -4, 1], [-2, 4, 3]];
+  const myC = trailColors(v.trail)[0], rivalT = RIVAL_TRAILS.filter(t => trailColors(t)[0] !== myC);
+  for (let i = 0; i < n; i++) { const [x, z, d] = spots[i]; const b = addBike(i + 1, x, z, d, randomBike(rivalT[i % rivalT.length]), false); b.look = 2 + Math.min(3, wins); }
+  mistake = Math.max(.06, .25 - wins * .04); speed = Math.min(SPEED_MAX, SPEED0 + wins * SPEED_UP);
+  state = 'ready'; roundT = 0; boostGap = 0; camReady = false; showHud();
+  let k = 3;
+  const tick = () => {
+    if (fk.paused) return;
+    if (k > 0) { fk.banner(k, 750); kit.tones([330], .1); k--; }
+    else { clearInterval(startTimer); state = 'run'; fk.banner(`รอบ ${round} ไปเลย! 🏍️`, 900); kit.tones([262, 392, 523, 784], .08); }
+  };
+  tick(); startTimer = setInterval(tick, 850);
+  if (round === 1) { fk.caption('◀ ▶ เลี้ยว  ⚡ เร่ง  อย่าชนกำแพงแสงนะ', 3600); fk.say('Turn left and right. Don\'t touch the light walls!', 'เลี้ยวซ้าย เลี้ยวขวา อย่าชนกำแพงแสงนะ'); }
+}
+function newRun() {
+  score = 0; hearts = HEARTS; round = 1; wins = 0; rivalsDown = 0;
+  pad.visible = false; arena.visible = true; hud.show(true); $('pads').classList.add('show');
+  startRound();
+}
+function roundWon() {
+  state = 'end'; wins++; score += 100 + Math.floor(roundT * 2); kit.cheer();
+  fk.banner(`🏆 ชนะรอบ ${round}!`, 1800); fk.say(`You won round ${round}!`, `ชนะรอบ ${round} แล้ว`);
+  fx.burst(me().g.position.x, 1.2, me().g.position.z, undefined, 40);
+  endT = 2.2; showHud();
+}
+function roundLost() {
+  state = 'end'; hearts--; showHud();
+  if (hearts > 0) { fk.banner('💥 ชนแล้ว!', 1400); fk.caption(hearts === 1 ? 'เหลือ 1 หัวใจ ระวังนะ ❤️' : 'ไม่เป็นไร รอบใหม่! 💪', 1800); endT = 2; }
+  else { endT = 1.4; }
+}
+function nextAfterEnd() {
+  if (hearts <= 0) return over();
+  round++; startRound();
+}
+function over() {
+  state = 'over'; hud.show(false); $('pads').classList.remove('show');
+  const record = fk.saveBest('neon', total());
+  fk.say(record ? 'New record! Amazing!' : 'Great riding!', record ? 'สถิติใหม่ เก่งมาก' : 'ขี่เก่งมาก');
+  if (record) kit.cheer();
+  setTimeout(() => fk.result({
+    emoji: record ? '🏆' : '🏍️', title: record ? 'สถิติใหม่!' : 'ขี่เก่งมาก!',
+    lines: [`🏆 ชนะ ${wins} รอบ จาก ${round} รอบ`, `💥 คู่แข่งชน ${rivalsDown} คัน`, `⭐ คะแนน ${total()}`, `🏆 สูงสุด ${fk.best('neon')}`],
+    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งรถ', white: true, fn: toBuild }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+  }), 900);
+}
+function toBuild() { clearBikes(); state = 'dress'; pad.visible = true; arena.visible = false; camReady = false; setTheme(0); chooser.show(true); }
+function turn(t) { const b = me(); if (!b || !b.alive || !['run', 'ready'].includes(state) || fk.paused) return; if (b.turns.length < 2) b.turns.push(t); }
+function boost() { const b = me(); if (!b || state !== 'run' || fk.paused || boostGap > 0) return; b.boostT = BOOST_TIME; boostGap = BOOST_GAP; kit.tones([523, 784, 1047], .05); showHud(); }
+// the bike on the pad
+const saved = Object.assign({}, fk.load().neon || {});
+let show = null;
+function showBike(v) { if (show) pad.remove(show.g); show = buildBike(v); show.g.position.y = .17; pad.add(show.g); }
+fk.mathGate(() => {
+  state = 'dress'; fk.caption('🛠️ แต่งมอเตอร์ไซค์แสงของเราเอง'); fk.say('Let\'s build a light bike!', 'แต่งมอเตอร์ไซค์แสงเลย');
+  chooser = fk.chooser({
+    cats: PARTS, value: saved, doneText: '🏍️ Start!',
+    onPick: (c, id, v) => { showBike(v); fk.write({ neon: Object.assign({}, v) }); },
+    onComplete: () => { fx.burst(0, 1, 0); kit.cheer(); fk.banner('🏍️ รถพร้อมแล้ว!'); },
+    onDone: newRun,
+  });
+});
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+// ── Controls: joystick ◀ ▶ turn, ▲ boost; tap left / right half of the screen; arrows / A D, Space ──
+fk.joystick($('joy'), { onDir: d => { if (d === 'l') turn(-1); if (d === 'r') turn(1); if (d === 'u') boost(); } });
+fk.hold($('boostBtn'), boost);
+$('world').addEventListener('pointerdown', e => { if (state === 'run' || state === 'ready') { e.preventDefault(); turn(e.clientX < innerWidth / 2 ? -1 : 1); } });
+addEventListener('keydown', e => {
+  if (!['run', 'ready'].includes(state) || e.repeat) return;
+  if (e.key === 'ArrowLeft' || e.key === 'a') { e.preventDefault(); turn(-1); }
+  if (e.key === 'ArrowRight' || e.key === 'd') { e.preventDefault(); turn(1); }
+  if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') { e.preventDefault(); boost(); }
+});
+
+// ── Camera: behind and above the player's bike; around the pad while building ──
+let camReady = false, camYaw = 0;
+const want = new THREE.Vector3(), tgt = new THREE.Vector3();
+const portrait = () => innerWidth < innerHeight;
+function setCam(dt) {
+  const inGame = ['ready', 'run', 'end', 'over'].includes(state), b = me();
+  if (!inGame || !b) {
+    door.position.set(portrait() ? -1 : -1.7, .1, portrait() ? -2 : -1.4); door.scale.setScalar(portrait() ? .95 : 1);
+    if (fk.sideTray()) { want.set(1.9, 3.4, 5.6); tgt.set(1.9, .9, 0); }
+    else { want.set(2.2, 3.4, portrait() ? 7.5 : 6.2); tgt.set(0, portrait() ? .3 : .7, 0); }
+  } else {
+    const yaw = Math.atan2(DIRS[b.dir][0], DIRS[b.dir][1]);       // direction the bike faces
+    let d = yaw - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * (1 - Math.exp(-dt * 5));
+    const back = portrait() ? 9 : 7.5, up = portrait() ? 9 : 6.5, p = b.g.position;
+    want.set(p.x - Math.sin(camYaw) * back, up, p.z - Math.cos(camYaw) * back);
+    tgt.set(p.x + Math.sin(camYaw) * 5, 0, p.z + Math.cos(camYaw) * 5);
+  }
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; if (b) camYaw = Math.atan2(DIRS[b.dir][0], DIRS[b.dir][1]); }
+  else { const k = 1 - Math.exp(-dt * 6); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
+  const fov = inGame ? (portrait() ? 70 : 60) : (portrait() ? 46 : 36);
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+
+function game(dt) {
+  if (state === 'run') {
+    roundT += dt; score += dt * 2; boostGap = Math.max(0, boostGap - dt);
+    bikes.forEach(b => { if (b.alive) stepBike(b, dt); });
+    showHud();
+  } else if (state === 'end') { endT -= dt; if (endT <= 0) nextAfterEnd(); }
+}
+function update(dt, time) {
+  if (!fk.paused) game(dt);
+  bikes.forEach(b => {
+    const [dx, dz] = DIRS[b.dir], p = b.prog;
+    b.g.position.set(b.x + dx * p, 0, b.z + dz * p);
+    const yaw = Math.atan2(-dx, -dz);
+    let d = yaw - b.g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); b.g.rotation.y += d * Math.min(1, dt * 14);
+    b.g.rotation.z = -d * .5;
+    if (b.alive) b.wheels.forEach(w => { w.rotation.x -= dt * speed * 4 * (b.boostT > 0 ? BOOST : 1); });
+    b.spin.forEach(m => { m.rotation.y += dt * 12; });
+    if (!b.alive && b.fade > 0) { b.fade = Math.max(0, b.fade - dt * 1.2); b.segs.forEach(m => { m.material.opacity = .82 * b.fade; }); b.g.visible = b.fade > .3 && Math.sin(time * 30) > 0; if (b.fade === 0) b.segs.forEach(m => scene.remove(m)); }
+    if (b.alive && b.v.trail === 'fire') b.segs.forEach((m, i) => { m.material.opacity = .65 + Math.sin(time * 20 + i) * .2; });
+  });
+  if (show) { show.g.rotation.y = time * .6; show.wheels.forEach(w => { w.rotation.x -= dt * 3; }); show.spin.forEach(m => { m.rotation.y += dt * 12; }); }
+  const b = me();
+  if (b) { sun.position.set(b.g.position.x + 6, 14, b.g.position.z + 8); sun.target.position.copy(b.g.position); }
+  else { sun.position.set(6, 14, 10); sun.target.position.set(0, 0, 0); }
+  fx.update(dt); setCam(dt);
+}
+showBike(saved);
+stage.start(update);
+window.__worldReady = true;
+document.getElementById('fallback').classList.remove('show');
+// For tests: run(sec, auto) plays without drawing; auto = turn toward the longer free run, like the rivals do
+window.__neon = { fk, state: () => state, chooser: () => chooser, turn, boost, bikes: () => bikes,
+  info: () => ({ score: total(), hearts, round, wins, rivalsDown, alive: bikes.filter(b => b.alive).length, speed }),
+  run(sec, auto, dt = 1 / 60) {
+    for (let t = 0; t < sec && state !== 'over'; t += dt) {
+      const b = me();
+      if (auto && b && b.alive && state === 'run' && b.prog > .5 && !b.turns.length) {
+        const run = d => { const [dx, dz] = DIRS[d]; let n = 0; while (n < 14 && free(b.x + dx * (n + 1), b.z + dz * (n + 1))) n++; return n; };
+        const a = run(b.dir); if (a < 3) { const l = run((b.dir + 3) % 4), r = run((b.dir + 1) % 4); if (Math.max(l, r) > a) turn(l > r ? -1 : 1); }
+      }
+      game(dt);
+    }
+    return this.info();
+  } };
+</script>
+</body>
+</html>

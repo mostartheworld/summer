@@ -1,6 +1,6 @@
 /* =========================================================
    floor-kit.js — shared parts for the lift and the game floors
-   (lift.html, maze.html, runner.html, space.html, truck.html, sub.html, blaster.html)
+   (lift.html, maze.html, runner.html, space.html, truck.html, sub.html, blaster.html, sky.html, neon.html)
 
      <script src="world-kit.js"></script>
      <script src="floor-kit.js"></script>
@@ -17,7 +17,7 @@
      fk.doorsTo(href) / fk.arrive()  steel lift doors close / open between pages
 
    To add a floor: add one entry to FLOORS (the lift buttons and What's New read it).
-   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub, blaster }, truck / sub / blaster: last build, truckCups }
+   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub, blaster, sky, neon }, truck / sub / blaster / sky / neon: last build, truckCups }
    ========================================================= */
 (function () {
   window.FLOORS = [
@@ -27,7 +27,9 @@
     { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยาน 15 แบบ แล้วบินหลบอุกกาบาต', newsEn: 'Build a spaceship from 15 parts, then dodge the meteors' },
     { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา', newsEn: 'Build a truck from 15 parts, pick from 15 tracks, then race, crush cars and flip' },
     { n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง', newsEn: 'Build a submarine, dive into the sea and dodge sea animals. Eight bumps and it sinks, so swim to the island' },
-    { n: 7, href: 'blaster.html', emoji: '👾', th: 'ยานยิงดาว', en: 'BLASTER', color: '#6a4fd0', news: 'ใหม่! สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส', newsEn: 'New! Build a fighter with fifteen kinds of guns, blast space critters, grab lightning to power up, and beat the boss' },
+    { n: 7, href: 'blaster.html', emoji: '👾', th: 'ยานยิงดาว', en: 'BLASTER', color: '#6a4fd0', news: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส', newsEn: 'Build a fighter with fifteen kinds of guns, blast space critters, grab lightning to power up, and beat the boss' },
+    { n: 8, href: 'sky.html', emoji: '✈️', th: 'นักบินเวหา', en: 'SKY ACE', color: '#2f9be0', news: 'บินมองจากข้างบน ผ่านทะเล เกาะ ป่า เมือง เก็บโล่หมุน ลำแสง ระเบิด เกมปรับความยากตามฝีมือ', newsEn: 'Fly over the sea, islands, forest and city, seen from above. Grab spinning shields, a long beam and bombs. The game gets harder or easier to fit how you play' },
+    { n: 9, href: 'neon.html', emoji: '🏍️', th: 'มอเตอร์ไซค์แสง', en: 'NEON BIKES', color: '#7a5cff', news: 'ใหม่! แต่งมอเตอร์ไซค์ เลือกสีแสง 15 แบบ ขี่ในสนามนีออน รถทุกคันทิ้งกำแพงแสงไว้ ให้คู่แข่งชนก่อนเรา', newsEn: 'New! Build a light bike and pick a light colour. Every bike leaves a wall of light behind it, so make the rivals crash first' },
   ];
   // 15 colours, the same in every game (ids stay stable: they are saved)
   window.FLOOR_COLORS = [
