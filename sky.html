@@ -449,7 +449,7 @@ function over() {
   setTimeout(() => fk.result({
     emoji: record ? '🏆' : '✈️', title: record ? 'สถิติใหม่!' : 'บินเก่งมาก!',
     lines: [`🎯 ยิงได้ ${kills} ตัว · ชนะบอส ${bosses} ตัว`, `🗺️ บินถึงด่าน ${stageI + 1} (${biome().th})`, `${TIERS[bestTier][0]} เก่งสุดถึงระดับ "${TIERS[bestTier][1]}"`, `⭐ คะแนน ${total()} · 🏆 สูงสุด ${fk.best('sky')}`],
-    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งยาน', white: true, fn: toBuild }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งยาน', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1100);
 }
 function toBuild() { clearAll(); state = 'dress'; pad.visible = true; camReady = false; strips.forEach(s => { s.g.visible = false; }); haze.visible = false; chooser.show(true); }

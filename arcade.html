@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🕹️ อาเขต — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css">
+<link rel="stylesheet" href="floor-theme.css">
+<style>
+  /* ── Room: a dark arcade with neon floor lines and floating shapes ── */
+  html, body { background: radial-gradient(ellipse at 50% 30%, #3a1f8f 0%, #170c3a 55%, #08051a 100%); }
+  .room { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+  .room .floor { position: absolute; left: -50%; right: -50%; bottom: -10%; height: 46%; transform: perspective(500px) rotateX(62deg);
+    background: linear-gradient(transparent 0 96%, rgba(56,242,255,.55) 96%) 0 0 / 60px 60px, linear-gradient(90deg, transparent 0 96%, rgba(255,79,216,.45) 96%) 0 0 / 60px 60px;
+    animation: floor-run 2.4s linear infinite; mask-image: linear-gradient(transparent, #000 40%); -webkit-mask-image: linear-gradient(transparent, #000 40%); }
+  @keyframes floor-run { to { background-position: 0 60px, 0 0; } }
+  .room i { position: absolute; font-style: normal; font-size: 28px; opacity: .35; animation: drift 9s ease-in-out infinite; }
+  @keyframes drift { 50% { transform: translateY(-26px) rotate(12deg); } }
+  @media (prefers-reduced-motion: reduce) { .room .floor, .room i { animation: none; } }
+
+  .sign { position: fixed; top: 84px; left: 0; right: 0; text-align: center; z-index: 2; pointer-events: none; font: 400 30px Bungee, Fredoka, sans-serif; color: #fff;
+    text-shadow: 0 0 6px #ff4fd8, 0 0 18px #ff4fd8, 0 0 34px #b03cff; letter-spacing: 2px; }
+  .sign small { display: block; font: 700 16px 'Noto Sans Thai', sans-serif; color: #bfe9ff; text-shadow: 0 0 10px #38f2ff; letter-spacing: 0; margin-top: 2px; }
+
+  /* ── Carousel: slide left / right; the middle cabinet is big and bright ── */
+  .track { position: fixed; left: 0; right: 0; top: 150px; bottom: 150px; z-index: 3; display: flex; align-items: center; gap: 4px;
+    overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 0 calc(50vw - var(--cw) / 2); --cw: min(300px, 70vw); touch-action: pan-x; }
+  .track::-webkit-scrollbar { display: none; }
+  .cab { flex: none; width: var(--cw); height: min(100%, 470px); scroll-snap-align: center; border: none; padding: 0; background: none; cursor: pointer; font: inherit; color: inherit;
+    transform: scale(.8); opacity: .5; filter: saturate(.6); transition: transform .3s cubic-bezier(.2,1.2,.4,1), opacity .3s, filter .3s; display: flex; flex-direction: column; }
+  .cab.on { transform: scale(1); opacity: 1; filter: none; }
+  .cab .shell { flex: 1; display: flex; flex-direction: column; border-radius: 26px 26px 14px 14px; padding: 10px; background: linear-gradient(160deg, var(--c), #1c1440 120%);
+    box-shadow: 0 0 0 4px rgba(255,255,255,.85), 0 14px 0 rgba(0,0,0,.35); position: relative; }
+  .cab.on .shell { box-shadow: 0 0 0 4px #fff, 0 0 30px 6px var(--c), 0 14px 0 rgba(0,0,0,.35); }
+  .cab .marquee { background: #120a2e; border-radius: 14px; padding: 8px 6px; text-align: center; color: #fff; font: 900 21px 'Noto Sans Thai', sans-serif; line-height: 1.15; text-shadow: 0 0 10px var(--c); }
+  .cab .marquee small { display: block; font: 400 14px Bungee, Fredoka, sans-serif; color: #ffe066; letter-spacing: 1px; text-shadow: none; }
+  .cab .screen { flex: 1; margin: 10px 4px; border-radius: 16px; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 55%, #fff) 0%, #0b0720 80%);
+    border: 4px solid #0b0720; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; position: relative; }
+  .cab .screen .em { font-size: 96px; line-height: 1; filter: drop-shadow(0 6px 0 rgba(0,0,0,.25)); }
+  .cab.on .screen .em { animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-8px) scale(1.05); } }
+  .cab .screen .best { background: rgba(0,0,0,.45); color: #fff; border-radius: 12px; padding: 3px 12px; font: 700 15px 'Noto Sans Thai', sans-serif; }
+  .cab .screen::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 3px, rgba(0,0,0,.12) 3px 4px); pointer-events: none; }
+  .cab .panel { height: 46px; border-radius: 10px; background: #120a2e; display: flex; align-items: center; justify-content: space-around; }
+  .cab .panel b { width: 26px; height: 26px; border-radius: 50%; display: block; box-shadow: inset 0 -4px 0 rgba(0,0,0,.3); }
+  .cab .panel .stick { width: 12px; height: 30px; border-radius: 6px; background: #cfd6df; position: relative; top: -6px; }
+  .cab .panel .stick::before { content: ''; position: absolute; left: -7px; top: -10px; width: 26px; height: 26px; border-radius: 50%; background: #ff4d5e; box-shadow: inset 0 -4px 0 rgba(0,0,0,.3); }
+  .cab .num { position: absolute; top: -12px; left: -8px; background: #fff; color: #3a1f8f; border-radius: 12px; padding: 2px 10px; font: 700 15px Fredoka, sans-serif; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .cab .new { position: absolute; top: -12px; right: -8px; background: #ff4fd8; color: #fff; border-radius: 12px; padding: 2px 10px; font: 700 15px 'Noto Sans Thai', sans-serif; box-shadow: 0 3px 0 rgba(0,0,0,.25); animation: bob 1.2s ease-in-out infinite; }
+  @media (prefers-reduced-motion: reduce) { .cab.on .screen .em, .cab .new { animation: none; } }
+
+  .arrow { position: fixed; top: 50%; z-index: 4; transform: translateY(-50%); width: 58px; height: 58px; border-radius: 50%; border: none; background: rgba(255,255,255,.92);
+    color: #3a1f8f; font-size: 26px; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+  .arrow:active { transform: translateY(calc(-50% + 3px)); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  .arrow.l { left: 10px; } .arrow.r { right: 10px; }
+  .arrow:disabled { opacity: .3; }
+
+  .bottom { position: fixed; left: 0; right: 0; bottom: 18px; z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .desc { color: #e9e4ff; font: 600 15px 'Noto Sans Thai', sans-serif; text-align: center; max-width: 520px; padding: 0 18px; min-height: 2.6em; line-height: 1.3; }
+  .dots { display: flex; gap: 7px; }
+  .dots b { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.35); transition: all .25s; }
+  .dots b.on { width: 26px; border-radius: 6px; background: #ffe066; }
+  .play { min-width: 230px; }
+
+  @media (max-height: 700px) {
+    .sign { top: 76px; font-size: 22px; } .sign small { font-size: 14px; }
+    .track { top: 142px; bottom: 128px; } .cab .screen .em { font-size: 70px; } .desc { display: none; }
+  }
+  @media (max-height: 480px) { .sign { display: none; } .track { top: 84px; bottom: 96px; --cw: min(230px, 40vw); } .cab .marquee { font-size: 16px; padding: 4px; } .cab .panel { display: none; } .cab .screen .em { font-size: 54px; } .bottom { flex-direction: row; justify-content: center; bottom: 10px; } .dots { display: none; } }
+  @media (max-width: 480px) { .arrow { width: 48px; height: 48px; font-size: 22px; } .w-title { white-space: nowrap; font-size: 16px; } .w-title .en { display: none; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#fff"></div>
+<div class="room" aria-hidden="true"><div class="floor"></div></div>
+
+<div class="w-top">
+  <div class="w-pill w-title">🕹️ อาเขต <span class="en">· ARCADE</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<div class="sign">ARCADE<small>เลื่อนซ้ายขวา เลือกเกมเลย!</small></div>
+
+<div class="track" id="track" role="listbox" aria-label="เลือกเกม Pick a game"></div>
+<button class="arrow l" id="prev" aria-label="เกมก่อนหน้า Previous">◀</button>
+<button class="arrow r" id="next" aria-label="เกมถัดไป Next">▶</button>
+
+<div class="bottom">
+  <div class="desc" id="desc"></div>
+  <div class="dots" id="dots"></div>
+  <button class="w-btn big play" id="play">▶ เล่นเลย!</button>
+</div>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">🕹️</div>
+  <h2>โหลดหน้าไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="world-kit.js"></script>
+<script src="floor-kit.js"></script>
+<script>
+  setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
+</script>
+
+<script type="module">
+/* =========================================================
+   ชั้น 2 — อาเขต (Arcade): every game on one floor
+   A carousel of arcade cabinets (GAMES in floor-kit.js). Slide left / right (swipe, ◀ ▶, arrow keys, dots),
+   the middle one is chosen; tap it or ▶ เล่นเลย! to warp into the game. Games come back here (?from=<id>).
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+const $ = id => document.getElementById(id);
+kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
+fk.floor = 2;
+// 🛗 back to the lift, top left; EN / ไทย voice button
+const liftBtn = fk.el('button', 'w-pill f-exit', '🛗 <span>ลิฟต์</span>'); liftBtn.title = 'กลับลิฟต์ Back to the lift';
+liftBtn.onclick = () => fk.doorsTo('lift.html?from=2');
+document.querySelector('.w-top').prepend(liftBtn);
+fk.langButton(() => say(cur));
+fk.arrive();
+
+// floating shapes in the room
+const room = document.querySelector('.room');
+['👾', '⭐', '🕹️', '🎮', '✨', '🪙', '🏆', '💎'].forEach((e, i) => { const s = document.createElement('i'); s.textContent = e; s.style.left = (6 + i * 12) + '%'; s.style.top = (18 + (i % 3) * 22) + '%'; s.style.animationDelay = (-i * 1.3) + 's'; room.appendChild(s); });
+
+// ── Cabinets ──
+const track = $('track'), dots = $('dots');
+const cabs = GAMES.map((g, i) => {
+  const best = fk.best(g.id);
+  const b = fk.el('button', 'cab', `
+    <div class="shell">
+      <span class="num">${i + 1}/${GAMES.length}</span>${g.isNew ? '<span class="new">ใหม่!</span>' : ''}
+      <div class="marquee">${g.th}<small>${g.en}</small></div>
+      <div class="screen"><div class="em">${g.emoji}</div><div class="best">${best ? '🏆 สูงสุด ' + best : '▶ ยังไม่เคยเล่น'}</div></div>
+      <div class="panel"><span class="stick"></span><b style="background:#ffd23f"></b><b style="background:#38f2ff"></b><b style="background:#ff4fd8"></b></div>
+    </div>`);
+  b.style.setProperty('--c', g.color);
+  b.setAttribute('role', 'option'); b.setAttribute('aria-label', `${g.th} ${g.en}`);
+  b.onclick = () => { if (i === cur) play(); else go(i); };
+  track.appendChild(b);
+  dots.appendChild(document.createElement('b'));
+  return b;
+});
+
+let cur = -1, spoke = -1, sayT = 0, leaving = false;
+function say(i) {
+  const g = GAMES[i]; if (!g) return;
+  fk.say(`${g.en.toLowerCase()}. ${g.newsEn}`, `${g.th} ${g.news}`);
+}
+function setCur(i) {
+  if (i === cur) return;
+  cur = i;
+  cabs.forEach((c, k) => { c.classList.toggle('on', k === i); c.setAttribute('aria-selected', k === i); });
+  [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+  $('desc').textContent = GAMES[i].news;
+  $('prev').disabled = i === 0; $('next').disabled = i === GAMES.length - 1;
+  kit.tones([520 + i * 40], .04, 'triangle', .1);
+  fk.write({ arcadeLast: GAMES[i].id });
+  clearTimeout(sayT); sayT = setTimeout(() => { if (spoke !== cur) { spoke = cur; say(cur); } }, 700);   // speak once the slide settles
+}
+// which cabinet is in the middle
+function nearest() {
+  const mid = track.scrollLeft + track.clientWidth / 2;
+  let best = 0, d = 1e9;
+  cabs.forEach((c, k) => { const m = c.offsetLeft + c.offsetWidth / 2, dd = Math.abs(m - mid); if (dd < d) { d = dd; best = k; } });
+  return best;
+}
+function go(i, smooth = true) {
+  i = Math.max(0, Math.min(GAMES.length - 1, i));
+  const c = cabs[i];
+  track.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - track.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' });
+  setCur(i);
+}
+track.addEventListener('scroll', () => setCur(nearest()), { passive: true });
+// a mouse wheel moves sideways too
+track.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); track.scrollLeft += e.deltaY; } }, { passive: false });
+$('prev').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+[...dots.children].forEach((d, k) => { d.onclick = () => go(k); });
+$('play').onclick = () => play();
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); }
+});
+function play() {
+  if (leaving || cur < 0) return; leaving = true;
+  const g = GAMES[cur];
+  fk.banner(`${g.emoji} ${g.th}!`, 900); kit.tones([523, 659, 784], .06);
+  cabs[cur].style.transform = 'scale(1.08)';
+  fk.warpTo(g.href);
+}
+addEventListener('pageshow', e => { if (e.persisted) { leaving = false; cabs.forEach(c => { c.style.transform = ''; }); } });
+addEventListener('resize', () => go(cur, false));
+
+// start on the game we came back from, else the last one picked, else the first
+const from = new URLSearchParams(location.search).get('from') || fk.load().arcadeLast;
+const start = Math.max(0, GAMES.findIndex(g => g.id === from));
+requestAnimationFrame(() => { go(start, false); spoke = -1; });
+window.__worldReady = true;
+document.getElementById('fallback').classList.remove('show');
+window.__arcade = { fk, go, cur: () => cur, play, cabs };
+</script>
+</body>
+</html>

@@ -676,7 +676,7 @@ function finish() {
     fk.result({
       emoji: medal, title: place === 1 ? 'แชมป์! ที่ 1' : place === 4 ? 'เข้าเส้นชัยแล้ว! เก่งมาก' : `ได้ที่ ${place}! เก่งมาก`,
       lines: [`⏱️ ${finishedAt.toFixed(1)} วินาที`, `🚗 เหยียบรถ ${crushed} คัน · 🤸 ตีลังกา ${flips} ครั้ง`, `⭐ ${stars} ดาว${record ? ' · 🏆 สถิติใหม่!' : ` · สูงสุด ${fk.best('truck')}`}`, `ถ้วยที่มี 🥇${cups[1]} 🥈${cups[2]} 🥉${cups[3]}`],
-      buttons: [{ text: '🔄 แข่งอีก', fn: newRace }, { text: '🔧 แต่งรถ', white: true, fn: toGarage }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+      buttons: [{ text: '🔄 แข่งอีก', fn: newRace }, { text: '🔧 แต่งรถ', white: true, fn: toGarage }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
     });
   }, 2600);
 }

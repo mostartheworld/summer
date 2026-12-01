@@ -338,7 +338,7 @@ function over() {
   setTimeout(() => fk.result({
     emoji: record ? '🏆' : '🏍️', title: record ? 'สถิติใหม่!' : 'ขี่เก่งมาก!',
     lines: [`🏆 ชนะ ${wins} รอบ จาก ${round} รอบ`, `💥 คู่แข่งชน ${rivalsDown} คัน`, `⭐ คะแนน ${total()}`, `🏆 สูงสุด ${fk.best('neon')}`],
-    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งรถ', white: true, fn: toBuild }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งรถ', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 900);
 }
 function toBuild() { clearBikes(); state = 'dress'; pad.visible = true; arena.visible = false; camReady = false; setTheme(0); chooser.show(true); }

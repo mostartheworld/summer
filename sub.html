@@ -407,7 +407,7 @@ function land() {
   setTimeout(() => fk.result({
     emoji: record ? '🏆' : '🏝️', title: record ? 'สถิติใหม่!' : 'ขึ้นฝั่งแล้ว! เก่งมาก',
     lines: [`🌊 ดำน้ำได้ ${Math.floor(dist)} เมตร`, `🐠 หลบสัตว์ทะเล ${dodged} ตัว · ⚪ ไข่มุก ${pearlsGot} เม็ด`, `⭐ คะแนน ${total()}`, `🏆 สูงสุด ${fk.best('sub')}`],
-    buttons: [{ text: '🔄 ดำอีก', fn: newRun }, { text: '🔧 ต่อเรือใหม่', white: true, fn: toBuild }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
+    buttons: [{ text: '🔄 ดำอีก', fn: newRun }, { text: '🔧 ต่อเรือใหม่', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 2400);
 }
 function toBuild() {

@@ -91,7 +91,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.4</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.5</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -129,7 +129,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '2.4';                 // change this when there is something new → What's New pops up again
+const VERSION = '2.5';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -329,10 +329,9 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
-  { em: '🏍️', b: 'ใหม่! ชั้น 9 มอเตอร์ไซค์แสง', t: 'แต่งมอเตอร์ไซค์ เลือกสีแสง ขี่ในสนามนีออน รถทุกคันทิ้งกำแพงแสงไว้ ให้คู่แข่งชนก่อนเรา', sayEn: 'New! Floor 9, neon bikes. Build a light bike. Every bike leaves a wall of light, so turn left and right and make the rivals crash first!', say: 'ใหม่ ชั้น 9 มอเตอร์ไซค์แสง รถทุกคันทิ้งกำแพงแสงไว้ เลี้ยวซ้ายขวา ให้คู่แข่งชนก่อนเรา' },
-  { em: '✈️', b: 'ใหม่! ชั้น 8 นักบินเวหา', t: 'บินมองจากข้างบน ผ่านทะเล เกาะ ป่า เมือง เก็บโล่หมุน 🛡️ ลำแสง 🔦 ระเบิด 💣 เกมปรับความยากตามฝีมือ', sayEn: 'New! Floor 8, sky ace. Fly over the sea, the islands, the forest and the city. Grab spinning shields, a long beam and bombs. The game watches how you play and makes it just right.', say: 'ใหม่ ชั้น 8 นักบินเวหา บินผ่านทะเล เกาะ ป่า และเมือง เก็บโล่หมุน ลำแสง และระเบิด เกมจะปรับความยากให้พอดีกับฝีมือ' },
-  { em: '👾', b: 'ชั้น 7 ยานยิงดาว', t: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บ ⚡ ให้ปืนแรงขึ้น แล้วสู้บอส', sayEn: 'New! Floor 7, the blaster. Build a fighter, pick a gun, and blast the space critters. Grab the lightning to power up, then beat the boss!', say: 'ใหม่ ชั้น 7 ยานยิงดาว สร้างยาน เลือกปืน แล้วบินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส' },
-  { em: '🔍', b: 'แก้ซูมค้าง', t: 'เผลอแตะสองครั้งหรือถ่างนิ้ว จอจะไม่ซูมค้างแล้ว', sayEn: 'Fixed: the screen will not get stuck zoomed in any more.', say: 'แก้แล้ว จอจะไม่ซูมค้างอีกแล้ว' },
+  { em: '🕹️', b: 'ใหม่! ชั้น 2 อาเขต', t: 'เกมทั้งหมดย้ายมารวมที่ชั้น 2 แล้ว เข้าไปแล้วเลื่อนซ้ายขวาเลือกเกม กดเล่นได้เลย', sayEn: 'New! Floor 2 is the arcade. Every game is there now. Slide left and right to pick a game, then tap play!', say: 'ใหม่ ชั้น 2 อาเขต เกมทั้งหมดอยู่ที่นี่แล้ว เลื่อนซ้ายขวาเลือกเกม แล้วกดเล่นเลย' },
+  { em: '🏍️', b: 'เกมใหม่ มอเตอร์ไซค์แสง', t: 'รถทุกคันทิ้งกำแพงแสงไว้ เลี้ยวซ้ายขวา ให้คู่แข่งชนก่อนเรา', sayEn: 'New game: neon bikes. Every bike leaves a wall of light, so make the rivals crash first.', say: 'เกมใหม่ มอเตอร์ไซค์แสง รถทุกคันทิ้งกำแพงแสงไว้ ให้คู่แข่งชนก่อนเรา' },
+  { em: '✈️', b: 'เกมใหม่ นักบินเวหา', t: 'บินมองจากข้างบน เก็บโล่หมุน ลำแสง ระเบิด เกมปรับความยากตามฝีมือ', sayEn: 'New game: sky ace. Fly over the land, grab shields and beams. The game gets harder or easier to fit how you play.', say: 'เกมใหม่ นักบินเวหา บินมองจากข้างบน เกมปรับความยากตามฝีมือ' },
 ];
 const LINES = [{ sayEn: 'Hello Summer! There are new things in our world.', say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
   .concat(UPDATES.map(u => ({ sayEn: u.sayEn, say: u.say, u })))

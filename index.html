@@ -383,8 +383,8 @@ const PLACES = [
   { id: 'reward',  href: 'rewards.html',     emoji: '🏆', th: 'ห้องสมบัติ',    en: 'TREASURE ROOM', desc: 'เก็บดาวเด็กดี เปิดหีบรางวัล',     x: 33, y: 2,  style: 'castle',    color: '#e8d2ff', roof: '#d19a1a' },
   { id: 'art',     href: 'color_mix.html',   emoji: '🎨', th: 'บ้านศิลปะ',     en: 'ART HOUSE',     desc: 'ผสมสี 4 โหมด',            x: 32, y: 24, style: 'studio',    color: '#ffbcc8', roof: '#d6456a' },
 ];
-// The big lift to the other floors (2 maze, 3 runner, 4 space, 5 truck, 6 submarine, 7 blaster, 8 sky ace, 9 neon bikes): a building too, but it has no star
-const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO FLOORS 2 – 9', desc: 'ขึ้นไปเขาวงกต วิ่งกระโดด อวกาศ มอนสเตอร์ทรัค เรือดำน้ำ ยานยิงดาว นักบินเวหา มอเตอร์ไซค์แสง', x: 14, y: 18, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
+// The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
+const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 14, y: 18, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
 const SPOTS = [...PLACES, BIG_LIFT];
 SPOTS.forEach(p => { p.w = 3; p.h = 2; p.door = { x: p.x + 1, y: p.y + 2 }; p.level = levelOf(p.x, p.y); });
 

@@ -1,6 +1,6 @@
 /* =========================================================
    floor-kit.js — shared parts for the lift and the game floors
-   (lift.html, maze.html, runner.html, space.html, truck.html, sub.html, blaster.html, sky.html, neon.html)
+   (lift.html, arcade.html, maze.html, runner.html, space.html, truck.html, sub.html, blaster.html, sky.html, neon.html)
 
      <script src="world-kit.js"></script>
      <script src="floor-kit.js"></script>
@@ -12,24 +12,29 @@
      fk.say(en, th)                  speak a line: English by default, Thai after the EN/ไทย button (fk.langButton())
      fk.hud() · fk.result({ … })     hearts, score, end card
      fk.warpTo(href)                 white flash, then the next floor
-     fk.exit(n)                      🛗 ออก button (top left) + pause card; check fk.paused in the game loop
+     fk.exit(n)                      🕹️ ออก button (top left) + pause card (back to the Arcade / lift); check fk.paused in the game loop
      fk.liftDoor()                   3D lift door to put in a scene; fk.tapDoor(...) makes it tappable
      fk.doorsTo(href) / fk.arrive()  steel lift doors close / open between pages
 
-   To add a floor: add one entry to FLOORS (the lift buttons and What's New read it).
+   To add a game: add one entry to GAMES (the Arcade carousel reads it). FLOORS is what the lift offers.
    Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub, blaster, sky, neon }, truck / sub / blaster / sky / neon: last build, truckCups }
    ========================================================= */
 (function () {
+  // The lift goes to 2 floors: Summer's houses, and the Arcade with every game in it
   window.FLOORS = [
     { n: 1, href: 'index.html?floor=1', emoji: '🏠', th: 'บ้านของ Summer', en: 'HOUSES', color: '#2fb36a', news: 'บ้านและเกมเดิมทั้งหมดอยู่ที่นี่', newsEn: 'Your houses and all the old games are here' },
-    { n: 2, href: 'maze.html',   emoji: '🌀', th: 'เขาวงกต',     en: 'MAZE',   color: '#8a5cc9', news: 'แต่งหุ่นยนต์ 15 แบบ แล้วเดินเขาวงกตที่ไม่ซ้ำกันเลย', newsEn: 'Dress a robot from 15 parts, then walk a new maze every time' },
-    { n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด 15 แบบ แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก', newsEn: 'Pick from 15 outfits, then run and jump over block monsters' },
-    { n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยาน 15 แบบ แล้วบินหลบอุกกาบาต', newsEn: 'Build a spaceship from 15 parts, then dodge the meteors' },
-    { n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา', newsEn: 'Build a truck from 15 parts, pick from 15 tracks, then race, crush cars and flip' },
-    { n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง', newsEn: 'Build a submarine, dive into the sea and dodge sea animals. Eight bumps and it sinks, so swim to the island' },
-    { n: 7, href: 'blaster.html', emoji: '👾', th: 'ยานยิงดาว', en: 'BLASTER', color: '#6a4fd0', news: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส', newsEn: 'Build a fighter with fifteen kinds of guns, blast space critters, grab lightning to power up, and beat the boss' },
-    { n: 8, href: 'sky.html', emoji: '✈️', th: 'นักบินเวหา', en: 'SKY ACE', color: '#2f9be0', news: 'บินมองจากข้างบน ผ่านทะเล เกาะ ป่า เมือง เก็บโล่หมุน ลำแสง ระเบิด เกมปรับความยากตามฝีมือ', newsEn: 'Fly over the sea, islands, forest and city, seen from above. Grab spinning shields, a long beam and bombs. The game gets harder or easier to fit how you play' },
-    { n: 9, href: 'neon.html', emoji: '🏍️', th: 'มอเตอร์ไซค์แสง', en: 'NEON BIKES', color: '#7a5cff', news: 'ใหม่! แต่งมอเตอร์ไซค์ เลือกสีแสง 15 แบบ ขี่ในสนามนีออน รถทุกคันทิ้งกำแพงแสงไว้ ให้คู่แข่งชนก่อนเรา', newsEn: 'New! Build a light bike and pick a light colour. Every bike leaves a wall of light behind it, so make the rivals crash first' },
+    { n: 2, href: 'arcade.html', emoji: '🕹️', th: 'อาเขต', en: 'ARCADE', color: '#7a5cff', news: 'ใหม่! เกมทั้งหมดอยู่ที่ชั้นนี้ เลื่อนซ้ายขวาเลือกเกม แล้วกดเล่น', newsEn: 'New! Every game is on this floor. Slide left and right to pick one, then tap play' },
+  ];
+  // The games in the Arcade (n = the number the game passes to fk.exit; id = its best-score key)
+  window.GAMES = [
+    { id: 'maze', n: 2, href: 'maze.html',   emoji: '🌀', th: 'เขาวงกต',     en: 'MAZE',   color: '#8a5cc9', news: 'แต่งหุ่นยนต์ 15 แบบ แล้วเดินเขาวงกตที่ไม่ซ้ำกันเลย', newsEn: 'Dress a robot from 15 parts, then walk a new maze every time' },
+    { id: 'runner', n: 3, href: 'runner.html', emoji: '🏃', th: 'วิ่งกระโดด',  en: 'RUNNER', color: '#e3793a', news: 'แต่งชุด 15 แบบ แล้ววิ่งกระโดดข้ามมอนสเตอร์บล็อก', newsEn: 'Pick from 15 outfits, then run and jump over block monsters' },
+    { id: 'space', n: 4, href: 'space.html',  emoji: '🚀', th: 'ตะลุยอวกาศ', en: 'SPACE',  color: '#3f7cc9', news: 'สร้างยาน 15 แบบ แล้วบินหลบอุกกาบาต', newsEn: 'Build a spaceship from 15 parts, then dodge the meteors' },
+    { id: 'truck', n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา', newsEn: 'Build a truck from 15 parts, pick from 15 tracks, then race, crush cars and flip' },
+    { id: 'sub', n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง', newsEn: 'Build a submarine, dive into the sea and dodge sea animals. Eight bumps and it sinks, so swim to the island' },
+    { id: 'blaster', n: 7, href: 'blaster.html', emoji: '👾', th: 'ยานยิงดาว', en: 'BLASTER', color: '#6a4fd0', news: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส', newsEn: 'Build a fighter with fifteen kinds of guns, blast space critters, grab lightning to power up, and beat the boss' },
+    { isNew: true, id: 'sky', n: 8, href: 'sky.html', emoji: '✈️', th: 'นักบินเวหา', en: 'SKY ACE', color: '#2f9be0', news: 'บินมองจากข้างบน ผ่านทะเล เกาะ ป่า เมือง เก็บโล่หมุน ลำแสง ระเบิด เกมปรับความยากตามฝีมือ', newsEn: 'Fly over the sea, islands, forest and city, seen from above. Grab spinning shields, a long beam and bombs. The game gets harder or easier to fit how you play' },
+    { isNew: true, id: 'neon', n: 9, href: 'neon.html', emoji: '🏍️', th: 'มอเตอร์ไซค์แสง', en: 'NEON BIKES', color: '#7a5cff', news: 'แต่งมอเตอร์ไซค์ เลือกสีแสง 15 แบบ ขี่ในสนามนีออน รถทุกคันทิ้งกำแพงแสงไว้ ให้คู่แข่งชนก่อนเรา', newsEn: 'Build a light bike and pick a light colour. Every bike leaves a wall of light behind it, so make the rivals crash first' },
   ];
   // 15 colours, the same in every game (ids stay stable: they are saved)
   window.FLOOR_COLORS = [
@@ -134,8 +139,8 @@
     let exitCard = null;
     fk.closeExit = function () { if (exitCard) exitCard.remove(); exitCard = null; fk.paused = false; };
     fk.exit = function (n) {
-      fk.floor = n;
-      const b = el('button', 'w-pill f-exit', '🛗 <span>ออก</span>'); b.title = 'ออกไปลิฟต์ Exit to the lift';
+      fk.game = GAMES.find(g => g.n === n) || null; fk.floor = 2;          // every game lives on floor 2, the Arcade
+      const b = el('button', 'w-pill f-exit', '🕹️ <span>ออก</span>'); b.title = 'กลับอาเขต Back to the arcade';
       b.onclick = fk.askExit;
       document.querySelector('.w-top').prepend(b);
       fk.langButton();
@@ -146,16 +151,17 @@
       fk.paused = true; kit.tones([523], .1);
       document.querySelectorAll('.f-pad.held, .f-joy.held').forEach(p => p.dispatchEvent(new Event('pointercancel')));
       exitCard = fk.result({
-        emoji: '🛗', title: 'ออกจากชั้น ' + fk.floor + ' ไหม?', lines: ['เกมหยุดรออยู่นะ'],
+        emoji: '🕹️', title: 'ออกจากเกมไหม?', lines: ['เกมหยุดรออยู่นะ'],
         buttons: [
           { text: '▶ เล่นต่อ', fn: fk.closeExit },
-          { text: '🛗 กลับลิฟต์', white: true, fn: () => fk.doorsTo('lift.html?from=' + fk.floor) },
-          { text: '🏝️ กลับเกาะ', white: true, fn: () => kit.fadeTo('index.html?floor=1') },
+          { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade },
+          { text: '🛗 กลับลิฟต์', white: true, fn: () => fk.doorsTo('lift.html?from=2') },
         ],
       });
-      fk.say('Go back to the lift, or keep playing?', 'ออกไปลิฟต์ไหม หรือเล่นต่อ');
+      fk.say('Back to the arcade, or keep playing?', 'กลับไปอาเขตไหม หรือเล่นต่อ');
     };
-    fk.toLift = () => fk.doorsTo('lift.html?from=' + fk.floor);
+    fk.toArcade = () => kit.fadeTo('arcade.html' + (fk.game ? '?from=' + fk.game.id : ''));
+    fk.toLift = () => fk.doorsTo('lift.html?from=2');
     // While the card is open the game must not hear the keyboard (Escape = open / keep playing)
     addEventListener('keydown', e => {
       if (e.key === 'Escape' && fk.floor) { exitCard ? fk.closeExit() : fk.askExit(); e.stopImmediatePropagation(); }
