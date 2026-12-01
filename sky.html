@@ -216,11 +216,14 @@ const GROUND_Y = -12, STRIP = 12, GW = 140, GSPEED = 6;
 const MATS = {};
 const M = c => MATS[c] || (MATS[c] = kit.mat(c));
 const strips = [];
+// a light haze over the land, so bullets and critters always stand out from the ground
+const haze = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshBasicMaterial({ color: '#eaf6ff', transparent: true, opacity: .38, depthWrite: false }));
+haze.rotation.x = -Math.PI / 2; haze.position.y = -4; haze.visible = false; scene.add(haze);
 function deco(g, b) {
   const p = (geo, c, x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(geo, M(c)); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
   const U = kit.UNIT, X = () => rand(-GW / 3, GW / 3), Z = () => rand(-STRIP / 2, STRIP / 2);
   if (b.id === 'sea' || b.id === 'island') {
-    for (let i = 0; i < 26; i++) p(U, '#e8f6ff', X(), .12, Z(), rand(.8, 1.6), .04, .14);
+    for (let i = 0; i < 14; i++) p(U, shade(b.base, 1.15), X(), .12, Z(), rand(1.6, 3), .04, .3);   // soft waves, close to the sea colour (white dashes looked like shots)
     if (Math.random() < .35) { const x = X(), z = Z(); p(U, '#f4f7fa', x, .35, z, .9, .4, 2.2); p(U, '#e4574f', x, .55, z, .7, .2, 1.6); p(U, '#ffffff', x, 1.4, z, .06, 1.6, .9); }
   }
   if (b.id === 'island') for (let k = 0; k < 2; k++) {
@@ -231,10 +234,9 @@ function deco(g, b) {
   if (b.id === 'forest') {
     if (Math.random() < .35) p(U, '#3a8fd0', 0, .12, Z(), GW, .05, 2.2);
     for (let i = 0; i < 46; i++) { const x = X(), z = Z(), h = rand(1.2, 2.4); p(GEO.cone8, fk.pick(['#2f7a3f', '#3f9e4a', '#4fb86a', '#2a6b36']), x, h / 2 + .2, z, rand(.6, 1), h, rand(.6, 1)); }
-    for (let i = 0; i < 6; i++) p(GEO.sph, '#ff8fbf', X(), .3, Z(), .25, .2, .25);
   }
   if (b.id === 'city') {
-    p(U, '#4a505c', 0, .12, 0, GW, .05, 2.4); for (let i = -20; i < 20; i++) p(U, '#ffd23f', i * 3, .16, 0, 1, .02, .14);
+    p(U, '#4a505c', 0, .12, 0, GW, .05, 2.4); for (let i = -20; i < 20; i++) p(U, '#6a707c', i * 3, .16, 0, 1, .02, .2);
     p(U, '#4a505c', X() * .6, .13, 0, 2.2, .05, STRIP);
     for (let i = 0; i < 26; i++) { const x = X(), z = (Math.random() < .5 ? -1 : 1) * rand(2, STRIP / 2 - .8), h = rand(1, 5.5), w = rand(1.4, 2.6); const c = fk.pick(['#e9e2d0', '#cfd6df', '#f2b8a0', '#a8c8e8', '#f4d58a', '#c9b8e8']); p(U, c, x, h / 2, z, w, h, w); p(U, shade(c, .8), x, h + .05, z, w * .8, .1, w * .8); }
     for (let i = 0; i < 8; i++) p(GEO.sph, '#4fb86a', X(), .5, Z(), .6, .5, .6);
@@ -357,7 +359,7 @@ function newRun() {
   clearAll(); clearInterval(startTimer);
   score = 0; hearts = HEARTS; safe = 0; level = 1; bombs = BOMB0; stageT = 0; spawnIn = 1.5; fireIn = 0; kills = 0; bosses = 0; nextIn = 0;
   skill = SKILL0; tier = bestTier = tierOf(SKILL0); stageI = 0; sx = 0; sz = zMax - 2;
-  layGround(); pad.visible = false;
+  layGround(); pad.visible = false; haze.visible = true;
   state = 'ready'; hud.show(true); $('pads').classList.add('show'); showHud(); camReady = false;
   let n = 3;
   const tick = () => {
@@ -367,10 +369,11 @@ function newRun() {
   };
   tick(); startTimer = setInterval(tick, 850);
 }
+const laserEdge = new THREE.MeshBasicMaterial({ color: '#10243a' });   // dark outline under each laser
 function shoot(x, z, vx = 0) {
   let m;
   if (shotLook.e) { m = new THREE.Sprite(emojiMat(shotLook.e)); m.scale.setScalar(.66); }
-  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: c })); m.scale.set(.16, .16, .8); }
+  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: c })); m.scale.set(.16, .16, .8); const edge = new THREE.Mesh(kit.UNIT, laserEdge); edge.scale.set(1.7, .6, 1.15); edge.position.y = -.4; m.add(edge); }
   m.position.set(x, .3, z); scene.add(m); shots.push({ m, vx });
 }
 function fire() {
@@ -380,7 +383,17 @@ function fire() {
   kit.tones([880 + level * 40], .03, 'square', .03);
 }
 function zapAt(x, z, tx, tz, v) { const a = Math.atan2(tz - z, tx - x); zap(x, z, Math.cos(a) * v, Math.sin(a) * v); }
-function zap(x, z, vx, vz) { const m = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: '#ff5fa2' })); m.scale.setScalar(.22); m.position.set(x, .2, z); scene.add(m); zaps.push({ m, vx, vz }); }
+let zapMat = null;
+function zap(x, z, vx, vz) {
+  if (!zapMat) {                                   // red ball, white middle, dark outline: easy to see on any land
+    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+    g.beginPath(); g.arc(32, 32, 29, 0, 7); g.fillStyle = '#2a0010'; g.fill();
+    const rg = g.createRadialGradient(28, 28, 3, 32, 32, 24); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.35, '#ffd0dc'); rg.addColorStop(1, '#ff1f4b');
+    g.beginPath(); g.arc(32, 32, 23, 0, 7); g.fillStyle = rg; g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; zapMat = new THREE.SpriteMaterial({ map: t, depthWrite: false });
+  }
+  const m = new THREE.Sprite(zapMat); m.scale.setScalar(.62); m.position.set(x, .4, z); scene.add(m); zaps.push({ m, vx, vz, t: 0 });
+}
 const ICON = { power: '⚡', orbit: '🛡️', beam: '🔦', bomb: '💣', heart: '❤️', star: '⭐' };
 function drop(kind, x, z) { const m = new THREE.Sprite(emojiMat(ICON[kind])); m.scale.setScalar(kind === 'star' ? .9 : 1.15); m.position.set(x, .5, z); scene.add(m); pickups.push({ m, kind, t: 0 }); }
 const randomPower = () => level < 3 && Math.random() < .5 ? 'power' : fk.pick(['power', 'orbit', 'beam']);
@@ -439,7 +452,7 @@ function over() {
     buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งยาน', white: true, fn: toBuild }, { text: '🛗 กลับลิฟต์', white: true, fn: fk.toLift }],
   }), 1100);
 }
-function toBuild() { clearAll(); state = 'dress'; pad.visible = true; camReady = false; strips.forEach(s => { s.g.visible = false; }); chooser.show(true); }
+function toBuild() { clearAll(); state = 'dress'; pad.visible = true; camReady = false; strips.forEach(s => { s.g.visible = false; }); haze.visible = false; chooser.show(true); }
 const saved = Object.assign({}, fk.load().sky || {});
 fk.mathGate(() => {
   state = 'dress'; fk.caption('🛠️ สร้างเครื่องบินของเราเอง'); fk.say('Let\'s build your plane!', 'สร้างเครื่องบินเลย');
