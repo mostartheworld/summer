@@ -1,6 +1,6 @@
 /* =========================================================
    floor-kit.js — shared parts for the lift and the game floors
-   (lift.html, arcade.html, maze.html, runner.html, space.html, truck.html, sub.html, blaster.html, sky.html, neon.html)
+   (lift.html, arcade.html, maze.html, runner.html, space.html, truck.html, sub.html, blaster.html, sky.html, neon.html, astro.html)
 
      <script src="world-kit.js"></script>
      <script src="floor-kit.js"></script>
@@ -17,7 +17,7 @@
      fk.doorsTo(href) / fk.arrive()  steel lift doors close / open between pages
 
    To add a game: add one entry to GAMES (the Arcade carousel reads it). FLOORS is what the lift offers.
-   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub, blaster, sky, neon, neon_road, neon_paint }, truck / sub / blaster / sky / neon: last build, truckCups }
+   Saved in localStorage "summer_floors_v1": { whatsNew: '1.0', voice: 'en' | 'th', best: { maze, runner, space, truck, sub, blaster, sky, neon, neon_road, neon_paint, astro }, truck / sub / blaster / sky / neon / astro: last build, truckCups }
    ========================================================= */
 (function () {
   // The lift goes to 2 floors: Summer's houses, and the Arcade with every game in it
@@ -33,8 +33,9 @@
     { id: 'truck', n: 5, href: 'truck.html',  emoji: '🛻', th: 'มอนสเตอร์ทรัค', en: 'TRUCK', color: '#e4574f', news: 'แต่งรถ 15 แบบ เลือกสนาม 15 แบบ แล้วแข่งเหยียบรถ ตีลังกา', newsEn: 'Build a truck from 15 parts, pick from 15 tracks, then race, crush cars and flip' },
     { id: 'sub', n: 6, href: 'sub.html',    emoji: '🐠', th: 'เรือดำน้ำ', en: 'SUBMARINE', color: '#1f8fb3', news: 'สร้างเรือดำน้ำ ดำลงทะเล หลบสัตว์ทะเล ชน 8 ครั้งเรือจม ต้องว่ายขึ้นฝั่ง', newsEn: 'Build a submarine, dive into the sea and dodge sea animals. Eight bumps and it sinks, so swim to the island' },
     { id: 'blaster', n: 7, href: 'blaster.html', emoji: '👾', th: 'ยานยิงดาว', en: 'BLASTER', color: '#6a4fd0', news: 'สร้างยาน เลือกปืน 15 แบบ บินยิงสัตว์ประหลาดอวกาศ เก็บสายฟ้าให้ปืนแรงขึ้น แล้วสู้กับบอส', newsEn: 'Build a fighter with fifteen kinds of guns, blast space critters, grab lightning to power up, and beat the boss' },
-    { isNew: true, id: 'sky', n: 8, href: 'sky.html', emoji: '✈️', th: 'นักบินเวหา', en: 'SKY ACE', color: '#2f9be0', news: 'บินมองจากข้างบน ผ่านทะเล เกาะ ป่า เมือง เก็บโล่หมุน ลำแสง ระเบิด เกมปรับความยากตามฝีมือ', newsEn: 'Fly over the sea, islands, forest and city, seen from above. Grab spinning shields, a long beam and bombs. The game gets harder or easier to fit how you play' },
+    { id: 'sky', n: 8, href: 'sky.html', emoji: '✈️', th: 'นักบินเวหา', en: 'SKY ACE', color: '#2f9be0', news: 'บินมองจากข้างบน ผ่านทะเล เกาะ ป่า เมือง เก็บโล่หมุน ลำแสง ระเบิด เกมปรับความยากตามฝีมือ', newsEn: 'Fly over the sea, islands, forest and city, seen from above. Grab spinning shields, a long beam and bombs. The game gets harder or easier to fit how you play' },
     { isNew: true, id: 'neon', n: 9, href: 'neon.html', emoji: '🏍️', th: 'มอเตอร์ไซค์แสง', en: 'NEON BIKES', color: '#7a5cff', bestKeys: ['neon_road', 'neon_paint'], news: 'แต่งมอเตอร์ไซค์แสง แล้วเลือกโหมด ระบายสีสนาม (ง่ายมาก) ทางตรง (ง่าย) หรือสนามสี่เหลี่ยม (ยาก)', newsEn: 'Build a light bike, then pick a mode: paint the floor, the straight road, or the hard square arena' },
+    { isNew: true, id: 'astro', n: 10, href: 'astro.html', emoji: '🧑‍🚀', th: 'นักบินอวกาศ', en: 'ASTRONAUT', color: '#2e4fb8', news: 'แต่งชุดนักบินอวกาศ แล้วบินขึ้นไปอวกาศ ผ่านดวงจันทร์', newsEn: 'Dress up an astronaut, then fly up into space and past the Moon' },
   ];
   // 15 colours, the same in every game (ids stay stable: they are saved)
   window.FLOOR_COLORS = [
