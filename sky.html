@@ -46,8 +46,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.7"></script>
-<script src="floor-kit.js?v=2.7"></script>
+<script src="world-kit.js?v=2.8"></script>
+<script src="floor-kit.js?v=2.8"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -63,6 +63,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SpaceLook } from './space-look.js?v=2.8';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
@@ -73,6 +74,8 @@ kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
 const stage = kit.createStage({ canvas: $('world'), shadowSize: 10 });
 const { scene, camera, controls, sun, hemi } = stage;
 controls.enabled = false; controls.enableDamping = false;
+// realistic look (daylight): glow, metal planes, fiery explosions
+const look = SpaceLook(THREE, stage, { env: false, strength: .7, threshold: 2.2 });
 const fx = kit.createConfetti(scene);
 const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -123,12 +126,14 @@ const GEO = { sph: new THREE.SphereGeometry(1, 18, 12), cone4: new THREE.ConeGeo
 // The ship points to −z; parts not chosen yet are pale grey
 function buildShip(v) {
   const b = ship.g; b.clear(); ship.flames = []; ship.spin = [];
-  const C = v.color ? fk.colorOf(v.color) : '#d5dae2', D = shade(C, .7), W = '#f4f7fa', NO = '#aeb6c2', P = v.color ? kit.shiny(C) : mat(C), PD = v.color ? kit.shiny(D) : mat(D), CH = kit.chrome('#cfd6df');
-  const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; b.add(o); return o; };
+  const C = v.color ? fk.colorOf(v.color) : '#b9c0cc', D = shade(C, .62), W = look.hull('#e3e7ee'), NO = '#8e96a3', P = look.hull(C), PD = look.hull(D), CH = look.metal('#9aa3b0');
+  const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? look.hull(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; b.add(o); return o; };
   const bx = (w, h, d, m, x, y, z, ry = 0, rz = 0, rx = 0) => { const o = add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz); return o; };
-  const glowM = c => new THREE.MeshBasicMaterial({ color: c });
-  bx(.8, .6, 1.7, P, 0, 0, 0); bx(.86, .16, 1.5, W, 0, -.1, 0); bx(.6, .1, 1.2, PD, 0, .34, .1);
-  add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#bfe7ff', transparent: true, opacity: .6, roughness: .05, metalness: .2 }), 0, .36, -.25, .34);
+  const glowM = c => look.glow(c, 5);
+  bx(.8, .6, 1.7, P, 0, 0, 0); bx(.86, .16, 1.5, look.metal('#3a404c'), 0, -.1, 0); bx(.6, .1, 1.2, PD, 0, .34, .1);
+  [-1, 1].forEach(k => { bx(.08, .36, 1.1, PD, k * .43, .02, .1); bx(.12, .18, .4, look.metal('#2a2f38'), k * .44, -.02, -.45); bx(.05, .05, .05, glowM(k < 0 ? '#ff3b3b' : '#3bff8a'), k * .45, .2, .7); });
+  bx(.2, .12, .5, look.metal('#5a6270'), 0, .42, .55); bx(.36, .04, .04, glowM('#ffd27a'), 0, .22, -.84);
+  add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#1d3f66', transparent: true, opacity: .72, roughness: .04, metalness: .9, envMapIntensity: 2 }), 0, .36, -.25, .34);
   bx(.3, .26, .28, '#ffd23f', 0, .4, -.22); bx(.2, .12, .04, '#ffd9bf', 0, .4, -.375);   // Summer's yellow helmet inside
   // nose
   const N = v.nose;
@@ -172,8 +177,9 @@ function buildShip(v) {
   else E.xs.forEach((x, i) => {
     const r = E.r || .15, y = Math.abs(x) > .6 ? -.1 : 0, fc = Array.isArray(E.flame) ? E.flame[i % E.flame.length] : E.flame || '#ffb13d';
     if (E.ring) { add(GEO.tor, CH, x, y, 1.0, .3, .3, .6); add(GEO.cyl, '#5b6472', x, y, .9, .12, .3, .12, Math.PI / 2); }
-    else add(GEO.cyl, E.nozzle ? kit.shiny(E.nozzle) : CH, x, y, 1, r, .4, r * 1.3, Math.PI / 2);
-    const f = add(GEO.cone8, new THREE.MeshBasicMaterial({ color: fc, transparent: true, opacity: .9 }), x, y, 1.6, r, .9, r, Math.PI / 2); f.castShadow = false; f.userData.r = r;
+    else { add(GEO.cyl, E.nozzle ? look.hull(E.nozzle) : look.metal('#3a404c'), x, y, 1, r * 1.15, .45, r * 1.4, Math.PI / 2); add(GEO.cyl, glowM(fc), x, y, 1.23, r * .8, .02, r * .8, Math.PI / 2); }
+    const f = add(GEO.cone8, look.flame(fc, 5), x, y, 1.6, r, .9, r, Math.PI / 2); f.castShadow = false; f.userData.r = r;
+    const gs = look.glowSprite(fc, r * 4, 1.2); gs.position.set(x, y, 1.35); b.add(gs);
     ship.flames.push(f);
   });
 }
@@ -182,13 +188,13 @@ function buildShip(v) {
 const shotLook = { laser: '#6dff8a' };
 function buildFighter(v) {
   buildShip(v);
-  const g = GUN[v.gun], CH = kit.chrome('#cfd6df');
+  const g = GUN[v.gun], CH = look.metal('#7d8694');
   Object.assign(shotLook, g ? { laser: g.laser, e: g.e } : { laser: '#6dff8a', e: null });
   if (!g) return;
   const tipC = g.laser && g.laser !== 'rainbow' ? g.laser : g.laser ? '#ffd23f' : '#ffffff';
   [-1, 1].forEach(k => {
     const barrel = new THREE.Mesh(GEO.cyl, CH); barrel.scale.set(.09, .9, .09); barrel.rotation.x = Math.PI / 2; barrel.position.set(k * .62, -.3, -.35); barrel.castShadow = true; ship.g.add(barrel);
-    const tip = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: tipC })); tip.scale.setScalar(.12); tip.position.set(k * .62, -.3, -.82); ship.g.add(tip);
+    const tip = new THREE.Mesh(GEO.sph, look.glow(tipC, 3)); tip.scale.setScalar(.12); tip.position.set(k * .62, -.3, -.82); ship.g.add(tip);
     if (g.e) { const s = new THREE.Sprite(emojiMat(g.e)); s.scale.setScalar(.36); s.position.set(k * .62, -.3, -.2); ship.g.add(s); }
   });
 }
@@ -285,7 +291,7 @@ measure(); addEventListener('resize', measure);
 function eyesTop(g, z, y, s = 1, x = 0) { [-1, 1].forEach(k => { box(g, .22 * s, .06, .2 * s, '#ffffff', x + k * .16 * s, y, z, false); box(g, .11 * s, .06, .1 * s, '#1c2233', x + k * .16 * s, y + .03, z + .04 * s, false); }); }
 const MAKE = {
   bee(g) { box(g, .8, .5, .9, '#ffc93c', 0, 0, 0, false); [-.18, .14].forEach(z => box(g, .82, .52, .12, '#3a3f4b', 0, 0, z, false)); g.userData.wings = [-1, 1].map(k => { const w = new THREE.Mesh(kit.UNIT, M('#ffffff')); w.scale.set(.55, .05, .38); w.position.set(k * .6, .3, -.05); g.add(w); return w; }); eyesTop(g, .3, .27); return { hp: 1, r: .6, pts: 10 }; },
-  ufo(g) { const s = new THREE.Mesh(GEO.cyl, kit.chrome('#cfd6df')); s.scale.set(.8, .18, .8); g.add(s); const d = new THREE.Mesh(GEO.sph, new THREE.MeshStandardMaterial({ color: '#9fe08a' })); d.scale.set(.4, .3, .4); d.position.y = .12; g.add(d); eyesTop(g, .16, .42, .8); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(g, .12, .08, .12, '#ffd23f', Math.cos(a) * .66, .1, Math.sin(a) * .66, false); } return { hp: 1, r: .75, pts: 15 }; },
+  ufo(g) { const s = new THREE.Mesh(GEO.cyl, look.metal('#b8c0cc')); s.scale.set(.8, .18, .8); g.add(s); const d = new THREE.Mesh(GEO.sph, new THREE.MeshStandardMaterial({ color: '#9fe08a' })); d.scale.set(.4, .3, .4); d.position.y = .12; g.add(d); eyesTop(g, .16, .42, .8); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; box(g, .12, .08, .12, '#ffd23f', Math.cos(a) * .66, .1, Math.sin(a) * .66, false); } return { hp: 1, r: .75, pts: 15 }; },
   rock(g) { const c = fk.pick(['#a98f7c', '#98806e', '#8f86a8']); box(g, 1.1, 1, 1, c, 0, 0, 0, false); [[.45, .3, .1], [-.35, -.3, .3], [.1, .45, -.3], [-.4, .25, -.2]].forEach(([x, y, z]) => box(g, .5, .5, .5, shade(c, .85 + Math.random() * .3), x, y, z, false)); return { hp: 3, r: .8, pts: 20 }; },
   jelly(g) { const d = new THREE.Mesh(GEO.sph, new THREE.MeshStandardMaterial({ color: '#ff8fbf', transparent: true, opacity: .85, roughness: .2 })); d.scale.set(.6, .4, .6); g.add(d); [-.3, -.1, .1, .3].forEach(x => box(g, .08, .06, .8, '#ffb3d6', x, 0, -.8, false)); eyesTop(g, .2, .42, .8); return { hp: 2, r: .65, pts: 15 }; },
   dart(g) { const c = new THREE.Mesh(GEO.cone4, kit.shiny('#e4574f')); c.scale.set(.5, 1.3, .3); c.rotation.x = Math.PI / 2; g.add(c); [-1, 1].forEach(k => box(g, .5, .06, .4, '#ff9a8a', k * .4, 0, -.3, false)); eyesTop(g, 0, .22, .7); return { hp: 1, r: .55, pts: 15 }; },
@@ -310,13 +316,13 @@ function spawnWave() {
 let boss = null;
 function addBoss() {
   const g = new THREE.Group(), C = fk.pick(['#5b6b86', '#7a5b86', '#3f7c96', '#86605b']);
-  box(g, 5.2, 1.2, 2.8, kit.shiny(C), 0, 0, 0, false); box(g, 4, .3, 1.9, kit.shiny(shade(C, .75)), 0, .7, -.1, false);
-  box(g, 1.4, .5, 1.6, kit.shiny(shade(C, 1.2)), -3, 0, -.6, false); box(g, 1.4, .5, 1.6, kit.shiny(shade(C, 1.2)), 3, 0, -.6, false);
-  box(g, 1.6, .9, .8, kit.shiny(shade(C, .9)), 0, .2, -1.8, false);
+  box(g, 5.2, 1.2, 2.8, look.hull(C), 0, 0, 0, false); box(g, 4, .3, 1.9, look.hull(shade(C, .75)), 0, .7, -.1, false);
+  box(g, 1.4, .5, 1.6, look.hull(shade(C, 1.2)), -3, 0, -.6, false); box(g, 1.4, .5, 1.6, look.hull(shade(C, 1.2)), 3, 0, -.6, false);
+  box(g, 1.6, .9, .8, look.hull(shade(C, .9)), 0, .2, -1.8, false);
   eyesTop(g, 1.15, .9, 2.2);
   box(g, 1.4, .1, .2, '#ffffff', 0, .86, 1.45, false);
-  const guns = [-1.7, 0, 1.7].map(x => { const t = new THREE.Group(); t.position.set(x, .9, .2); g.add(t); const c = new THREE.Mesh(GEO.cyl, kit.chrome('#cfd6df')); c.scale.set(.35, .3, .35); t.add(c); box(t, .16, .16, .8, '#3a3f4b', 0, .1, .45, false); return t; });
-  const core = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: '#7dfcff' })); core.scale.setScalar(.45); core.position.set(0, .95, -.7); g.add(core);
+  const guns = [-1.7, 0, 1.7].map(x => { const t = new THREE.Group(); t.position.set(x, .9, .2); g.add(t); const c = new THREE.Mesh(GEO.cyl, look.metal('#9aa3b0')); c.scale.set(.35, .3, .35); t.add(c); box(t, .16, .16, .8, '#3a3f4b', 0, .1, .45, false); return t; });
+  const core = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: '#7dfcff' })); core.scale.setScalar(.45); core.position.set(0, .95, -.7); core.add(look.glowSprite('#7dfcff', 4, 1.2)); g.add(core);
   const hp = Math.round((40 + stageI * 15) * (.7 + .3 * skill));
   const s = W < 7 ? .8 : 1; g.scale.setScalar(s); g.position.set(0, 0, zTop() - 2); scene.add(g);
   boss = { g, core, guns, hp, max: hp, t: 0, fireIn: 2, s };
@@ -373,7 +379,7 @@ const laserEdge = new THREE.MeshBasicMaterial({ color: '#10243a' });   // dark o
 function shoot(x, z, vx = 0) {
   let m;
   if (shotLook.e) { m = new THREE.Sprite(emojiMat(shotLook.e)); m.scale.setScalar(.66); }
-  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: c })); m.scale.set(.16, .16, .8); const edge = new THREE.Mesh(kit.UNIT, laserEdge); edge.scale.set(1.7, .6, 1.15); edge.position.y = -.4; m.add(edge); }
+  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, look.glow(c, 6)); m.scale.set(.16, .16, .8); const edge = new THREE.Mesh(kit.UNIT, laserEdge); edge.scale.set(1.7, .6, 1.15); edge.position.y = -.4; m.add(edge); }
   m.position.set(x, .3, z); scene.add(m); shots.push({ m, vx });
 }
 function fire() {
@@ -408,7 +414,7 @@ function getPick(kind) {
 }
 function killFoe(o, quiet) {
   o.dead = true; scene.remove(o.g); kills++; score += o.pts; setSkill(skill + .012);
-  fx.burst(o.x, .3, o.z, ['#ffd23f', '#ff9a2e', '#ffffff'], 12); kit.tones([520, 330], .04, 'square', .06);
+  look.boom(o.x, .4, o.z, o.r * 1.2, undefined, { debris: '#5b6472', ring: false }); kit.tones([520, 330], .04, 'square', .06);
   if (o.wave && waves[o.wave]) { const w = waves[o.wave]; if (++w.killed === w.left && !quiet) drop(randomPower(), o.x, o.z); }
   else if (o.type === 'ufo' && Math.random() < .25) drop(randomPower(), o.x, o.z);
   else if (o.type === 'rock') drop(hearts < HEARTS && Math.random() < .2 ? 'heart' : Math.random() < .14 ? 'bomb' : 'star', o.x, o.z);
@@ -416,7 +422,7 @@ function killFoe(o, quiet) {
 function hurt() {
   if (safe > 0 || state !== 'run') return;
   safe = SAFE; hearts--; setSkill(skill - .35);
-  kit.tones([200, 150], .12, 'square', .1); fx.burst(sx, .3, sz, ['#ff9a2e', '#ffd23f'], 16);
+  kit.tones([200, 150], .12, 'square', .1); look.boom(sx, .5, sz, .6, undefined, { debris: '#5b6472', ring: false });
   if (hearts > 0) fk.caption(hearts === 1 ? 'ระวังนะ เหลือ 1 หัวใจ ❤️' : 'ไม่เป็นไร บินต่อเลย! 💪', 1500);
   else over();
   showHud();
@@ -427,12 +433,12 @@ function bomb() {
   foes.forEach(o => { if (!o.dead && Math.hypot(o.x - sx, o.z - sz) < 9) killFoe(o, true); });
   zaps.splice(0).forEach(z => scene.remove(z.m));
   if (boss) boss.hp -= 12;
-  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; fx.burst(sx + Math.cos(a) * 4, .5, sz + Math.sin(a) * 4, ['#ff9a2e', '#ffd23f', '#ffffff'], 8); }
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; look.boom(sx + Math.cos(a) * 4, .5, sz + Math.sin(a) * 4, 1, undefined, { debris: false, ring: i % 3 === 0 }); }
   showHud();
 }
 function beatBoss() {
   const { x, z } = boss.g.position;
-  for (let i = 0; i < 5; i++) setTimeout(() => fx.burst(x + rand(-2, 2), .5, z + rand(-1, 1), undefined, 24), i * 160);
+  for (let i = 0; i < 6; i++) setTimeout(() => look.boom(x + rand(-2, 2), .6, z + rand(-1, 1), 1.6, undefined, { debris: '#5b6472' }), i * 160);
   scene.remove(boss.g); boss = null; bosses++; score += 300; kit.cheer();
   if (hearts < HEARTS) hearts++;
   bombs = Math.min(BOMB_MAX, bombs + 1);
@@ -588,14 +594,16 @@ function update(dt, time) {
   ship.spin.forEach(m => m.rotateY(dt * 8));
   if (inGame) { sun.position.set(sx + 6, 30, sz + 10); sun.target.position.set(sx, 0, sz); }
   else { sun.position.set(6, 14, 10); sun.target.position.set(0, 0, 0); }
-  fx.update(dt); setCam(dt);
+  // the glow pipeline blends see-through things in linear light, so the haze needs much less white there
+  haze.material.opacity = look.quality === 'high' ? .12 : .38;
+  fx.update(dt); look.update(dt); setCam(dt);
 }
 buildFighter(saved);
 stage.start(update);
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');
 // For tests: run(sec, auto) plays without drawing; auto = slide away from the nearest danger, stay low
-window.__sky = { fk, state: () => state, chooser: () => chooser, bomb, foes, zaps, getPick,
+window.__sky = { fk, look, state: () => state, chooser: () => chooser, bomb, foes, zaps, getPick,
   info: () => ({ score: total(), hearts, level, bombs, kills, bosses, stage: stageI + 1, boss: boss ? Math.ceil(boss.hp) : 0, skill: +skill.toFixed(2), tier: TIERS[tier][2], bestTier: TIERS[bestTier][2], orbit: +orbitT.toFixed(1), beam: +beamT.toFixed(1) }),
   run(sec, auto, dt = 1 / 60) {
     for (let t = 0; t < sec && state === 'run'; t += dt) {

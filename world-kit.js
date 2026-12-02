@@ -248,18 +248,21 @@
       addEventListener('resize', resize);
       resize();
       const clock = new THREE.Clock();
-      return {
+      const stage = {
         renderer, scene, camera, controls, sun, hemi, small,
+        // a page can swap this (e.g. for a glow / bloom pass)
+        render: () => renderer.render(scene, camera),
         // fn(dt, time) runs every frame before rendering
         start(fn) {
           renderer.setAnimationLoop(() => {
             const dt = Math.min(.05, clock.getDelta());
             fn(dt, clock.elapsedTime);
             controls.update();
-            renderer.render(scene, camera);
+            stage.render();
           });
         },
       };
+      return stage;
     };
 
     // Smoothly move the camera + orbit target (e.g. when switching modes)
