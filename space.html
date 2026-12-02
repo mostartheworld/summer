@@ -43,8 +43,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.7"></script>
-<script src="floor-kit.js?v=2.7"></script>
+<script src="world-kit.js?v=2.8"></script>
+<script src="floor-kit.js?v=2.8"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -58,6 +58,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { SpaceLook } from './space-look.js?v=2.8';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
@@ -68,6 +69,9 @@ kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
 const stage = kit.createStage({ canvas: $('world'), shadowSize: 10 });
 const { scene, camera, controls, sun, hemi } = stage;
 controls.enabled = false; controls.enableDamping = false;
+// realistic look: glow, metal hulls, nebula, rocky asteroids, fiery explosions
+const look = SpaceLook(THREE, stage);
+const rim = new THREE.DirectionalLight('#6fa8ff', 1.8); rim.position.set(-8, 3, -10); scene.add(rim);
 const fx = kit.createConfetti(scene);
 
 // ── Game numbers (easy to tune) ──
@@ -104,12 +108,14 @@ const GEO = { sph: new THREE.SphereGeometry(1, 18, 12), cone4: new THREE.ConeGeo
 // The ship points to −z; parts not chosen yet are pale grey
 function buildShip(v) {
   const b = ship.g; b.clear(); ship.flames = []; ship.spin = [];
-  const C = v.color ? fk.colorOf(v.color) : '#d5dae2', D = shade(C, .7), W = '#f4f7fa', NO = '#aeb6c2', P = v.color ? kit.shiny(C) : mat(C), PD = v.color ? kit.shiny(D) : mat(D), CH = kit.chrome('#cfd6df');
-  const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; b.add(o); return o; };
+  const C = v.color ? fk.colorOf(v.color) : '#b9c0cc', D = shade(C, .62), W = look.hull('#e3e7ee'), NO = '#8e96a3', P = look.hull(C), PD = look.hull(D), CH = look.metal('#9aa3b0');
+  const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? look.hull(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; b.add(o); return o; };
   const bx = (w, h, d, m, x, y, z, ry = 0, rz = 0, rx = 0) => { const o = add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz); return o; };
-  const glowM = c => new THREE.MeshBasicMaterial({ color: c });
-  bx(.8, .6, 1.7, P, 0, 0, 0); bx(.86, .16, 1.5, W, 0, -.1, 0); bx(.6, .1, 1.2, PD, 0, .34, .1);
-  add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#bfe7ff', transparent: true, opacity: .6, roughness: .05, metalness: .2 }), 0, .36, -.25, .34);
+  const glowM = c => look.glow(c, 2.6);
+  bx(.8, .6, 1.7, P, 0, 0, 0); bx(.86, .16, 1.5, look.metal('#3a404c'), 0, -.1, 0); bx(.6, .1, 1.2, PD, 0, .34, .1);
+  [-1, 1].forEach(k => { bx(.08, .36, 1.1, PD, k * .43, .02, .1); bx(.12, .18, .4, look.metal('#2a2f38'), k * .44, -.02, -.45); bx(.05, .05, .05, glowM(k < 0 ? '#ff3b3b' : '#3bff8a'), k * .45, .2, .7); });
+  bx(.2, .12, .5, look.metal('#5a6270'), 0, .42, .55); bx(.36, .04, .04, glowM('#ffd27a'), 0, .22, -.84);
+  add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#1d3f66', transparent: true, opacity: .72, roughness: .04, metalness: .9, envMapIntensity: 2 }), 0, .36, -.25, .34);
   bx(.3, .26, .28, '#ffd23f', 0, .4, -.22); bx(.2, .12, .04, '#ffd9bf', 0, .4, -.375);   // Summer's yellow helmet inside
   // nose
   const N = v.nose;
@@ -153,26 +159,29 @@ function buildShip(v) {
   else E.xs.forEach((x, i) => {
     const r = E.r || .15, y = Math.abs(x) > .6 ? -.1 : 0, fc = Array.isArray(E.flame) ? E.flame[i % E.flame.length] : E.flame || '#ffb13d';
     if (E.ring) { add(GEO.tor, CH, x, y, 1.0, .3, .3, .6); add(GEO.cyl, '#5b6472', x, y, .9, .12, .3, .12, Math.PI / 2); }
-    else add(GEO.cyl, E.nozzle ? kit.shiny(E.nozzle) : CH, x, y, 1, r, .4, r * 1.3, Math.PI / 2);
-    const f = add(GEO.cone8, new THREE.MeshBasicMaterial({ color: fc, transparent: true, opacity: .9 }), x, y, 1.6, r, .9, r, Math.PI / 2); f.castShadow = false; f.userData.r = r;
+    else { add(GEO.cyl, E.nozzle ? look.hull(E.nozzle) : look.metal('#3a404c'), x, y, 1, r * 1.15, .45, r * 1.4, Math.PI / 2); add(GEO.cyl, glowM(fc), x, y, 1.23, r * .8, .02, r * .8, Math.PI / 2); }
+    const f = add(GEO.cone8, look.flame(fc, 1.4), x, y, 1.6, r, .9, r, Math.PI / 2); f.castShadow = false; f.userData.r = r;
+    const gs = look.glowSprite(fc, r * 3, .7); gs.position.set(x, y, 1.35); b.add(gs); f.userData.glow = gs;
     ship.flames.push(f);
   });
 }
 
 // ── Space ──
-scene.background = new THREE.Color('#141433'); scene.fog = new THREE.Fog('#141433', 60, 135);
-hemi.color.set('#c9c6ff'); hemi.groundColor.set('#4a3f86'); hemi.intensity = 1.5;
+scene.background = new THREE.Color('#04050b'); scene.fog = new THREE.Fog('#04050b', 62, 100);   // far meteors come out of the dark
+hemi.color.set('#c8d0ff'); hemi.groundColor.set('#2a2440'); hemi.intensity = .7; sun.color.set('#fff4e8'); sun.intensity = 2.6;
+const NEBULAE = [['#6b2fd1', '#d13f8a', '#2f6bd1', '#ff8a3d'], ['#d13f8a', '#ff4fd8', '#6b2fd1', '#ffcc5a'], ['#1f8fb3', '#2fd1c1', '#3f5fd1', '#9a6fd0'], ['#d13f2f', '#ff8a3d', '#8a1f3f', '#ffcc5a'], ['#2fbf5a', '#1f8fb3', '#6b2fd1', '#bfe7ff']];
+const sky = look.backdrop({ colors: NEBULAE[0], dist: 140 });
 const STARS = 700, starPos = new Float32Array(STARS * 3);
 for (let i = 0; i < STARS; i++) {
   const a = Math.random() * Math.PI * 2, r = 9 + Math.random() * 45;
   starPos.set([Math.cos(a) * r, Math.sin(a) * r * .8 + 4, -Math.random() * 150 + 15], i * 3);
 }
 const starGeo = new THREE.BufferGeometry(); starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-const starPts = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#ffffff', size: .42, fog: false })); starPts.frustumCulled = false; scene.add(starPts);
+const starPts = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: '#ffffff', size: .2, fog: false })); starPts.frustumCulled = false; scene.add(starPts);
 const planets = [['#ff9f7a', 9, -34, 14, -110], ['#7ad0c9', 6, 30, 20, -125], ['#c79bff', 12, 46, -6, -130], ['#ffd98a', 4, -20, 26, -90]].map(([c, r, x, y, z], i) => {
-  const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshLambertMaterial({ color: c, fog: false })); g.add(m);
-  if (i % 2 === 0) { const t = new THREE.Mesh(new THREE.TorusGeometry(r * 1.6, r * .12, 6, 48), new THREE.MeshLambertMaterial({ color: shade(c, 1.15), fog: false })); t.rotation.x = 1.25; g.add(t); }
+  const g = look.planet(r, c, i === 1 ? 'craters' : 'bands'); g.position.set(x, y, z); scene.add(g);
+  if (i % 2 === 0) { const t = new THREE.Mesh(new THREE.RingGeometry(r * 1.35, r * 2.1, 64), new THREE.MeshStandardMaterial({ color: shade(c, 1.1), transparent: true, opacity: .7, side: THREE.DoubleSide, roughness: .9 })); t.rotation.x = 1.25; g.add(t); }
+  g.traverse(o => { if (o.material) o.material.fog = false; });
   return g;
 });
 const THEME = ['#141433', '#2a1540', '#0f2c40', '#3a1a2e', '#1a2f25'];
@@ -189,9 +198,7 @@ const meteors = [], shots = [];
 const ROCK = ['#a98f7c', '#98806e', '#b79c86', '#8f86a8'];
 function addMeteor(lane, z) {
   const g = new THREE.Group(), c = fk.pick(ROCK);
-  box(g, 1.2, 1.1, 1.2, c, 0, 0, 0, false);
-  [[.5, .3, .1], [-.4, -.35, .3], [.1, .5, -.4], [-.45, .25, -.3], [.3, -.45, .35]].forEach(([x, y, z2]) => box(g, .55, .55, .55, shade(c, .85 + Math.random() * .3), x, y, z2, false));
-  box(g, .3, .3, .12, shade(c, .6), .1, 0, .6, false);
+  g.add(look.asteroid(.95, c));
   g.position.set(laneX(lane), 0, z); scene.add(g);
   meteors.push({ g, lane, spin: new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random()), gone: false });
 }
@@ -217,7 +224,7 @@ function showHud() {
 function clearAll() { meteors.splice(0).forEach(m => scene.remove(m.g)); shots.splice(0).forEach(m => scene.remove(m)); }
 function newRun() {
   clearAll(); clearInterval(startTimer);
-  speed = SPEED0; dodged = shot = score = toBullet = 0; ammo = AMMO0; hearts = HEARTS; safe = 0; rowIn = .2; ship.lane = 2; safeLane = 2; shipX = 0; themeI = 0; held = 0; cool = 0;
+  speed = SPEED0; dodged = shot = score = toBullet = 0; ammo = AMMO0; hearts = HEARTS; safe = 0; rowIn = .2; ship.lane = 2; safeLane = 2; shipX = 0; themeI = 0; held = 0; cool = 0; sky.setColors(NEBULAE[0]);
   state = 'ready'; pad.visible = false; hud.show(true); $('pads').classList.add('show'); showHud(); camReady = false;
   let n = 3;
   const tick = () => {
@@ -231,13 +238,13 @@ function move(d) { if (state !== 'run' || fk.paused) return; const l = Math.max(
 function fire() {
   if (state !== 'run' || fk.paused || !ammo || cool > 0) return;
   ammo--; cool = .18;
-  const m = new THREE.Mesh(new THREE.SphereGeometry(.22, 10, 8), new THREE.MeshBasicMaterial({ color: '#7dffce' }));
+  const m = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), look.glow('#7dffce', 4)); m.add(look.glowSprite('#7dffce', 2.2, 1.2));
   m.scale.z = 2.4; m.position.set(laneX(ship.lane), 0, -1.6); scene.add(m); shots.push(m);
   kit.tones([988, 660], .05, 'square', .08); showHud();
 }
-function boom(m, colors) { fx.burst(m.g.position.x, .2, m.g.position.z, colors, 16); scene.remove(m.g); m.gone = true; }
+function boom(m, colors) { look.boom(m.g.position.x, .2, m.g.position.z, 1.3, colors, { debris: '#8d7f74' }); scene.remove(m.g); m.gone = true; }
 function bump(m) {
-  boom(m, ['#ff9a2e', '#ffd23f', '#a98f7c']); hearts--; safe = SAFE; speed = Math.max(SPEED0, speed * .85); kit.tones([200, 150], .12, 'square', .1);
+  boom(m); hearts--; safe = SAFE; speed = Math.max(SPEED0, speed * .85); kit.tones([200, 150], .12, 'square', .1);
   if (hearts > 0) fk.caption(hearts === 1 ? 'ระวังนะ เหลือเกราะ 1 อัน 🛡️' : 'ไม่เป็นไร บินต่อเลย! 💪', 1500);
   else over();
 }
@@ -313,40 +320,40 @@ function game(dt) {
     if (run) m.g.position.z += v * dt;
     m.g.rotation.x += m.spin.x * dt; m.g.rotation.y += m.spin.y * dt;
     const { x, z } = m.g.position;
-    for (const b of shots) if (!m.gone && !b.used && Math.abs(b.position.x - x) < .9 && Math.abs(b.position.z - z) < 1.6) { b.used = true; boom(m, ['#7dffce', '#ffd23f', '#ffffff']); shot++; score += 15; kit.tones([660, 990], .06); }
+    for (const b of shots) if (!m.gone && !b.used && Math.abs(b.position.x - x) < .9 && Math.abs(b.position.z - z) < 1.6) { b.used = true; boom(m); shot++; score += 15; kit.tones([660, 990], .06); }
     if (m.gone || !run) return;
     if (!safe && Math.abs(z) < 1.2 && Math.abs(x - shipX) < 1.05) bump(m);
     else if (z > 2.4 && !m.done) {
       m.done = true; dodged++; score += 10; speed = Math.min(SPEED_MAX, speed + SPEED_UP);
       if (++toBullet >= DODGES_PER_BULLET) { toBullet = 0; if (ammo < AMMO_MAX) { ammo++; fk.caption('🔥 ได้กระสุนเพิ่ม!', 900); kit.tones([784, 1175], .06); } }
-      if (dodged % 20 === 0) { themeI = (themeI + 1) % THEME.length; fk.banner(`☄️ ${dodged} ลูกแล้ว!`, 1100); kit.cheer(); }
+      if (dodged % 20 === 0) { themeI = (themeI + 1) % THEME.length; sky.setColors(NEBULAE[themeI % NEBULAE.length]); fk.banner(`☄️ ${dodged} ลูกแล้ว!`, 1100); kit.cheer(); }
     }
   });
   for (let i = meteors.length - 1; i >= 0; i--) if (meteors[i].gone || meteors[i].g.position.z > 14) scene.remove(meteors.splice(i, 1)[0].g);
   for (let i = shots.length - 1; i >= 0; i--) if (shots[i].used || shots[i].position.z < -80) scene.remove(shots.splice(i, 1)[0]);
   for (let i = 2; i < starPos.length; i += 3) { starPos[i] += v * dt; if (starPos[i] > 15) starPos[i] -= 150; }
-  starGeo.attributes.position.needsUpdate = true;
+  starGeo.attributes.position.needsUpdate = true; sky.scroll(v * dt * .0004);
   planets.forEach((g, i) => { g.rotation.y += dt * .1; g.position.z += v * dt * .04; if (g.position.z > -55) g.position.z = -135 - i * 4; });
   if (run) showHud();
 }
 function update(dt, time) {
   if (!fk.paused) game(dt);
-  scene.background.lerp(tmpC.set(THEME[themeI]), Math.min(1, dt)); scene.fog.color.copy(scene.background);
+  sky.follow(camera); sky.fit();
   const inGame = ['ready', 'run', 'over'].includes(state), g = ship.g;
   g.position.set(shipX, Math.sin(time * 2) * .08, 0);
   g.rotation.set(0, inGame ? 0 : time * .6, inGame ? -(laneX(ship.lane) - shipX) * .28 : 0);
   g.visible = !(safe > 0 && Math.sin(time * 26) > .35);
-  ship.flames.forEach((f, i) => { const r = f.userData.r; f.scale.set(r, .9 * ((inGame ? 1 : .5) + Math.sin(time * 34 + i) * .22), r); });
+  ship.flames.forEach((f, i) => { const r = f.userData.r, k = (inGame ? 1 : .5) + Math.sin(time * 34 + i) * .22; f.scale.set(r, .9 * k, r); f.position.z = 1.15 + .45 * k; if (f.userData.glow) f.userData.glow.scale.setScalar(r * (2.4 + k * 1.2)); });
   ship.spin.forEach(m => m.rotateY(dt * 8));
   sun.position.set(6, 14, 10); sun.target.position.set(0, 0, 0);
-  fx.update(dt); setCam(dt);
+  fx.update(dt); look.update(dt); setCam(dt);
 }
 buildShip({});
 stage.start(update);
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');   // a slow connection may have shown it already
 // For tests: run(sec, auto) plays without drawing; auto = always steer to the safest lane
-window.__space = { fk, state: () => state, chooser: () => chooser, move, fire, meteors,
+window.__space = { fk, look, state: () => state, chooser: () => chooser, move, fire, meteors,
   info: () => ({ dodged, shot, score: total(), hearts, ammo, speed: +speed.toFixed(1), lane: ship.lane }),
   run(sec, auto, dt = 1 / 60) {
     let think = 0;
