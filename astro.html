@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧑‍🚀 นักบินอวกาศ — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css">
+<link rel="stylesheet" href="floor-theme.css">
+<style>
+  .f-hud .box { white-space: nowrap; }
+  .f-pad.dash { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
+  .f-pad.dash:disabled { opacity: .45; }
+  #meter { position: fixed; right: 14px; top: 140px; bottom: 130px; width: 16px; z-index: 4; border-radius: 10px; background: linear-gradient(#05060f, #1a2366 35%, #3a6fd1 60%, #8fd3ff); border: 3px solid rgba(255,255,255,.9); display: none; }
+  #meter i { position: absolute; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; font-style: normal; font-size: 24px; line-height: 30px; text-align: center; }
+  body.f-playing #meter { display: block; }
+  @media (max-width: 480px) { .f-pad.dash { min-width: 92px; font-size: 17px; } .w-title { white-space: nowrap; font-size: 15px; } .w-title .en { display: none; } #meter { top: 132px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#fff"></div>
+<canvas class="w-canvas" id="world"></canvas>
+
+<div class="w-top">
+  <div class="w-pill w-title">🧑‍🚀 นักบินอวกาศ <span class="en">· ASTRONAUT</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<div id="meter" aria-hidden="true"><i id="meterMe">🧑‍🚀</i></div>
+<div class="f-pads" id="pads">
+  <div id="joy"></div>
+  <button class="f-pad go dash" id="dashBtn" title="พุ่ง Dash">🚀 พุ่ง</button>
+</div>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">🧑‍🚀</div>
+  <h2>โหลดฉาก 3D ไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="world-kit.js?v=2.7"></script>
+<script src="floor-kit.js?v=2.7"></script>
+<script>
+  setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
+</script>
+
+<script type="module">
+/* =========================================================
+   Arcade game — นักบินอวกาศ (Astronaut): a jetpack flight from the launch pad up into space
+   maths gate → dress the astronaut (suit colour, helmet, wings, jet flame, badge — 15 each)
+   → 3 · 2 · 1 · lift-off (with a shout) → fly up through sky, clouds, high sky, space, past the Moon and planets
+   The jetpack climbs by itself; the joystick slides left / right (▲ faster, ▼ slower). 🚀 dashes up and can't be hurt.
+   Pick-ups: ⭐ points, 🛡️ bubble shield, ❤️ a heart back. 3 hearts. Score = height + stars.
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(10);
+const { mat, shade } = kit;
+const $ = id => document.getElementById(id);
+kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
+const stage = kit.createStage({ canvas: $('world'), shadowSize: 10 });
+const { scene, camera, controls, sun, hemi } = stage;
+controls.enabled = false; controls.enableDamping = false;
+const fx = kit.createConfetti(scene);
+const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ── Game numbers (easy to tune) ──
+const HEARTS = 3, SAFE = 1.8, SIDE_SPEED = 7.5;
+const CLIMB0 = 6, CLIMB_MAX = 11, CLIMB_UP = .004;          // units per second; + per unit of height
+const DASH = 2.4, DASH_TIME = 1.1, DASH_GAP = 3.5, SHIELD_TIME = 10;
+const GAP0 = 7.5, GAP_MIN = 4;                               // height between rows of things
+const KM = .2;                                               // 1 unit of height = 0.2 km on the meter
+// the shout at lift-off
+const SHOUT_EN = 'To infinity and beyond!', SHOUT_TH = 'สู่ความเวิ้งว้าง อันไกลโพ้น!';
+
+// ── Layers of the sky, bottom to top ──
+const LAYERS = [
+  { y: 0, th: 'ท้องฟ้า', en: 'the sky', bg: '#8fd3ff', foes: ['🐦', '🎈', '🪁'] },
+  { y: 130, th: 'ชั้นเมฆ', en: 'the clouds', bg: '#5fb0f0', foes: ['✈️', '🌩️', '🐦', '🚁'] },
+  { y: 280, th: 'ฟ้าสูง', en: 'the high sky', bg: '#3a5fc4', foes: ['🛰️', '🎈', '✈️'] },
+  { y: 430, th: 'อวกาศ', en: 'space', bg: '#0b0f2e', foes: ['☄️', '🪨', '🛰️'] },
+  { y: 650, th: 'อวกาศลึก', en: 'deep space', bg: '#05060f', foes: ['☄️', '👾', '🛸', '🪨'] },
+];
+const layerAt = y => { let i = 0; LAYERS.forEach((l, k) => { if (y >= l.y) i = k; }); return i; };
+// planets that drift past, one every 300 units after the Moon
+const PLANETS = [
+  { em: '🌙', th: 'ดวงจันทร์', en: 'the Moon', c: '#d8d8d0', r: 6 },
+  { em: '🔴', th: 'ดาวอังคาร', en: 'Mars', c: '#d9603b', r: 5 },
+  { em: '🪐', th: 'ดาวเสาร์', en: 'Saturn', c: '#e6c27a', r: 8, ring: true },
+  { em: '🟠', th: 'ดาวพฤหัส', en: 'Jupiter', c: '#d8a47a', r: 10, bands: true },
+  { em: '🔵', th: 'ดาวเนปจูน', en: 'Neptune', c: '#3f6fd8', r: 7 },
+  { em: '🌌', th: 'กาแล็กซี', en: 'the galaxy', c: '#b77dff', r: 9, ring: true },
+];
+const PLANET_Y0 = 750, PLANET_GAP = 300;
+
+// ── Parts (15 of each) ──
+const HELMETS = [['clear', 'ฟองใส', '🫧', '#bfe7ff'], ['gold', 'กระจกทอง', '🥇', '#ffcc33'], ['blue', 'กระจกฟ้า', '🔵', '#4aa8e8'], ['pink', 'กระจกชมพู', '🌸', '#ff8fbf'], ['green', 'กระจกเขียว', '🟢', '#4fd88a'],
+  ['purple', 'กระจกม่วง', '🟣', '#b77dff'], ['mirror', 'กระจกเงา', '🪞', '#dfe6ee'], ['cat', 'หูแมว', '🐱', '#bfe7ff'], ['bunny', 'หูกระต่าย', '🐰', '#bfe7ff'], ['antenna', 'เสาอากาศ', '📡', '#bfe7ff'],
+  ['star', 'ดาวบนหัว', '⭐', '#fff3a0'], ['uni', 'เขายูนิคอร์น', '🦄', '#ffd6f0'], ['lamp', 'ไฟฉาย', '🔦', '#bfe7ff'], ['crown', 'มงกุฎ', '👑', '#ffe9a8'], ['fin', 'ครีบ', '🦈', '#bfe7ff']];
+const WINGS = [['rocket', 'ครีบจรวด', '🚀'], ['jet', 'ปีกเจ็ต', '✈️'], ['bird', 'ปีกนก', '🕊️'], ['butterfly', 'ผีเสื้อ', '🦋'], ['bat', 'ค้างคาว', '🦇'],
+  ['dragon', 'มังกร', '🐉'], ['angel', 'นางฟ้า', '😇'], ['solar', 'แผงโซลาร์', '☀️'], ['prop', 'ใบพัด', '🚁'], ['bee', 'ผึ้ง', '🐝'],
+  ['fairy', 'วิบวับ', '✨'], ['leaf', 'ใบไม้', '🍃'], ['ice', 'น้ำแข็ง', '🧊'], ['fire', 'ไฟ', '🔥'], ['rainbow', 'สายรุ้ง', '🌈']];
+const FLAMES = [['orange', 'ส้ม', '#ff8a2e'], ['blue', 'ฟ้า', '#38c8ff'], ['pink', 'ชมพู', '#ff4fd8'], ['green', 'เขียว', '#6dff5a'], ['purple', 'ม่วง', '#a46bff'],
+  ['gold', 'ทอง', '#ffcc33'], ['white', 'ขาว', '#ffffff'], ['red', 'แดง', '#ff4d5e'], ['rainbow', 'สายรุ้ง', ['#ff4d5e', '#ff9a2e', '#ffe94a', '#6dff5a', '#38c8ff', '#a46bff']], ['ice', 'น้ำแข็ง', ['#bff6ff', '#ffffff']],
+  ['candy', 'ลูกกวาด', ['#ff8fbf', '#ffffff']], ['galaxy', 'กาแล็กซี', ['#7a5cff', '#38f2ff', '#ff4fd8']], ['stars', 'ดาวระยิบ', '⭐'], ['hearts', 'หัวใจ', '💗'], ['bubbles', 'ฟองสบู่', '🫧']];
+const BADGES = [['star', 'ดาว', '⭐'], ['rocket', 'จรวด', '🚀'], ['moon', 'จันทร์', '🌙'], ['planet', 'ดาวเสาร์', '🪐'], ['sun', 'พระอาทิตย์', '☀️'],
+  ['earth', 'โลก', '🌍'], ['alien', 'เอเลี่ยน', '👽'], ['dino', 'ไดโนเสาร์', '🦖'], ['cat', 'แมว', '🐱'], ['dog', 'หมา', '🐶'],
+  ['unicorn', 'ยูนิคอร์น', '🦄'], ['bolt', 'สายฟ้า', '⚡'], ['heart', 'หัวใจ', '❤️'], ['rainbow', 'สายรุ้ง', '🌈'], ['robot', 'หุ่นยนต์', '🤖']];
+const flameOf = id => { const f = FLAMES.find(f => f[0] === id); return f ? f[2] : '#ff8a2e'; };
+const isEmoji = c => typeof c === 'string' && c[0] !== '#';
+const PARTS = [
+  { id: 'color', th: 'สีชุด', emoji: '🎨', options: fk.COLORS },
+  { id: 'helmet', th: 'หมวก', emoji: '🫧', options: HELMETS.map(([id, th, emoji]) => ({ id, th, emoji })) },
+  { id: 'wings', th: 'ปีก', emoji: '🪽', options: WINGS.map(([id, th, emoji]) => ({ id, th, emoji })) },
+  { id: 'flame', th: 'ไฟเจ็ต', emoji: '🔥', options: FLAMES.map(([id, th, c]) => isEmoji(c) ? { id, th, emoji: c } : { id, th, color: Array.isArray(c) ? `linear-gradient(90deg,${c.join(',')})` : c }) },
+  { id: 'badge', th: 'เข็มกลัด', emoji: '📛', options: BADGES.map(([id, th, emoji]) => ({ id, th, emoji })) },
+];
+
+// ── Emoji sprites (cached materials) ──
+const EMOJI = {};
+function emojiMat(e) {
+  if (EMOJI[e]) return EMOJI[e];
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d'); x.font = '100px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 64, 72);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (EMOJI[e] = new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+}
+const sprite = (e, s = 1) => { const m = new THREE.Sprite(emojiMat(e)); m.scale.setScalar(s); return m; };
+const glow = c => new THREE.MeshBasicMaterial({ color: c });
+const GEO = { sph: new THREE.SphereGeometry(1, 20, 14), cyl: new THREE.CylinderGeometry(1, 1, 1, 16), cone: new THREE.ConeGeometry(1, 1, 16), cone4: new THREE.ConeGeometry(1, 1, 4), ring: new THREE.TorusGeometry(1, .06, 8, 40) };
+
+// ── The astronaut: Summer in a space suit with a jetpack, faces +z (the camera) ──
+const astro = new THREE.Group(); scene.add(astro);
+let suit = null;
+function buildAstro(v) {
+  if (suit) astro.remove(suit.g);
+  const g = new THREE.Group(), s = kit.makeSummer(); g.add(s.g);
+  const C = v.color ? fk.colorOf(v.color) : '#f4f7fa', CD = shade(C, .82);
+  // recolour the yellow racing suit into the chosen suit colour
+  const Y = kit.mat('#ffd23f'), YS = kit.mat('#e8b417');
+  s.g.traverse(o => { if (o.isMesh) { if (o.material === Y) o.material = kit.mat(C); else if (o.material === YS) o.material = kit.mat(CD); else if (o.geometry && o.geometry.type === 'PlaneGeometry') o.visible = false; } });
+  const add = (geo, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, parent = s.body) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; parent.add(o); return o; };
+  const bx = (w, h, d, m, x, y, z, rx, ry, rz, parent) => add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz, parent);
+  // chest plate, shoulder pads, wrist and boot rings
+  bx(.4, .3, .06, kit.shiny('#f4f7fa'), 0, .68, .17); bx(.3, .06, .065, kit.shiny(CD), 0, .58, .175);
+  [-1, 1].forEach(k => { bx(.2, .1, .22, kit.shiny('#f4f7fa'), k * .28, .86, 0); });
+  [s.armL, s.armR].forEach(a => bx(.17, .06, .19, kit.shiny('#cfd6df'), 0, -.26, 0, 0, 0, 0, a));
+  [s.legL, s.legR].forEach(l => bx(.2, .06, .27, kit.shiny('#cfd6df'), 0, -.3, .03, 0, 0, 0, l));
+  // badge on the chest
+  const bd = BADGES.find(b => b[0] === v.badge); if (bd) { const sp = sprite(bd[2], .2); sp.position.set(0, .7, .22); s.body.add(sp); }
+  // helmet: a clear bubble (tinted), plus a topper
+  const H = HELMETS.find(h => h[0] === v.helmet) || HELMETS[0], hd = s.head;
+  add(GEO.sph, new THREE.MeshStandardMaterial({ color: H[3], transparent: true, opacity: .28, roughness: .05, metalness: .3, depthWrite: false }), 0, 0, 0, .5, .48, .48, 0, 0, 0, hd);
+  add(GEO.ring, kit.chrome('#cfd6df'), 0, -.33, 0, .42, .42, .42, Math.PI / 2, 0, 0, hd);
+  const t = H[0];
+  if (['gold', 'blue', 'pink', 'green', 'purple', 'mirror'].includes(t)) bx(.5, .14, .05, new THREE.MeshStandardMaterial({ color: H[3], roughness: .1, metalness: .8, transparent: true, opacity: .85 }), 0, .16, .4, 0, 0, 0, hd);
+  if (t === 'cat') [-1, 1].forEach(k => add(GEO.cone4, C, k * .24, .48, 0, .1, .2, .08, 0, 0, -k * .2, hd));
+  if (t === 'bunny') [-1, 1].forEach(k => bx(.1, .42, .06, '#ffffff', k * .13, .62, 0, 0, 0, k * .15, hd));
+  if (t === 'antenna') { add(GEO.cyl, kit.chrome('#cfd6df'), .2, .55, 0, .015, .3, .015, 0, 0, 0, hd); add(GEO.sph, glow('#ff4d5e'), .2, .72, 0, .05, .05, .05, 0, 0, 0, hd); }
+  if (t === 'star' || t === 'crown') { const sp = sprite(t === 'star' ? '⭐' : '👑', .32); sp.position.set(0, .62, 0); hd.add(sp); }
+  if (t === 'uni') add(GEO.cone, kit.chrome('#ffcc33'), 0, .6, .2, .06, .34, .06, .4, 0, 0, hd);
+  if (t === 'lamp') { add(GEO.cyl, kit.chrome('#cfd6df'), .3, .3, .1, .06, .14, .06, Math.PI / 2, 0, 0, hd); add(GEO.sph, glow('#fff6b0'), .3, .3, .18, .05, .05, .02, 0, 0, 0, hd); }
+  if (t === 'fin') bx(.05, .26, .36, C, 0, .55, -.05, 0, 0, 0, hd);
+  // jetpack on the back: tank, two nozzles, flames
+  bx(.42, .46, .2, kit.shiny('#e8ecf2'), 0, .7, -.26); bx(.44, .08, .22, kit.shiny(C), 0, .86, -.26);
+  const flames = [], fc = flameOf(v.flame), fcol = Array.isArray(fc) ? fc : [isEmoji(fc) ? '#ffd27a' : fc];
+  [-1, 1].forEach((k, i) => {
+    add(GEO.cyl, kit.chrome('#aeb8c4'), k * .12, .44, -.3, .07, .14, .07);
+    const f = add(GEO.cone, new THREE.MeshBasicMaterial({ color: fcol[i % fcol.length], transparent: true, opacity: .9 }), k * .12, .2, -.3, .07, .34, .07, Math.PI, 0, 0);
+    f.castShadow = false; flames.push(f);
+  });
+  // wings out to the sides of the pack
+  const W = v.wings || 'rocket', wings = [], spin = [];
+  const wing = (k, fn) => { const p = new THREE.Group(); p.position.set(k * .2, .78, -.3); s.body.add(p); fn(p, k); wings.push(p); };
+  const shapes = {
+    rocket: (p, k) => { add(GEO.cone4, kit.shiny(C), k * .22, -.05, 0, .16, .4, .04, 0, 0, -k * .5, p); bx(.06, .06, .06, glow('#ff4d5e'), k * .36, .08, 0, 0, 0, 0, p); },
+    jet: (p, k) => { bx(.62, .04, .2, kit.shiny('#f4f7fa'), k * .32, 0, 0, 0, 0, k * .1, p); bx(.1, .05, .22, kit.shiny(C), k * .6, .01, 0, 0, 0, 0, p); bx(.02, .04, .06, glow('#ff4d5e'), k * .64, .01, .12, 0, 0, 0, p); },
+    bird: (p, k) => [0, 1, 2].forEach(i => bx(.36 - i * .07, .04, .12, '#ffffff', k * (.18 + i * .12), -.04 - i * .07, 0, 0, 0, k * (.35 + i * .2), p)),
+    butterfly: (p, k) => { add(GEO.sph, kit.shiny('#ff8fbf'), k * .26, .12, 0, .22, .2, .02, 0, 0, -k * .3, p); add(GEO.sph, kit.shiny('#9a6fd0'), k * .2, -.16, 0, .14, .14, .02, 0, 0, k * .3, p); },
+    bat: (p, k) => [0, 1, 2].forEach(i => add(GEO.cone4, '#3a3f4b', k * (.14 + i * .14), -.06, 0, .08, .3, .02, 0, 0, Math.PI + k * (.2 - i * .25), p)),
+    dragon: (p, k) => { bx(.5, .04, .04, '#2f9a55', k * .25, .06, 0, 0, 0, -k * .25, p); [0, 1, 2].forEach(i => add(GEO.cone4, '#4fd88a', k * (.12 + i * .15), -.08, 0, .09, .28, .02, 0, 0, Math.PI, p)); },
+    angel: (p, k) => [0, 1, 2, 3].forEach(i => add(GEO.sph, '#ffffff', k * (.14 + i * .1), .08 - i * .07, 0, .1, .2, .03, 0, 0, k * .6, p)),
+    solar: (p, k) => { bx(.12, .03, .03, kit.chrome('#cfd6df'), k * .06, 0, 0, 0, 0, 0, p); bx(.46, .3, .02, kit.shiny('#2a4fa8'), k * .36, 0, 0, 0, 0, 0, p); [-.08, .08].forEach(y => bx(.46, .015, .025, '#cfd6df', k * .36, y, 0, 0, 0, 0, p)); },
+    prop: (p, k) => { if (k < 0) return; add(GEO.cyl, kit.chrome('#cfd6df'), -.2, .3, 0, .02, .3, .02, 0, 0, 0, p); const r = bx(.9, .02, .08, '#e4574f', -.2, .46, 0, 0, 0, 0, p); spin.push(r); },
+    bee: (p, k) => add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#dff4ff', transparent: true, opacity: .7 }), k * .22, .1, 0, .22, .12, .02, 0, 0, -k * .4, p),
+    fairy: (p, k) => { add(GEO.sph, new THREE.MeshStandardMaterial({ color: '#ffd6f8', transparent: true, opacity: .75, emissive: '#ff9ae0', emissiveIntensity: .3 }), k * .24, .1, 0, .22, .26, .02, 0, 0, -k * .2, p); const sp = sprite('✨', .2); sp.position.set(k * .34, .26, .05); p.add(sp); },
+    leaf: (p, k) => add(GEO.sph, '#4fb86a', k * .28, 0, 0, .3, .1, .02, 0, 0, k * .3, p),
+    ice: (p, k) => [0, 1, 2].forEach(i => add(GEO.cone4, new THREE.MeshStandardMaterial({ color: '#bff6ff', transparent: true, opacity: .85, roughness: .1 }), k * (.14 + i * .13), .05, 0, .07, .32 - i * .06, .03, 0, 0, -k * (.6 + i * .25), p)),
+    fire: (p, k) => [0, 1, 2].forEach(i => add(GEO.cone, glow(['#ff4d5e', '#ff9a2e', '#ffe066'][i]), k * (.14 + i * .12), .05, 0, .07, .34 - i * .07, .03, 0, 0, -k * (.7 + i * .2), p)),
+    rainbow: (p, k) => ['#ff4d5e', '#ff9a2e', '#ffe94a', '#4fd88a', '#4aa8e8', '#9a6fd0'].forEach((c, i) => bx(.5, .035, .03, c, k * .28, .1 - i * .04, 0, 0, 0, -k * .25, p)),
+  };
+  [-1, 1].forEach(k => wing(k, shapes[W] || shapes.rocket));
+  // flying pose: leaning a little forward, one fist up
+  s.legL.rotation.x = .25; s.legR.rotation.x = .1;
+  g.scale.setScalar(.9);
+  astro.add(g);
+  suit = { g, s, flames, wings, spin, trailEm: isEmoji(fc) ? fc : null, trailCols: fcol };
+  return suit;
+}
+
+// ── The world: launch pad on the grass, clouds, stars, planets; the background darkens as we climb ──
+scene.background = new THREE.Color(LAYERS[0].bg);
+hemi.intensity = 1.1;
+const ground = new THREE.Group(); scene.add(ground);
+{
+  const grass = new THREE.Mesh(new THREE.BoxGeometry(80, 2, 30), mat('#7cc66b')); grass.position.set(0, -1.6, -8); grass.receiveShadow = true; ground.add(grass);
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.8, .3, 32), mat('#8a93a3')); pad.position.y = -.5; pad.receiveShadow = true; ground.add(pad);
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, .05, 32), mat('#ffc93c')); ring.position.y = -.33; ground.add(ring);
+  // launch tower
+  const tw = new THREE.Group(); tw.position.set(-2.6, -.6, -1); ground.add(tw);
+  for (let i = 0; i < 6; i++) { kit.box(tw, .5, .06, .5, '#e4574f', 0, i * .9 + .2, 0); [-1, 1].forEach(a => [-1, 1].forEach(b => kit.box(tw, .06, .9, .06, '#cfd6df', a * .22, i * .9 + .65, b * .22))); }
+  kit.box(tw, 1.2, .08, .1, '#cfd6df', .7, 3.4, 0);
+  // little city and hills far back
+  for (let i = 0; i < 14; i++) { const h = rand(1, 4), b = new THREE.Mesh(kit.UNIT, mat(fk.pick(['#f4f7fa', '#cfd6df', '#ffd9a8', '#a8d4ff', '#ffb3c7']))); b.scale.set(rand(1, 2), h, 1.2); b.position.set(-20 + i * 3 + rand(-.5, .5), -.6 + h / 2, -14 - rand(0, 4)); ground.add(b); }
+  [[-14, 6], [12, 7], [0, 5]].forEach(([x, r]) => { const h = new THREE.Mesh(GEO.sph, mat('#5fae5a')); h.scale.set(r * 1.6, r * .6, r); h.position.set(x, -1, -22); ground.add(h); });
+  // a sign
+  const sign = kit.labelSprite('🚀 ฐานปล่อยจรวด', .5); sign.position.set(2.4, .9, 0); ground.add(sign);
+}
+const clouds = [];
+function puff(x, y, z, s) {
+  const c = new THREE.Group(); [[0, 0, 1], [.9, -.1, .75], [-.9, -.15, .7], [.4, .4, .7], [-.4, .35, .65]].forEach(([a, b, r]) => { const m = new THREE.Mesh(GEO.sph, mat('#ffffff')); m.scale.setScalar(r); m.position.set(a, b, 0); c.add(m); });
+  c.scale.setScalar(s); c.position.set(x, y, z); scene.add(c); clouds.push(c); return c;
+}
+for (let i = 0; i < 26; i++) puff(rand(-16, 16), rand(10, 330), rand(-14, -5), rand(.8, 2.2));
+// stars: a field that follows the camera in steps, fading in high up
+const starGeo = new THREE.BufferGeometry(), sp = [];
+for (let i = 0; i < 700; i++) sp.push(rand(-40, 40), rand(0, 120), rand(-30, -12));
+starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+const starMat = new THREE.PointsMaterial({ color: '#ffffff', size: .22, transparent: true, opacity: 0 });
+const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
+// planets drift past far back
+const planets = [];
+function makePlanet(i) {
+  const P = PLANETS[i % PLANETS.length], g = new THREE.Group();
+  const ball = new THREE.Mesh(GEO.sph, new THREE.MeshStandardMaterial({ color: P.c, roughness: .9 })); ball.scale.setScalar(P.r); g.add(ball);
+  if (P.bands) [-.4, 0, .35].forEach(y => { const b = new THREE.Mesh(GEO.sph, mat(shade(P.c, .8))); b.scale.set(P.r * 1.005, P.r * .12, P.r * 1.005); b.position.y = y * P.r; g.add(b); });
+  if (P.ring) { const r = new THREE.Mesh(new THREE.TorusGeometry(P.r * 1.6, P.r * .18, 4, 60), new THREE.MeshStandardMaterial({ color: shade(P.c, 1.1), roughness: .9 })); r.rotation.set(1.2, .2, 0); r.scale.z = .15; g.add(r); }
+  if (i % PLANETS.length === 0) [[.3, .4, .2], [-.4, -.1, .25], [.1, -.5, .15]].forEach(([x, y, r]) => { const c = new THREE.Mesh(GEO.sph, mat('#b8b8ae')); c.scale.setScalar(P.r * r); c.position.set(x * P.r, y * P.r, P.r * .86); g.add(c); });
+  const y = PLANET_Y0 + i * PLANET_GAP;
+  g.position.set((i % 2 ? -1 : 1) * rand(9, 13), y, -32); scene.add(g);
+  planets.push({ g, i, y, P, passed: false });
+}
+
+// ── Game state ──
+let state = 'gate', chooser = null, startTimer = null, score = 0, hearts = HEARTS, alt = 0, ax = 0, climb = CLIMB0, bank = 0;
+let starsGot = 0, safe = 0, dashT = 0, dashGap = 0, shieldT = 0, rowAt = 8, layerI = 0, planetN = 0, nextPlanet = 0, trailT = 0;
+let things = [], pickups = [], puffs = [];
+const keys = { x: 0, y: 0 };
+const hud = fk.hud('กม.');
+const total = () => Math.floor(alt * KM) + starsGot * 10 + Math.floor(score);
+function showHud() {
+  hud.set('❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(HEARTS - Math.max(0, hearts)) + (shieldT > 0 ? ' 🛡️' : ''), Math.floor(alt * KM), `⭐ ${starsGot} · ${total()}`);
+  const b = $('dashBtn'), t = dashGap > 0 ? `🚀 ${dashGap.toFixed(1)}` : '🚀 พุ่ง';
+  if (b.textContent !== t) b.textContent = t; b.disabled = dashGap > 0;
+  // the side meter: where we are between the ground and the next planet
+  const goal = PLANET_Y0 + Math.max(0, planetN) * PLANET_GAP;
+  $('meterMe').style.top = (100 - clamp(alt / goal, 0, 1) * 100) + '%';
+}
+// how wide the play area is (the camera sees less on a tall phone)
+const camD = () => innerWidth < innerHeight ? 16 : 13;
+const halfW = () => clamp(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camD() * camera.aspect - .9, 2.4, 7);
+const ASTRO_SCALE = 1.3, HIT_Y = 1;
+function clearAll() {
+  clearInterval(startTimer);
+  things.forEach(o => scene.remove(o.s)); things = [];
+  pickups.forEach(p => scene.remove(p.s)); pickups = [];
+  puffs.forEach(p => scene.remove(p.s)); puffs = [];
+  planets.forEach(p => scene.remove(p.g)); planets.length = 0;
+}
+function newRun() {
+  clearAll();
+  score = 0; hearts = HEARTS; alt = 0; ax = 0; climb = CLIMB0; starsGot = 0; safe = 0; dashT = 0; dashGap = 0; shieldT = 0; rowAt = 9; layerI = 0; planetN = 0; nextPlanet = 0;
+  for (let i = 0; i < 2; i++) makePlanet(i);
+  hud.show(true); $('pads').classList.add('show');
+  state = 'ready'; camReady = false; showHud();
+  let k = 3;
+  const tick = () => {
+    if (fk.paused) return;
+    if (k > 0) { fk.banner(k, 750); kit.tones([330], .1); k--; return; }
+    clearInterval(startTimer); state = 'run';
+    fk.banner('🚀 ' + SHOUT_TH, 2200); fk.say(SHOUT_EN, SHOUT_TH);
+    kit.tones([262, 330, 392, 523, 659, 784, 1047], .07);
+    fx.burst(0, 0, 0, ['#ffffff', '#ffd27a', '#ff8a2e', '#cfd6df'], 50);
+    setTimeout(() => { if (state === 'run') fk.caption('จอย ◀ ▶ บินหลบ  ▲ เร็วขึ้น  🚀 พุ่ง  เก็บ ⭐ 🛡️ ❤️', 4000); }, 2400);
+  };
+  tick(); startTimer = setInterval(tick, 850);
+}
+// a row of things to dodge, picked from the layer we are flying into
+function spawnRow() {
+  const y = alt + 14, W = halfW(), L = LAYERS[layerAt(y)], hard = clamp(alt / 900, 0, 1);
+  const n = Math.min(W < 4 ? 2 : 3, 1 + (Math.random() < .25 + hard * .45 ? 1 : 0) + (alt > 500 && Math.random() < hard * .3 ? 1 : 0));
+  const xs = [];
+  for (let i = 0; i < n; i++) {
+    let x; let tries = 0; do { x = rand(-W, W); tries++; } while (xs.some(o => Math.abs(o - x) < 2.4) && tries < 12); xs.push(x);
+    const e = fk.pick(L.foes), o = { e, x, y: y + rand(-1, 1), vx: 0, vy: 0, r: .55, t: rand(0, 6), s: sprite(e, 1.25) };
+    if (e === '🐦' || e === '✈️' || e === '🚁' || e === '🛸' || e === '🛰️') { o.vx = (Math.random() < .5 ? -1 : 1) * rand(1.2, 2.4) * (e === '✈️' ? 1.6 : 1); if (e !== '🛰️' && o.vx > 0) o.s.scale.x *= -1; }
+    if (e === '🎈') o.vy = rand(.6, 1.2);
+    if (e === '☄️') { o.vy = -rand(2, 3.5); o.vx = rand(-1, 1); }
+    if (e === '🌩️') { o.s.scale.setScalar(1.6); o.r = .75; }
+    if (e === '✈️' && o.vx < 0) o.s.scale.x = -Math.abs(o.s.scale.x);
+    o.s.position.set(o.x, o.y, 0); scene.add(o.s); things.push(o);
+  }
+  // a little line of stars in a gap, sometimes a shield or a heart
+  if (Math.random() < .7) {
+    let x = rand(-W, W), tries = 0; while (xs.some(o => Math.abs(o - x) < 1.8) && tries++ < 12) x = rand(-W, W);
+    for (let i = 0; i < 3; i++) addPickup('⭐', x, y + 2 + i * 1.3);
+  }
+  if (Math.random() < .06) addPickup('🛡️', rand(-W, W) * .8, y + 6);
+  else if (hearts < HEARTS && Math.random() < .05) addPickup('❤️', rand(-W, W) * .8, y + 6);
+}
+function addPickup(e, x, y) { const s = sprite(e, e === '⭐' ? .8 : 1.1); s.position.set(x, y, 0); scene.add(s); pickups.push({ e, x, y, s, t: rand(0, 6) }); }
+function hurt(o) {
+  if (dashT > 0 || safe > 0) return;
+  if (shieldT > 0) { shieldT = 0; safe = 1; kit.tones([700, 500], .05); fk.caption('🛡️ โล่ช่วยไว้!', 1200); fx.burst(ax, alt + HIT_Y, .5, ['#bfe7ff', '#ffffff'], 20); return; }
+  hearts--; safe = SAFE; kit.tones([300, 200, 120], .07, 'square', .1);
+  fx.burst(ax, alt + HIT_Y, .5, ['#ffffff', '#ff4d5e', '#ffd27a'], 22);
+  if (o) o.dead = true;
+  showHud();
+  if (hearts <= 0) return over();
+  fk.banner('💥 โดนแล้ว!', 900); fk.caption(hearts === 1 ? 'เหลือ 1 หัวใจ ระวังนะ ❤️ กด 🚀 พุ่งหลบได้' : 'ไม่เป็นไร บินต่อ! 💪', 1800);
+}
+function dash() { if (state !== 'run' || fk.paused || dashGap > 0) return; dashT = DASH_TIME; dashGap = DASH_GAP; kit.tones([392, 523, 784, 1047], .04); showHud(); }
+function over() {
+  state = 'over'; hud.show(false); $('pads').classList.remove('show');
+  const km = Math.floor(alt * KM), record = fk.saveBest('astro', total());
+  const far = planetN > 0 ? PLANETS[(planetN - 1) % PLANETS.length] : null;
+  fk.say(record ? 'New record! You flew so high!' : 'Great flying, astronaut!', record ? 'สถิติใหม่ บินสูงมาก' : 'บินเก่งมาก นักบินอวกาศ');
+  if (record) kit.cheer();
+  setTimeout(() => fk.result({
+    emoji: record ? '🏆' : '🧑‍🚀', title: record ? 'สถิติใหม่!' : 'บินเก่งมาก!',
+    lines: [`🚀 บินสูง ${km} กม. (${LAYERS[layerI].th})`, far ? `${far.em} บินผ่าน${far.th}แล้ว!` : '🌍 ยังไม่พ้นโลก ลองอีกนะ', `⭐ เก็บดาว ${starsGot} ดวง`, `⭐ คะแนน ${total()} · 🏆 สูงสุด ${fk.best('astro')}`],
+    buttons: [{ text: '🔄 บินอีก', fn: newRun }, { text: '🛠️ แต่งชุด', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
+  }), 1000);
+}
+function toBuild() { clearAll(); state = 'dress'; alt = 0; ax = 0; camReady = false; hud.show(false); $('pads').classList.remove('show'); chooser.show(true); }
+
+const saved = Object.assign({}, fk.load().astro || {});
+fk.mathGate(() => {
+  state = 'dress'; fk.caption('🛠️ แต่งชุดนักบินอวกาศของเราเอง'); fk.say('Let\'s dress up the astronaut!', 'แต่งชุดนักบินอวกาศเลย');
+  chooser = fk.chooser({
+    cats: PARTS, value: saved, doneText: '🚀 Start!',
+    onPick: (c, id, v) => { buildAstro(v); fk.write({ astro: Object.assign({}, v) }); },
+    onComplete: () => { fx.burst(0, 1.4, 0); kit.cheer(); fk.banner('🧑‍🚀 พร้อมบิน!'); },
+    onDone: newRun,
+  });
+});
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
+// ── Controls: joystick (◀ ▶ slide, ▲ faster, ▼ slower), arrows / WASD, 🚀 (Space) ──
+const joy = fk.joystick($('joy'));
+fk.hold($('dashBtn'), dash);
+const KX = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }, KY = { ArrowUp: 1, w: 1, ArrowDown: -1, s: -1 };
+addEventListener('keydown', e => {
+  if (!['run', 'ready'].includes(state)) return;
+  if (KX[e.key]) { keys.x = KX[e.key]; e.preventDefault(); }
+  if (KY[e.key]) { keys.y = KY[e.key]; e.preventDefault(); }
+  if (e.key === ' ' && !e.repeat) { e.preventDefault(); dash(); }
+});
+addEventListener('keyup', e => { if (KX[e.key] === keys.x) keys.x = 0; if (KY[e.key] === keys.y) keys.y = 0; });
+addEventListener('blur', () => { keys.x = keys.y = 0; });
+
+// ── Camera: side-on, following the astronaut up; close and turning while dressing ──
+let camReady = false;
+const want = new THREE.Vector3(), tgt = new THREE.Vector3();
+const portrait = () => innerWidth < innerHeight;
+function setCam(dt) {
+  const inGame = ['ready', 'run', 'over'].includes(state);
+  if (!inGame) {
+    if (fk.sideTray()) { want.set(1.6, 1.6, 4.6); tgt.set(1.6, 1, 0); }
+    else { want.set(0, 1.6, portrait() ? 7.6 : 5.6); tgt.set(0, portrait() ? .5 : .9, 0); }
+  } else { want.set(ax * .25, alt + (portrait() ? 4 : 3), camD()); tgt.set(ax * .25, alt + (portrait() ? 4 : 3.2), 0); }
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; }
+  else { const k = 1 - Math.exp(-dt * (inGame ? 8 : 5)); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
+  const fov = inGame ? (portrait() ? 62 : 50) : (portrait() ? 46 : 36);
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+
+const bgA = new THREE.Color(), bgB = new THREE.Color();
+function skyColour() {
+  const i = layerAt(alt), a = LAYERS[i], b = LAYERS[i + 1];
+  if (!b) { scene.background.set(a.bg); return; }
+  const t = clamp((alt - a.y) / (b.y - a.y), 0, 1);
+  scene.background.copy(bgA.set(a.bg)).lerp(bgB.set(b.bg), t * t);
+}
+function game(dt) {
+  if (state !== 'run') return;
+  const W = halfW(), ix = clamp(joy.x + keys.x, -1, 1), iy = clamp(joy.y + keys.y, -1, 1);
+  ax = clamp(ax + ix * SIDE_SPEED * dt, -W, W);
+  bank += (ix * .45 - bank) * (1 - Math.exp(-dt * 8));
+  climb = Math.min(CLIMB_MAX, CLIMB0 + alt * CLIMB_UP);
+  const v = climb * (1 + iy * .4) * (dashT > 0 ? DASH : 1);
+  alt += v * dt; score += dt;
+  safe = Math.max(0, safe - dt); dashT = Math.max(0, dashT - dt); dashGap = Math.max(0, dashGap - dt); shieldT = Math.max(0, shieldT - dt);
+  // a new layer of sky
+  const li = layerAt(alt);
+  if (li !== layerI) { layerI = li; const L = LAYERS[li]; fk.banner(`✨ ถึง${L.th}แล้ว!`, 1600); fk.say(li === 3 ? 'We made it to space!' : `Now we are in ${L.en}!`, li === 3 ? 'ถึงอวกาศแล้ว' : `ถึง${L.th}แล้ว`); kit.cheer(); fx.burst(ax, alt + 2, 0, undefined, 30); }
+  // planets: keep two ahead, cheer as we pass each one
+  planets.forEach(p => { if (!p.passed && alt > p.y) { p.passed = true; planetN = p.i + 1; score += 100; fk.banner(`${p.P.em} ผ่าน${p.P.th}!`, 1800); fk.say(`We flew past ${p.P.en}!`, `บินผ่าน${p.P.th}แล้ว`); kit.cheer(); makePlanet(planets.length ? planets[planets.length - 1].i + 1 : 0); } });
+  for (let i = planets.length - 1; i >= 0; i--) if (planets[i].y < alt - 80) { scene.remove(planets[i].g); planets.splice(i, 1); }
+  // rows of things
+  if (alt >= rowAt) { spawnRow(); rowAt = alt + Math.max(GAP_MIN, GAP0 - alt * .004) * rand(.85, 1.15) * (W < 4 ? 1.2 : 1); }
+  const me = new THREE.Vector2(ax, alt + HIT_Y);
+  things.forEach(o => {
+    o.t += dt; o.x += o.vx * dt; o.y += o.vy * dt;
+    if (o.vx && Math.abs(o.x) > W + 1.5) { o.vx = -o.vx; o.s.scale.x = -o.s.scale.x; }
+    let wob = 0; if (o.e === '🐦' || o.e === '👾') wob = Math.sin(o.t * 3) * .4; if (o.e === '🎈') wob = Math.sin(o.t * 1.5) * .3;
+    o.s.position.set(o.x + (o.e === '🎈' ? wob : 0), o.y + (o.e !== '🎈' ? wob : 0), 0);
+    if (o.e === '☄️' || o.e === '🪨') o.s.material.rotation = 0;
+    if (!o.dead && me.distanceTo(new THREE.Vector2(o.s.position.x, o.s.position.y)) < o.r + .45) hurt(o);
+    if (o.y < alt - 10 || o.y > alt + 30) o.dead = true;
+  });
+  pickups.forEach(p => {
+    p.t += dt; p.s.position.y = p.y + Math.sin(p.t * 4) * .12;
+    if (!p.used && Math.hypot(p.x - ax, p.y - (alt + HIT_Y)) < 1.1) {
+      p.used = true;
+      if (p.e === '⭐') { starsGot++; kit.tones([880, 1320], .04, 'sine', .07); }
+      if (p.e === '🛡️') { shieldT = SHIELD_TIME; kit.tones([523, 784, 1047], .05); fk.caption('🛡️ ได้โล่ฟองสบู่! ชนได้ 1 ครั้ง', 1600); }
+      if (p.e === '❤️') { hearts = Math.min(HEARTS, hearts + 1); kit.tones([523, 659, 784], .06); fk.caption('❤️ ได้หัวใจคืน!', 1200); }
+      fx.burst(p.x, p.y, .3, ['#ffe94a', '#ffffff'], 10);
+    }
+    if (p.y < alt - 10) p.used = true;
+  });
+  const gone = arr => { for (let i = arr.length - 1; i >= 0; i--) if (arr[i].dead || arr[i].used) { scene.remove(arr[i].s); arr.splice(i, 1); } };
+  gone(things); gone(pickups);
+  showHud();
+}
+// jet trail puffs (and ⭐ / 💗 / 🫧 for the emoji flames)
+function trail(dt, time) {
+  const flying = state === 'run' || (state === 'over' && hearts > 0);
+  trailT -= dt;
+  if (flying && suit && trailT <= 0) {
+    trailT = dashT > 0 ? .03 : .07;
+    const s = suit.trailEm ? sprite(suit.trailEm, .35) : new THREE.Sprite(new THREE.SpriteMaterial({ color: fk.pick(suit.trailCols), transparent: true, opacity: .8, depthWrite: false }));
+    if (!suit.trailEm) s.scale.setScalar(.3);
+    s.position.set(ax + rand(-.12, .12), alt + .05, -.3); scene.add(s);
+    puffs.push({ s, life: 1, vx: rand(-.4, .4) });
+  }
+  for (let i = puffs.length - 1; i >= 0; i--) {
+    const p = puffs[i]; p.life -= dt * 1.4; p.s.position.x += p.vx * dt;
+    p.s.material.opacity = Math.max(0, p.life) * (suit && suit.trailEm ? 1 : .8);
+    if (!suit || !suit.trailEm) p.s.scale.setScalar(.3 + (1 - p.life) * .5);
+    if (p.life <= 0) { scene.remove(p.s); if (!suit || !suit.trailEm) p.s.material.dispose(); puffs.splice(i, 1); }
+  }
+}
+let shieldBall = new THREE.Mesh(GEO.sph, new THREE.MeshStandardMaterial({ color: '#bfe7ff', transparent: true, opacity: .25, roughness: .1, depthWrite: false })); shieldBall.scale.setScalar(1.05); astro.add(shieldBall);
+function update(dt, time) {
+  if (!fk.paused) game(dt);
+  const inGame = ['ready', 'run', 'over'].includes(state);
+  if (suit) {
+    const s = suit.s;
+    if (inGame) {
+      astro.position.set(ax, alt, 0); astro.rotation.set(0, 0, -bank); astro.scale.setScalar(ASTRO_SCALE);
+      s.body.rotation.x = state === 'ready' ? 0 : -.18;
+      s.armR.rotation.z = state === 'ready' ? 0 : 2.7; s.armL.rotation.z = state === 'ready' ? 0 : -.35;
+      s.armL.rotation.x = s.armR.rotation.x = 0;
+      suit.g.rotation.y = state === 'ready' ? 0 : .35;
+    } else {
+      astro.position.set(0, Math.sin(time * 2) * .06, 0); astro.rotation.set(0, 0, 0); astro.scale.setScalar(1);
+      suit.g.rotation.y = time * .6; s.body.rotation.x = 0; s.armR.rotation.z = 0; s.armL.rotation.z = 0;
+      kit.poseSummer(s, time, 'idle');
+    }
+    const on = state === 'run' ? (dashT > 0 ? 1.9 : 1) : (state === 'ready' ? .35 : .5);
+    suit.flames.forEach((f, i) => { f.scale.set(.07, .34 * on * (1 + Math.sin(time * 40 + i) * .2), .07); f.position.y = .44 - .17 * on * (1 + Math.sin(time * 40 + i) * .2) - .04; });
+    suit.wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * Math.sin(time * (suit.flap ? 10 : 2)) * .06; });
+    suit.spin.forEach(m => { m.rotation.y += dt * 20; });
+    astro.visible = !(safe > 0 && Math.sin(time * 26) > .3);
+  }
+  shieldBall.visible = shieldT > 0 && inGame; if (shieldBall.visible) { shieldBall.position.y = .75; shieldBall.material.opacity = .2 + Math.sin(time * 6) * .06 + (shieldT < 2 ? Math.sin(time * 20) * .1 : 0); }
+  ground.visible = alt < 60; skyColour();
+  starMat.opacity = clamp((alt - 260) / 200, 0, 1);
+  stars.position.y = Math.floor(alt / 60) * 60 - 40;
+  clouds.forEach(c => { c.position.x += dt * .4; if (c.position.x > 18) c.position.x = -18; c.visible = Math.abs(c.position.y - alt) < 30; });
+  planets.forEach(p => { p.g.rotation.y += dt * .1; });
+  trail(dt, time);
+  sun.position.set(ax + 6, alt + 14, 10); sun.target.position.set(ax, alt, 0);
+  fx.update(dt); setCam(dt);
+}
+buildAstro(saved);
+stage.start(update);
+window.__worldReady = true;
+document.getElementById('fallback').classList.remove('show');
+// For tests: run(sec, auto) plays without drawing; auto = slide away from the nearest thing above, toward stars
+window.__astro = { fk, state: () => state, chooser: () => chooser, dash,
+  info: () => ({ score: total(), hearts, km: Math.floor(alt * KM), alt: Math.floor(alt), stars: starsGot, layer: LAYERS[layerI].en, planets: planetN, things: things.length, w: +halfW().toFixed(1) }),
+  run(sec, auto, dt = 1 / 60) {
+    for (let t = 0; t < sec && state === 'run'; t += dt) {
+      if (auto) {
+        const near = things.filter(o => o.y > alt - .2 && o.y < alt + 4.5 && Math.abs(o.x - ax) < 1.6).sort((a, b) => a.y - b.y)[0];
+        const W = halfW();
+        if (near) keys.x = near.x > ax ? (ax > -W + .5 ? -1 : 1) : (ax < W - .5 ? 1 : -1);
+        else { const st = pickups.filter(p => p.y > alt && p.y < alt + 6)[0]; keys.x = st ? Math.sign(st.x - ax) * (Math.abs(st.x - ax) > .3 ? 1 : 0) : 0; }
+      }
+      game(dt);
+    }
+    keys.x = keys.y = 0;
+    return this.info();
+  } };
+</script>
+</body>
+</html>
