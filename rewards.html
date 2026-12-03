@@ -111,7 +111,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.8"></script>
+<script src="world-kit.js?v=2.9"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -146,7 +146,7 @@ const REASONS = [
 
 const kit = WorldKit(THREE, OrbitControls);
 const { box } = kit;
-const stage = kit.createStage({ canvas: document.getElementById('world') });
+const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true });
 const { scene, camera, controls } = stage;
 controls.minDistance = 7; controls.maxDistance = 30;
 controls.minPolarAngle = .4; controls.maxPolarAngle = 1.4;

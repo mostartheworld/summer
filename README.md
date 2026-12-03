@@ -4,7 +4,7 @@
 
 - Stack: pure `HTML / CSS / JavaScript` (no build step, no framework)
 - UX goals: big buttons, forgiving interactions, English-first with Thai hints
-- Last updated: 2026-11-30
+- Last updated: 2026-12-03
 - Look: the kids' side is one 3D voxel island world (Three.js) — Summer, in his yellow racing suit, walks to each activity
 
 ## Quick start
@@ -16,7 +16,7 @@
 
 | Page | What it is | Status |
 |------|------------|--------|
-| `index.html` | 🏝️ 3D island home — 2 tall floors + hill, glass lifts between floors, waterfall, 15 unique buildings, day/night + weather (rain umbrella, snowmen) + festivals (Christmas, Loy Krathong), rotating mini-map; walk/tap Summer to a building to enter each activity | ✅ Ready |
+| `index.html` | 🏝️ 3D island home (realistic look from `town-look.js`: tiled roofs, glass windows, panelled doors, round trees, grass tufts, painted dirt paths + stone plaza, shiny pond, rocky floating base, soft clouds) — 2 tall floors + hill, glass lifts between floors, waterfall, 15 unique buildings, day/night + weather (rain umbrella, snowmen) + festivals (Christmas, Loy Krathong), rotating mini-map; walk/tap Summer to a building to enter each activity | ✅ Ready |
 | `menu.html` | Classic card menu (all pages + parent tools); badges show ✨3D / 🏝️ island-theme pages | ✅ Ready |
 | `24_question.html` | ✨3D picnic — roll the big die, a topic chest opens with a conversation question; 🇹🇭/🇬🇧 toggle, progress saved | ✅ Ready |
 | `robot_game.html` | ✨3D robot workshop — 4 levels Noob/Pro/Hacker/God (5–12 parts), endless random colours (tap a part to recolour or restyle), lessons per part | ✅ Ready |
@@ -39,6 +39,7 @@
 | `runner.html` | ✨3D Arcade game — Grade-1 sum → choose an outfit (suit, hat, back, shoes — 15 each) → jump over block monsters | ✅ Ready |
 | `space.html` | ✨3D Arcade game — Grade-1 sum → build a spaceship (nose, wings, engine, colour — 15 each) → joystick dodge and shoot meteors | ✅ Ready |
 | `sub.html` | ✨3D Arcade game — Grade-1 sum → build a submarine (windscreen, body, wings, wing propellers, boost pipes, colour — 15 each) → dive looking straight ahead, joystick up/down/left/right, dodge sea animals (🚀 boost, 📡 sonar, ⚪ pearls); 8 bumps and it sinks → tap 🏊 to swim up to the island | ✅ Ready |
+| `town-look.js` | Realistic look for the island and houses (ES module): pitched / hipped / barn roofs with clay tiles, framed windows, doors, instanced round trees + pines, grass tufts, flowers, puffy clouds, floating rock + islets, rippling water, waterfall; `look.bake(group)` merges still parts into one mesh per material so phones draw far less | ✅ Ready |
 | `space-look.js` | Shared realistic look for the flying games (blaster, space, sky): bloom glow, painted-metal hulls with panel lines, nebula backdrop, rocky asteroids, textured planets, fiery explosions. All textures are drawn in code. Drops the glow pass by itself on slow phones. Daylight pages pass `{ env: false, threshold: 2.2 }` | ✅ Ready |
 | `blaster.html` | ✨3D Arcade game — Grade-1 sum → build a fighter (nose, wings, engine, gun, colour — 15 each) → original side-scrolling shooter: the gun fires by itself, joystick flies anywhere, shoot space bugs / UFOs / asteroids / jellies in open space (no ground), ⚡ orbs power up (double → triple → buddy bot → bubble shield), 💥 clears the screen, a boss ends each stage (5 planets, each with its own nebula colours); realistic look from space-look.js | ✅ Ready |
 | `sky.html` | ✨3D Arcade game — Grade-1 sum → build a plane (nose, wings, engine, gun, colour — 15 each) → original top-view shooter flying up the screen over sea / islands / forest / city; auto-fire, joystick; pick-ups ⚡ gun, 🛡️ spinning shields, 🔦 long beam, 💣 wide bombs; adaptive difficulty (skill rises while you do well, drops when hit: more / faster enemies); iron-whale boss each stage | ✅ Ready |
@@ -59,4 +60,4 @@
 - `home.html` is a simple redirect to `index.html` (handy for some hosting setups).
 - When world-kit.js or floor-kit.js changes, bump the `?v=` on their script tags in every page (phones keep old copies cached otherwise).
 - Games share `floor-kit.js` (`GAMES` is the Arcade list, `FLOORS` what the lift offers): maths gate, the part picker (15 options per part, the row scrolls sideways), the round joystick (`fk.joystick`, pointer capture so holding never sticks) and the 15 shared colours (`fk.COLORS`), plus the voice: `fk.say(en, th)` speaks English by default, and the EN / ไทย button at the top of every floor switches to Thai (saved as `voice`).
-- Shared 3D files: `world-kit.js` (Three.js helpers: Summer avatar, stage, coins, confetti, sound/TTS), `world-theme.css` (UI for full-3D pages), `world-shell.js` (adds the island top bar + small 3D backdrop to text/quiz pages: satit_exam, mrbeast_lab).
+- Shared 3D files: `world-kit.js` (Three.js helpers: Summer avatar, stage, coins, confetti, sound/TTS; soft-edged boxes `kit.roundGeo`, code-drawn surfaces `kit.tex` / `kit.surface` (wood, plaster, brick, roof tiles, stone, rock, bark, grass…), `kit.rock` floating base, `kit.tree`; `createStage({ dress: true })` = blue sky + `kit.dress(scene)` gives grass / soil / wood real grain and everything else a soft painted grain, used by every floor-1 activity), `world-theme.css` (UI for full-3D pages), `world-shell.js` (adds the island top bar + small 3D backdrop to text/quiz pages: satit_exam, mrbeast_lab).

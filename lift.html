@@ -91,7 +91,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.8</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.9</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -113,8 +113,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.8"></script>
-<script src="floor-kit.js?v=2.8"></script>
+<script src="world-kit.js?v=2.9"></script>
+<script src="floor-kit.js?v=2.9"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -129,7 +129,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '2.8';                 // change this when there is something new → What's New pops up again
+const VERSION = '2.9';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -139,7 +139,7 @@ kit.bindFadeLinks();
 // This browser session has met the lift, so "back to the island" goes straight to the island from now on
 try { sessionStorage.setItem('summerWorld.inside', '1'); sessionStorage.setItem('summerWorld.started', '1'); } catch (e) {}
 
-const stage = kit.createStage({ canvas: document.getElementById('world'), shadowSize: 14 });
+const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true, shadowSize: 14 });
 const { scene, camera, controls } = stage;
 stage.sun.position.set(7, 16, -18);      // the lobby wall faces −z, so the sun shines on it from there
 controls.enabled = false; controls.enableDamping = false;
@@ -204,7 +204,7 @@ part(lobby, 4.6, .22, .3, '#f59e0b', 0, 3.6, -2.1);
 const sign = kit.labelSprite("🛗 SUMMER'S LIFT", .8); sign.position.set(0, 4.5, -2.4); lobby.add(sign);
 [-3.6, 3.6].forEach(x => {
   part(lobby, .9, .8, .9, '#c9743c', x, .4, -2.9);
-  [[.9, 1.2], [.65, 1.75], [.35, 2.2]].forEach(([w, y], i) => part(lobby, w, .6, w, i % 2 ? '#86c962' : '#5fae58', x, y, -2.9));
+  kit.tree(lobby, x, .55, -2.9, .85, '#5fae58', 'pine');
 });
 part(lobby, 1.5, .02, 5.5, '#e0457a', 0, .015, -5);   // red carpet
 const call = part(lobby, .3, .45, .08, '#e4eaf1', 1.75 + .75, 1.45, -2.1);
@@ -329,9 +329,9 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
+  { em: '🏡', b: 'ชั้น 1 สมจริงขึ้น', t: 'หลังคากระเบื้อง หน้าต่างกระจก ต้นไม้กลมๆ หญ้า บ่อน้ำระยิบ เกาะหินลอยฟ้า กลางคืนมีไฟถนน · ทุกบ้านข้างในก็สวยขึ้น', sayEn: 'Floor one looks more real now: tiled roofs, glass windows, round trees, a shiny pond, and street lamps at night. Every house inside looks nicer too.', say: 'ชั้นหนึ่งสมจริงขึ้นแล้ว มีหลังคากระเบื้อง หน้าต่างกระจก ต้นไม้ บ่อน้ำ และไฟถนนตอนกลางคืน ข้างในบ้านทุกหลังก็สวยขึ้นด้วย' },
   { em: '✨', b: 'เกมยานอวกาศสวยขึ้น สมจริงขึ้น', t: 'ยานยิงดาว ตะลุยอวกาศ นักบินเวหา: ยานโลหะ ไฟเครื่องยนต์เรืองแสง เนบิวลา อุกกาบาตหิน ระเบิดมีไฟ', sayEn: 'The space games look more real now: metal ships, glowing engines, colourful space clouds and big fiery explosions.', say: 'เกมยานอวกาศสวยขึ้นแล้ว ยานโลหะ ไฟเรืองแสง เนบิวลา และระเบิดลูกไฟ' },
   { em: '🧑‍🚀', b: 'เกมใหม่ นักบินอวกาศ', t: 'แต่งชุด หมวก ปีก ไฟเจ็ต แล้วบินขึ้นจากฐานปล่อยจรวด ผ่านเมฆ ไปอวกาศ ผ่านดวงจันทร์', sayEn: 'New game: astronaut! Dress up, then fly from the launch pad up into space and past the Moon.', say: 'เกมใหม่ นักบินอวกาศ แต่งชุดแล้วบินขึ้นไปอวกาศ ผ่านดวงจันทร์' },
-  { em: '🏍️', b: 'มอเตอร์ไซค์แสง มี 3 โหมดแล้ว', t: 'ระบายสีสนาม (ง่ายมาก) · ทางตรง (ง่าย) · สนามสี่เหลี่ยม (ยาก)', sayEn: 'Neon bikes has three modes now: paint the floor, the straight road, and the hard square arena.', say: 'มอเตอร์ไซค์แสงมีสามโหมดแล้ว ระบายสีสนาม ทางตรง และสนามสี่เหลี่ยมแบบยาก' },
 ];
 const LINES = [{ sayEn: 'Hello Summer! There are new things in our world.', say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
   .concat(UPDATES.map(u => ({ sayEn: u.sayEn, say: u.say, u })))

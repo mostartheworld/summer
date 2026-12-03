@@ -67,7 +67,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.8"></script>
+<script src="world-kit.js?v=2.9"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -84,7 +84,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const kit = WorldKit(THREE, OrbitControls);
 const { box } = kit;
-const stage = kit.createStage({ canvas: document.getElementById('world') });
+const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true });
 const { scene, camera, controls } = stage;
 controls.minDistance = 8; controls.maxDistance = 34;
 controls.minPolarAngle = .5; controls.maxPolarAngle = 1.5;
@@ -144,9 +144,7 @@ function caption(text, say = true, ms = 4500) {
    The lantern street
    ========================================================= */
 box(scene, 22, .4, 12, '#8fd16a', 0, -.2, 0);
-box(scene, 22, 1.2, 12, '#d39a5c', 0, -1, 0);
-box(scene, 20, 1, 10, '#b87e47', 0, -2.1, 0);
-box(scene, 14, .8, 7, '#9b6a3c', 0, -3, 0);
+kit.rock(scene, 22, 12, 0, -.4, 0);   // floating rock underneath
 box(scene, 20, .06, 2.6, '#e9d9b8', 0, .03, 2.2, false);                    // stone path
 // A red gate (牌坊) behind the lanterns
 {
@@ -158,7 +156,7 @@ box(scene, 20, .06, 2.6, '#e9d9b8', 0, .03, 2.2, false);                    // s
   const sign = kit.labelSprite('歡迎 · ยินดีต้อนรับ', .8, { bg: G, fg: '#7a1020' }); sign.position.set(0, 8.4, -2.5); scene.add(sign);
 }
 [[-9, -1.5], [9, -1.5], [-9.5, 3.5], [9.5, 3.8]].forEach(([x, z], i) => {     // blossom trees
-  box(scene, .5, 2, .5, '#8b5a3c', x, 1, z); box(scene, 2.4, 1.6, 2.4, i % 2 ? '#ffb7c5' : '#ff9fb4', x, 2.8, z); box(scene, 1.4, .9, 1.4, '#ffd0db', x, 3.9, z);
+  kit.tree(scene, x, 0, z, 1.6, i % 2 ? '#ffb7c5' : '#ff9fb4');
 });
 const summer = kit.makeSummer();
 summer.g.position.set(-4.3, 0, 3.3); summer.g.rotation.y = .5;
