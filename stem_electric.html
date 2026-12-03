@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💡 บ้านไฟฟ้า — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.0">
+</head>
+<body>
+<script src="stem-kit.js?v=3.0"></script>
+<script>
+/* =========================================================
+   💡 Electric House — a toy circuit board
+   1) Circuit: batteries → main switch → a light, a fan and a bell (each with its own switch).
+      Electricity only flows round a closed loop; more batteries = brighter light, faster fan.
+   2) What conducts? Put things in the gap: metal lets electricity through, wood/rubber/leaf don't.
+   ========================================================= */
+const { svg, tap, say, tone } = Stem;
+Stem.top('💡', 'บ้านไฟฟ้า', 'ELECTRIC HOUSE');
+
+function sayLine(box, en, th) {
+  box.innerHTML = `${th}<span class="en">${en}</span>`;
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  say(en, th);
+}
+const WIRE = '#2e3a59', LIVE = '#ffd23f';
+
+// ─────────────────────────── 1) the circuit ───────────────────────────
+const A = Stem.panel('⚡ วงจรไฟฟ้า · Circuit', '0 0 800 430', 'wide');
+const aSay = Stem.el('div', 's-say', A.card, 'แตะสวิตช์ใหญ่สีแดง<span class="en">Tap the big red switch</span>');
+const st = { batt: 2, main: false, bulb: true, fan: false, bell: false };
+const s = A.svg;
+// board
+svg('rect', { x: 10, y: 20, width: 780, height: 400, rx: 30, fill: '#e9f4f1' }, s);
+for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) svg('circle', { cx: 60 + i * 85, cy: 60 + j * 80, r: 4, fill: '#cfe3de' }, s);
+// wires: top rail, bottom rail, three branches (parallel)
+const BR = [{ id: 'bulb', x: 380 }, { id: 'fan', x: 540 }, { id: 'bell', x: 700 }];
+const wires = [], lives = [];
+function wire(d, branch) {
+  wires.push(svg('path', { d, fill: 'none', stroke: WIRE, 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, s));
+  const l = svg('path', { d, fill: 'none', stroke: LIVE, 'stroke-width': 5, 'stroke-linecap': 'round', class: 'flow', opacity: 0 }, s);
+  lives.push({ l, branch }); return l;
+}
+wire('M110 150 L110 80 L180 80');                       // battery + → main switch
+wire('M260 80 L700 80', 'any');                         // top rail
+wire('M700 370 L110 370 L110 310', 'any');              // bottom rail → battery −
+BR.forEach(b => { wire(`M${b.x} 80 L${b.x} 120`, b.id); wire(`M${b.x} 180 L${b.x} 220`, b.id); wire(`M${b.x} 320 L${b.x} 370`, b.id); });
+lives[0].branch = 'any';
+
+// battery holder with 0–3 cells, + / − buttons
+const bat = svg('g', {}, s);
+svg('rect', { x: 50, y: 150, width: 120, height: 160, rx: 18, fill: '#2e3a59' }, bat);
+const cells = [0, 1, 2].map(i => {
+  const g = svg('g', {}, bat);
+  svg('rect', { x: 66, y: 166 + i * 46, width: 76, height: 36, rx: 10, fill: '#f08a3c' }, g);
+  svg('rect', { x: 66, y: 166 + i * 46, width: 30, height: 36, rx: 10, fill: '#2e3a59', opacity: .35 }, g);
+  svg('rect', { x: 142, y: 177 + i * 46, width: 8, height: 14, rx: 3, fill: '#c9ced6' }, g);
+  svg('text', { x: 120, y: 191 + i * 46, 'font-size': 20, fill: '#fff', 'text-anchor': 'middle' }, g).textContent = '+';
+  return g;
+});
+const plus = svg('g', { class: 'tap' }, s), minus = svg('g', { class: 'tap' }, s);
+svg('circle', { cx: 200, cy: 205, r: 34, fill: 'transparent' }, plus); svg('circle', { cx: 200, cy: 210, r: 22, fill: '#5bb36a' }, plus); svg('text', { x: 200, y: 219, 'font-size': 30, fill: '#fff', 'text-anchor': 'middle' }, plus).textContent = '+';
+svg('circle', { cx: 200, cy: 267, r: 34, fill: 'transparent' }, minus); svg('circle', { cx: 200, cy: 262, r: 22, fill: '#e8553e' }, minus); svg('text', { x: 200, y: 271, 'font-size': 30, fill: '#fff', 'text-anchor': 'middle' }, minus).textContent = '−';
+svg('text', { x: 200, y: 312, 'font-size': 15, fill: '#2e3a59', 'text-anchor': 'middle' }, s).textContent = 'ถ่าน';
+tap(plus, () => { if (st.batt < 3) { st.batt++; tone([523 + st.batt * 120], 0, 'square', .1, .1); sayLine(aSay, 'More batteries, more power!', 'ใส่ถ่านเพิ่ม ไฟแรงขึ้น'); } render(); });
+tap(minus, () => { if (st.batt > 0) { st.batt--; tone([400], 0, 'square', .1, .1); sayLine(aSay, st.batt ? 'Less power now.' : 'No battery, no electricity.', st.batt ? 'ไฟอ่อนลง' : 'ไม่มีถ่าน ไม่มีไฟฟ้า'); } render(); });
+
+// main knife switch (big red lever)
+const mainG = svg('g', { class: 'tap' }, s);
+svg('rect', { x: 150, y: 30, width: 140, height: 90, fill: 'transparent' }, mainG);
+svg('rect', { x: 170, y: 64, width: 100, height: 34, rx: 10, fill: '#c9ced6' }, mainG);
+svg('circle', { cx: 182, cy: 80, r: 9, fill: '#7d858f' }, mainG); svg('circle', { cx: 258, cy: 80, r: 9, fill: '#7d858f' }, mainG);
+const lever = svg('g', {}, mainG);
+svg('rect', { x: 178, y: 72, width: 86, height: 16, rx: 8, fill: '#e8553e' }, lever);
+svg('circle', { cx: 262, cy: 80, r: 14, fill: '#e8553e' }, lever);
+svg('text', { x: 220, y: 50, 'font-size': 16, fill: '#2e3a59', 'text-anchor': 'middle' }, s).textContent = 'สวิตช์ใหญ่ · main';
+tap(mainG, () => {
+  st.main = !st.main; tone(st.main ? [300, 600] : [500, 250], .05, 'square', .12, .12);
+  if (!st.main) sayLine(aSay, 'The circuit is open. Electricity stops.', 'วงจรเปิด ไฟฟ้าหยุดไหล');
+  else if (!st.batt) sayLine(aSay, 'No battery, no electricity.', 'ไม่มีถ่าน ไม่มีไฟฟ้า');
+  else sayLine(aSay, 'The circuit is closed. Electricity flows!', 'วงจรปิดครบ ไฟฟ้าไหลแล้ว');
+  render();
+});
+
+// branch switches (toggle) + the bell's push button
+const sw = {};
+BR.forEach(b => {
+  const g = svg('g', { class: 'tap' }, s);
+  svg('rect', { x: b.x - 60, y: 100, width: 120, height: 230, fill: 'transparent' }, g);   // a big hit area (the device too)
+  svg('rect', { x: b.x - 28, y: 118, width: 56, height: 64, rx: 14, fill: '#fff' }, g);
+  svg('rect', { x: b.x - 28, y: 118, width: 56, height: 64, rx: 14, fill: 'none', stroke: '#d9cfbd', 'stroke-width': 3 }, g);
+  const knob = b.id === 'bell' ? svg('circle', { cx: b.x, cy: 150, r: 18, fill: '#e8553e' }, g) : svg('rect', { x: b.x - 12, y: 128, width: 24, height: 24, rx: 7, fill: '#2bb3a3' }, g);
+  sw[b.id] = { g, knob };
+});
+tap(sw.bulb.g, () => { st.bulb = !st.bulb; Stem.click(); render(); if (powered('bulb')) sayLine(aSay, 'The light is on!', 'ไฟติดแล้ว'); });
+tap(sw.fan.g, () => { st.fan = !st.fan; Stem.click(); render(); if (powered('fan')) sayLine(aSay, 'The fan spins!', 'พัดลมหมุนแล้ว'); });
+const bellDown = () => { st.bell = true; render(); if (powered('bell')) { sayLine(aSay, 'Ring ring!', 'กริ๊ง กริ๊ง'); ring(); } };
+sw.bell.g.addEventListener('pointerdown', e => { e.preventDefault(); Stem.audio(); bellDown(); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => sw.bell.g.addEventListener(ev, () => { if (st.bell) { st.bell = false; render(); } }));
+
+// devices
+const bulbG = svg('g', {}, s);
+const rays = svg('g', { opacity: 0 }, bulbG);
+for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; svg('line', { x1: 380 + Math.cos(a) * 58, y1: 262 + Math.sin(a) * 58, x2: 380 + Math.cos(a) * 80, y2: 262 + Math.sin(a) * 80, stroke: '#ffd23f', 'stroke-width': 8, 'stroke-linecap': 'round' }, rays); }
+const glass = svg('circle', { cx: 380, cy: 258, r: 44, fill: '#e3e6ea' }, bulbG);
+svg('path', { d: 'M366 262 q7 -18 14 0 q7 18 14 0', fill: 'none', stroke: '#9aa1aa', 'stroke-width': 4 }, bulbG);
+svg('rect', { x: 360, y: 296, width: 40, height: 26, rx: 6, fill: '#9aa1aa' }, bulbG);
+const fanG = svg('g', {}, s);
+svg('circle', { cx: 540, cy: 268, r: 50, fill: '#fff', stroke: '#c9ced6', 'stroke-width': 6 }, fanG);
+const blades = svg('g', {}, fanG);
+for (let i = 0; i < 3; i++) svg('ellipse', { cx: 540, cy: 240, rx: 13, ry: 26, fill: ['#3b7dd8', '#2bb3a3', '#8c6bd6'][i], transform: `rotate(${i * 120} 540 268)` }, blades);
+svg('circle', { cx: 540, cy: 268, r: 9, fill: '#2e3a59' }, fanG);
+svg('rect', { x: 532, y: 316, width: 16, height: 8, fill: '#c9ced6' }, fanG);
+const bellG = svg('g', {}, s);
+const bellBody = svg('g', {}, bellG);
+svg('path', { d: 'M660 300 q0 -62 40 -62 q40 0 40 62 z', fill: '#f6c445' }, bellBody);
+svg('rect', { x: 652, y: 296, width: 96, height: 12, rx: 6, fill: '#e0a93a' }, bellBody);
+svg('circle', { cx: 700, cy: 314, r: 9, fill: '#e0a93a' }, bellBody);
+svg('circle', { cx: 700, cy: 234, r: 6, fill: '#e0a93a' }, bellBody);
+const notes = svg('text', { x: 752, y: 250, 'font-size': 30, opacity: 0 }, bellG); notes.textContent = '🎵';
+
+[bulbG, fanG, bellG].forEach(g => { g.style.pointerEvents = 'none'; });   // taps on a device go to its switch
+function powered(id) { return st.batt > 0 && st.main && st[id]; }
+let ringT = 0;
+function ring() { if (performance.now() - ringT < 180) return; ringT = performance.now(); tone([1568, 1319], .06, 'triangle', .12, .2); }
+function render() {
+  cells.forEach((c, i) => c.setAttribute('opacity', i < st.batt ? 1 : .15));
+  lever.setAttribute('transform', st.main ? '' : 'rotate(-35 182 80)');
+  const on = st.batt > 0 && st.main;
+  lives.forEach(({ l, branch }) => l.setAttribute('opacity', on && (branch === 'any' || st[branch]) && (branch !== 'any' || BR.some(b => st[b.id])) ? 1 : 0));
+  lives.forEach(({ l }) => { l.style.animationDuration = (1.1 - st.batt * .25) + 's'; });
+  sw.bulb.knob.setAttribute('y', st.bulb ? 128 : 148); sw.fan.knob.setAttribute('y', st.fan ? 128 : 148);
+  sw.bulb.knob.setAttribute('fill', st.bulb ? '#2bb3a3' : '#c9ced6'); sw.fan.knob.setAttribute('fill', st.fan ? '#2bb3a3' : '#c9ced6');
+  sw.bell.knob.setAttribute('r', st.bell ? 14 : 18);
+  const k = st.batt / 3;
+  glass.setAttribute('fill', powered('bulb') ? `hsl(48, 100%, ${70 + k * 15}%)` : '#e3e6ea');
+  rays.setAttribute('opacity', powered('bulb') ? .35 + k * .65 : 0);
+  bellBody.classList.toggle('shake', powered('bell'));
+  notes.setAttribute('opacity', powered('bell') ? 1 : 0);
+}
+let fanA = 0, last = performance.now();
+(function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  if (powered('fan')) fanA += dt * 360 * st.batt * .9;
+  blades.setAttribute('transform', `rotate(${fanA % 360} 540 268)`);
+  if (powered('bell')) ring();
+  requestAnimationFrame(loop);
+})(last);
+render();
+
+// ─────────────────────────── 2) what conducts? ───────────────────────────
+const B = Stem.panel('🔍 อะไรนำไฟฟ้า? · What conducts?', '0 0 600 400');
+const bSay = Stem.el('div', 's-say', B.card, 'แตะของ ใส่ในช่องว่าง<span class="en">Put something in the gap</span>');
+const b = B.svg;
+svg('rect', { x: 10, y: 10, width: 580, height: 250, rx: 26, fill: '#fdf3df' }, b);
+const loop2 = 'M150 200 L150 70 L450 70 L450 200 L340 200 M260 200 L150 200';
+svg('path', { d: loop2, fill: 'none', stroke: WIRE, 'stroke-width': 9, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b);
+const live2 = svg('path', { d: 'M150 200 L150 70 L450 70 L450 200 L150 200', fill: 'none', stroke: LIVE, 'stroke-width': 5, class: 'flow', opacity: 0 }, b);
+svg('rect', { x: 110, y: 110, width: 80, height: 60, rx: 12, fill: '#2e3a59' }, b);
+svg('rect', { x: 122, y: 122, width: 56, height: 36, rx: 8, fill: '#f08a3c' }, b);
+const rays2 = svg('g', { opacity: 0 }, b);
+for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; svg('line', { x1: 300 + Math.cos(a) * 48, y1: 62 + Math.sin(a) * 48, x2: 300 + Math.cos(a) * 66, y2: 62 + Math.sin(a) * 66, stroke: '#ffd23f', 'stroke-width': 7, 'stroke-linecap': 'round' }, rays2); }
+const glass2 = svg('circle', { cx: 300, cy: 58, r: 32, fill: '#e3e6ea' }, b);
+svg('rect', { x: 286, y: 84, width: 28, height: 18, rx: 4, fill: '#9aa1aa' }, b);
+[[262, '#c9ced6'], [338, '#c9ced6']].forEach(([x, c]) => svg('rect', { x: x - 12, y: 186, width: 24, height: 28, rx: 6, fill: c }, b));
+svg('text', { x: 300, y: 245, 'font-size': 16, fill: '#8a8fa3', 'text-anchor': 'middle' }, b).textContent = 'ช่องว่าง · the gap';
+const THINGS = [
+  { e: '🥄', yes: true, en: 'A metal spoon', th: 'ช้อนเหล็ก' },
+  { e: '🔑', yes: true, en: 'A key', th: 'กุญแจ' },
+  { e: '📎', yes: true, en: 'A paper clip', th: 'คลิปหนีบกระดาษ' },
+  { e: '🪙', yes: true, en: 'A coin', th: 'เหรียญ' },
+  { e: '✏️', yes: false, en: 'A wooden pencil', th: 'ดินสอไม้' },
+  { e: '🧽', yes: false, en: 'A sponge', th: 'ฟองน้ำ' },
+  { e: '🍃', yes: false, en: 'A leaf', th: 'ใบไม้' },
+  { e: '🧸', yes: false, en: 'A teddy bear', th: 'ตุ๊กตาหมี' },
+];
+let inGap = null;
+const items = THINGS.map((t, i) => {
+  const x0 = 60 + (i % 4) * 160, y0 = i < 4 ? 300 : 360;
+  const g = svg('g', {}, b), inner = svg('g', { class: 'tap' }, g);   // outer = where it is, inner = squish on tap
+  g.style.transition = 'transform .35s cubic-bezier(.3,1.4,.6,1)';
+  svg('circle', { cx: x0, cy: y0, r: 26, fill: '#fff', stroke: '#e6dcc9', 'stroke-width': 3 }, inner);
+  svg('text', { x: x0, y: y0 + 10, 'font-size': 28, 'text-anchor': 'middle' }, inner).textContent = t.e;
+  const it = { t, g, x0, y0 };
+  tap(inner, () => {
+    if (inGap && inGap !== it) inGap.g.setAttribute('transform', '');
+    if (inGap === it) { inGap = null; g.setAttribute('transform', ''); show(); return; }
+    inGap = it; g.setAttribute('transform', `translate(${300 - x0} ${200 - y0})`); show(true);
+  });
+  return it;
+});
+function show(spoke) {
+  const on = inGap && inGap.t.yes;
+  live2.setAttribute('opacity', on ? 1 : 0);
+  glass2.setAttribute('fill', on ? '#ffe680' : '#e3e6ea');
+  rays2.setAttribute('opacity', on ? 1 : 0);
+  if (!spoke) return;
+  const t = inGap.t;
+  if (t.yes) { tone([660, 880, 1175], .07); sayLine(bSay, `${t.en}. The light is on! Metal lets electricity through.`, `${t.th} ไฟติด! โลหะนำไฟฟ้าได้`); }
+  else { tone([330, 262], .1, 'sine'); sayLine(bSay, `${t.en}. No light. It stops electricity.`, `${t.th} ไฟไม่ติด ไม่นำไฟฟ้า`); }
+}
+
+// ─────────────────────────── 3) traffic light ───────────────────────────
+const C = Stem.panel('🚦 ไฟจราจร · Traffic light', '0 0 600 400');
+const cSay = Stem.el('div', 's-say', C.card, 'แตะไฟสีต่างๆ<span class="en">Tap a light</span>');
+const c = C.svg;
+svg('rect', { x: 10, y: 10, width: 580, height: 380, rx: 26, fill: '#e6f0fb' }, c);
+svg('rect', { x: 10, y: 270, width: 580, height: 90, fill: '#55585f' }, c);
+for (let i = 0; i < 7; i++) svg('rect', { x: 30 + i * 85, y: 311, width: 44, height: 8, rx: 4, fill: '#f4f0e6' }, c);
+svg('rect', { x: 470, y: 270, width: 14, height: 90, fill: '#f4f0e6' }, c);   // stop line
+svg('rect', { x: 520, y: 120, width: 14, height: 150, fill: '#7d858f' }, c);
+svg('rect', { x: 488, y: 20, width: 78, height: 190, rx: 20, fill: '#2e3a59' }, c);
+const LAMPS = [
+  { id: 'red', col: '#e8553e', y: 55, en: 'Red means stop!', th: 'ไฟแดง หยุด!', sp: 0 },
+  { id: 'yellow', col: '#f6c445', y: 115, en: 'Yellow means slow down.', th: 'ไฟเหลือง ชะลอ', sp: 40 },
+  { id: 'green', col: '#5bb36a', y: 175, en: 'Green means go!', th: 'ไฟเขียว ไปได้', sp: 140 },
+];
+let lit = LAMPS[0];
+const lampEls = LAMPS.map(L => {
+  const g = svg('g', { class: 'tap' }, c);
+  const m = svg('circle', { cx: 527, cy: L.y, r: 24, fill: L.col }, g);
+  tap(g, () => { lit = L; tone(L.id === 'red' ? [440] : L.id === 'yellow' ? [587] : [784], 0, 'sine', .15, .2); sayLine(cSay, L.en, L.th); paint(); });
+  return { L, m };
+});
+const car = svg('g', {}, c);
+svg('rect', { x: 0, y: -40, width: 120, height: 40, rx: 14, fill: '#3b7dd8' }, car);
+svg('path', { d: 'M22 -40 L38 -68 L84 -68 L100 -40 Z', fill: '#3b7dd8' }, car);
+svg('path', { d: 'M42 -44 L50 -62 L72 -62 L80 -44 Z', fill: '#cfe8ff' }, car);
+[28, 92].forEach(x => { svg('circle', { cx: x, cy: 0, r: 16, fill: '#2e3a59' }, car); svg('circle', { cx: x, cy: 0, r: 6, fill: '#c9ced6' }, car); });
+svg('circle', { cx: 116, cy: -24, r: 6, fill: '#ffe680' }, car);
+function paint() { lampEls.forEach(({ L, m }) => m.setAttribute('opacity', L === lit ? 1 : .18)); }
+let carX = -130, carV = 0, prevT = performance.now();
+(function drive(t) {
+  const dt = Math.min(.05, (t - prevT) / 1000); prevT = t;
+  let want = lit.sp;
+  if (lit.id !== 'green' && carX > 300 && carX < 350) want = 0;     // waits at the stop line
+  carV += (want - carV) * Math.min(1, dt * 2.5);
+  carX += carV * dt; if (carX > 620) carX = -140;
+  car.setAttribute('transform', `translate(${carX} 300)`);
+  requestAnimationFrame(drive);
+})(prevT);
+paint();
+</script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💧 บ้านน้ำ — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.0">
+</head>
+<body>
+<script src="stem-kit.js?v=3.0"></script>
+<script>
+/* =========================================================
+   💧 Water Works
+   1) Flow: open the valve → water runs down the pipe, turns the water wheel and fills the tank. Pull the plug to empty it.
+   2) Hot & cold: slide the thermometer → ice (0 °C and below), water, boiling and steam (100 °C).
+   3) Float or sink: drop things into the water tank.
+   ========================================================= */
+const { svg, tap, say, tone, drag, noise } = Stem;
+Stem.top('💧', 'บ้านน้ำ', 'WATER WORKS');
+function sayLine(box, en, th) {
+  box.innerHTML = `${th}<span class="en">${en}</span>`;
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  say(en, th);
+}
+const BLUE = '#4dabf7', DEEP = '#3b7dd8';
+
+// ─────────────────────────── 1) flow ───────────────────────────
+const A = Stem.panel('🚰 น้ำไหล · Water flow', '0 0 800 400', 'wide');
+const aSay = Stem.el('div', 's-say', A.card, 'หมุนวาล์วสีแดง<span class="en">Turn the red valve</span>');
+const s = A.svg;
+svg('rect', { x: 10, y: 10, width: 780, height: 380, rx: 30, fill: '#e8f5fb' }, s);
+// water tower
+svg('rect', { x: 60, y: 60, width: 150, height: 130, rx: 24, fill: '#c9ced6' }, s);
+svg('rect', { x: 70, y: 76, width: 130, height: 104, rx: 18, fill: BLUE }, s);
+[[80, 190], [180, 190]].forEach(([x]) => svg('rect', { x, y: 190, width: 12, height: 170, fill: '#9aa1aa' }, s));
+svg('rect', { x: 76, y: 270, width: 120, height: 10, fill: '#9aa1aa' }, s);
+svg('text', { x: 135, y: 140, 'font-size': 36, 'text-anchor': 'middle' }, s).textContent = '💧';
+// pipe: tower → valve → over to the wheel
+const pipeD = 'M210 150 L330 150 L470 150 L470 190';
+svg('path', { d: pipeD, fill: 'none', stroke: '#9aa1aa', 'stroke-width': 26, 'stroke-linejoin': 'round' }, s);
+const pipeFlow = svg('path', { d: pipeD, fill: 'none', stroke: BLUE, 'stroke-width': 12, class: 'flow', opacity: 0 }, s);
+// falling water from the spout onto the wheel
+const fall = svg('rect', { x: 462, y: 196, width: 16, height: 40, rx: 8, fill: BLUE, opacity: 0 }, s);
+// the water wheel
+const wheel = svg('g', {}, s);
+svg('circle', { cx: 0, cy: 0, r: 46, fill: 'none', stroke: '#c47a45', 'stroke-width': 9 }, wheel);
+for (let i = 0; i < 8; i++) { const a = i / 8 * 360; svg('rect', { x: -4, y: -46, width: 8, height: 46, fill: '#c47a45', transform: `rotate(${a})` }, wheel); svg('rect', { x: 38, y: -13, width: 26, height: 26, rx: 5, fill: '#f08a3c', transform: `rotate(${a})` }, wheel); }
+svg('circle', { r: 12, fill: '#2e3a59' }, wheel);
+// the tank it fills
+svg('rect', { x: 560, y: 190, width: 200, height: 170, rx: 18, fill: '#fff' }, s);
+const level = svg('rect', { x: 568, y: 352, width: 184, height: 0, rx: 12, fill: BLUE, opacity: .85 }, s);
+svg('rect', { x: 560, y: 190, width: 200, height: 170, rx: 18, fill: 'none', stroke: '#c9ced6', 'stroke-width': 8 }, s);
+for (let i = 1; i < 4; i++) svg('line', { x1: 740, y1: 190 + i * 42, x2: 756, y2: 190 + i * 42, stroke: '#c9ced6', 'stroke-width': 4 }, s);
+const fish = svg('text', { x: 660, y: 340, 'font-size': 30, 'text-anchor': 'middle', opacity: 0 }, s); fish.textContent = '🐟';
+// a little chute from the wheel to the tank
+svg('path', { d: 'M470 362 L560 342 L572 342', fill: 'none', stroke: '#9aa1aa', 'stroke-width': 14, 'stroke-linecap': 'round' }, s);
+const chute = svg('path', { d: 'M470 362 L560 342 L572 342', fill: 'none', stroke: BLUE, 'stroke-width': 7, class: 'flow', opacity: 0 }, s);
+// valve wheel
+const valve = svg('g', { class: 'tap' }, s);
+svg('circle', { cx: 330, cy: 150, r: 70, fill: 'transparent' }, valve);
+const vRot = svg('g', {}, valve);
+svg('circle', { cx: 330, cy: 150, r: 40, fill: 'none', stroke: '#e8553e', 'stroke-width': 12 }, vRot);
+for (let i = 0; i < 4; i++) svg('rect', { x: 326, y: 110, width: 8, height: 80, rx: 4, fill: '#e8553e', transform: `rotate(${i * 45} 330 150)` }, vRot);
+svg('circle', { cx: 330, cy: 150, r: 12, fill: '#2e3a59' }, vRot);
+svg('text', { x: 330, y: 230, 'font-size': 18, fill: '#2e3a59', 'text-anchor': 'middle' }, s).textContent = 'วาล์ว · valve';
+// drain plug
+const plug = svg('g', { class: 'tap' }, s);
+svg('rect', { x: 620, y: 352, width: 80, height: 36, rx: 12, fill: '#2e3a59' }, plug);
+svg('text', { x: 660, y: 377, 'font-size': 18, fill: '#fff', 'text-anchor': 'middle' }, plug).textContent = 'ปล่อยน้ำ';
+let open = false, water = 0, wheelA = 0, draining = false, vAng = 0, full = false;
+tap(valve, () => {
+  open = !open; tone(open ? [400, 600] : [600, 400], .05, 'sine', .15);
+  if (open) { noise(.5, .15, 800, 500); sayLine(aSay, 'Water flows down and turns the wheel!', 'น้ำไหลลงมา หมุนกังหันน้ำ'); }
+  else sayLine(aSay, 'Valve closed. The water stops.', 'ปิดวาล์ว น้ำหยุดไหล');
+});
+tap(plug, () => { draining = true; full = false; noise(.8, .2, 600, 200); sayLine(aSay, 'Glug glug! The tank empties.', 'โครกๆ น้ำไหลออก'); });
+let last = performance.now();
+(function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  vAng += ((open ? 180 : 0) - vAng) * Math.min(1, dt * 6);
+  vRot.setAttribute('transform', `rotate(${vAng} 330 150)`);
+  const k = vAng / 180;
+  pipeFlow.setAttribute('opacity', k > .5 ? 1 : 0); fall.setAttribute('opacity', k > .5 ? .9 : 0); chute.setAttribute('opacity', k > .5 ? 1 : 0);
+  wheelA += dt * 160 * k;
+  wheel.setAttribute('transform', `translate(470 290) rotate(${wheelA})`);
+  if (k > .5 && !draining) water = Math.min(1, water + dt * .08);
+  if (draining) { water = Math.max(0, water - dt * .3); if (!water) draining = false; }
+  if (water >= 1 && !full) { full = true; Stem.cheer(); sayLine(aSay, 'The tank is full! Close the valve.', 'น้ำเต็มถังแล้ว ปิดวาล์วได้'); }
+  level.setAttribute('height', 154 * water); level.setAttribute('y', 352 - 154 * water);
+  fish.setAttribute('opacity', water > .3 ? 1 : 0);
+  fish.setAttribute('x', 660 + Math.sin(t / 700) * 60); fish.setAttribute('y', 352 - 154 * water * .5 + 10);
+  requestAnimationFrame(loop);
+})(last);
+
+// ─────────────────────────── 2) hot & cold ───────────────────────────
+const B = Stem.panel('🌡️ ร้อน-เย็น · Hot & cold', '0 0 600 400');
+const bSay = Stem.el('div', 's-say', B.card, 'เลื่อนเทอร์โมมิเตอร์ขึ้นลง<span class="en">Slide the thermometer</span>');
+const b = B.svg;
+svg('rect', { x: 10, y: 10, width: 580, height: 380, rx: 26, fill: '#fdf3df' }, b);
+// thermometer (drag the red bead)
+svg('rect', { x: 470, y: 40, width: 50, height: 290, rx: 25, fill: '#fff' }, b);
+svg('circle', { cx: 495, cy: 340, r: 36, fill: '#fff' }, b);
+const mercury = svg('rect', { x: 482, y: 200, width: 26, height: 140, rx: 13, fill: '#e8553e' }, b);
+svg('circle', { cx: 495, cy: 340, r: 26, fill: '#e8553e' }, b);
+[[-10, '#3b7dd8'], [0, '#3b7dd8'], [50, '#2e3a59'], [100, '#e8553e']].forEach(([v, c]) => {
+  const y = 300 - (v + 10) / 120 * 240;
+  svg('line', { x1: 524, y1: y, x2: 540, y2: y, stroke: c, 'stroke-width': 4 }, b);
+  svg('text', { x: 546, y: y + 7, 'font-size': 18, fill: c }, b).textContent = v + '°';
+});
+const bead = svg('g', { class: 'tap' }, b);
+svg('circle', { r: 40, fill: 'transparent' }, bead);
+svg('circle', { r: 22, fill: '#fff', stroke: '#e8553e', 'stroke-width': 6 }, bead);
+svg('text', { y: 7, 'font-size': 18, fill: '#e8553e', 'text-anchor': 'middle' }, bead).textContent = '↕';
+const tempT = svg('text', { x: 400, y: 70, 'font-size': 40, fill: '#2e3a59', 'text-anchor': 'middle' }, b);
+// beaker on a stove
+svg('rect', { x: 120, y: 330, width: 220, height: 30, rx: 10, fill: '#2e3a59' }, b);
+const flames = svg('g', { opacity: 0 }, b);
+[150, 190, 230, 270, 310].forEach(x => svg('path', { d: `M${x} 330 q-12 -18 0 -36 q12 18 0 36`, fill: '#f08a3c' }, flames));
+const beaker = svg('g', {}, b);
+svg('path', { d: 'M140 120 L140 300 q0 24 24 24 L296 324 q24 0 24 -24 L320 120', fill: 'rgba(255,255,255,.7)', stroke: '#c9ced6', 'stroke-width': 8 }, beaker);
+const liquid = svg('path', { d: 'M148 200 L148 300 q0 16 16 16 L296 316 q16 0 16 -16 L312 200 Z', fill: BLUE, opacity: .8 }, beaker);
+const ice = svg('g', {}, beaker);
+[[170, 230], [230, 210], [260, 255], [195, 270]].forEach(([x, y]) => svg('rect', { x, y, width: 46, height: 46, rx: 8, fill: '#e3f4ff', stroke: '#b3defc', 'stroke-width': 4, transform: `rotate(${(x % 7) * 4} ${x + 23} ${y + 23})` }, ice));
+const bubbles = [...Array(10)].map((_, i) => svg('circle', { cx: 160 + i * 16, cy: 300, r: 5 + (i % 3) * 2, fill: '#fff', opacity: 0 }, beaker));
+const steam = [...Array(4)].map((_, i) => svg('path', { d: `M${170 + i * 40} 110 q-14 -20 0 -40 q14 -20 0 -40`, fill: 'none', stroke: '#c9ced6', 'stroke-width': 10, 'stroke-linecap': 'round', opacity: 0 }, b));
+let temp = 25, phase = 'water';
+function setTemp(v) {
+  temp = Math.round(Math.max(-10, Math.min(110, v)));
+  const y = 300 - (temp + 10) / 120 * 240;
+  bead.setAttribute('transform', `translate(495 ${y})`);
+  mercury.setAttribute('y', y); mercury.setAttribute('height', 340 - y);
+  tempT.textContent = temp + '°C';
+  const ph = temp <= 0 ? 'ice' : temp >= 100 ? 'steam' : 'water';
+  if (ph !== phase) {
+    if (ph === 'ice') { tone([1200, 900], .08, 'sine', .12); sayLine(bSay, 'Brrr! Water freezes into ice at zero degrees.', 'หนาวจัง น้ำกลายเป็นน้ำแข็งที่ 0 องศา'); }
+    else if (ph === 'steam') { noise(.8, .15, 3000, 1500); sayLine(bSay, 'Boiling! At 100 degrees water turns into steam.', 'น้ำเดือด! ที่ 100 องศา น้ำกลายเป็นไอ'); }
+    else if (phase === 'ice') sayLine(bSay, 'The ice melts into water.', 'น้ำแข็งละลายเป็นน้ำ');
+    else sayLine(bSay, 'The steam cools down into water.', 'ไอน้ำเย็นลง กลายเป็นน้ำ');
+    phase = ph;
+  }
+}
+drag(bead, p => setTemp(-10 + (300 - p.y) / 240 * 120));
+let bt = performance.now();
+(function loop(t) {
+  const dt = Math.min(.05, (t - bt) / 1000); bt = t;
+  ice.setAttribute('opacity', temp <= 0 ? 1 : temp < 8 ? (8 - temp) / 8 : 0);
+  liquid.setAttribute('opacity', temp <= 0 ? .15 : .8);
+  flames.setAttribute('opacity', temp > 40 ? Math.min(1, (temp - 40) / 50) : 0);
+  const boil = temp >= 90 ? (temp - 90) / 20 : 0;
+  bubbles.forEach((c, i) => {
+    let y = +c.getAttribute('cy') - dt * (60 + i * 8) * (boil > 0 ? 1 : 0);
+    if (y < 205) y = 305;
+    c.setAttribute('cy', y); c.setAttribute('opacity', boil > 0 ? .8 : 0);
+  });
+  steam.forEach((p, i) => p.setAttribute('opacity', temp >= 100 ? .6 + Math.sin(t / 300 + i) * .3 : boil * .3));
+  beaker.classList.toggle('shake', temp >= 100);
+  requestAnimationFrame(loop);
+})(bt);
+setTemp(25);
+
+// ─────────────────────────── 3) float or sink ───────────────────────────
+const C = Stem.panel('🦆 ลอย-จม · Float or sink', '0 0 600 400');
+const cSay = Stem.el('div', 's-say', C.card, 'แตะของ ทิ้งลงน้ำ<span class="en">Drop something in the water</span>');
+const c = C.svg;
+svg('rect', { x: 10, y: 10, width: 580, height: 380, rx: 26, fill: '#eef0fb' }, c);
+svg('rect', { x: 60, y: 30, width: 480, height: 230, rx: 20, fill: '#fff', stroke: '#c9ced6', 'stroke-width': 8 }, c);
+svg('rect', { x: 68, y: 96, width: 464, height: 156, rx: 14, fill: BLUE, opacity: .55 }, c);
+svg('path', { d: 'M68 100 q29 -10 58 0 t58 0 t58 0 t58 0 t58 0 t58 0 t58 0 t58 0', fill: 'none', stroke: '#fff', 'stroke-width': 4, opacity: .7 }, c);
+const SURF = 100, FLOOR = 238;
+const THINGS = [
+  { e: '🦆', float: true, en: 'The duck floats', th: 'เป็ดลอยน้ำ' },
+  { e: '🪨', float: false, en: 'The rock sinks', th: 'ก้อนหินจมน้ำ' },
+  { e: '🍎', float: true, en: 'The apple floats', th: 'แอปเปิลลอยน้ำ' },
+  { e: '🔑', float: false, en: 'The key sinks', th: 'กุญแจจมน้ำ' },
+  { e: '⚽', float: true, en: 'The ball floats', th: 'ลูกบอลลอยน้ำ' },
+  { e: '⚓', float: false, en: 'The anchor sinks', th: 'สมอเรือจมน้ำ' },
+  { e: '🍃', float: true, en: 'The leaf floats', th: 'ใบไม้ลอยน้ำ' },
+  { e: '🪙', float: false, en: 'The coin sinks', th: 'เหรียญจมน้ำ' },
+];
+const objs = THINGS.map((t, i) => {
+  const x0 = 75 + (i % 4) * 150, y0 = i < 4 ? 300 : 356;
+  const g = svg('g', {}, c), inner = svg('g', { class: 'tap' }, g);
+  svg('circle', { cx: 0, cy: 0, r: 26, fill: '#fff', stroke: '#e6dcc9', 'stroke-width': 3 }, inner);
+  svg('text', { x: 0, y: 10, 'font-size': 30, 'text-anchor': 'middle' }, inner).textContent = t.e;
+  const o = { t, g, inner, x0, y0, x: x0, y: y0, vy: 0, state: 'tray', slot: 110 + i * 54 };
+  g.setAttribute('transform', `translate(${x0} ${y0})`);
+  tap(inner, () => {
+    if (o.state !== 'tray') { o.state = 'tray'; o.x = x0; o.y = y0; return; }
+    o.state = 'drop'; o.x = o.slot; o.y = 20; o.vy = 0;
+  });
+  return o;
+});
+let ct = performance.now();
+(function loop(t) {
+  const dt = Math.min(.05, (t - ct) / 1000); ct = t;
+  objs.forEach(o => {
+    if (o.state === 'drop') {
+      const inWater = o.y > SURF;
+      o.vy += (inWater ? (o.t.float ? -900 : 120) : 900) * dt;
+      o.vy *= inWater ? .9 : 1;
+      if (!o.splashed && inWater) { o.splashed = true; noise(.3, .2, 1500, 300); }
+      o.y += o.vy * dt;
+      if (o.t.float && inWater && o.y < SURF + 8 && o.vy < 0) { o.y = SURF + 4; o.vy = 0; o.state = 'rest'; }
+      if (!o.t.float && o.y >= FLOOR) { o.y = FLOOR; o.vy = 0; o.state = 'rest'; tone([140], 0, 'sine', .2, .2); }
+      if (o.state === 'rest') sayLine(cSay, o.t.en + '!', o.t.th);
+    } else if (o.state === 'tray') { o.splashed = false; }
+    const bob = o.state === 'rest' && o.t.float ? Math.sin(t / 400 + o.slot) * 3 : 0;
+    o.g.setAttribute('transform', `translate(${o.x} ${o.y + bob})`);
+  });
+  requestAnimationFrame(loop);
+})(ct);
+</script>
+</body>
+</html>

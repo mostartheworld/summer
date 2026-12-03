@@ -91,7 +91,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v2.9</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.0</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -114,7 +114,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=2.9"></script>
+<script src="floor-kit.js?v=3.0"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -129,7 +129,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '2.9';                 // change this when there is something new → What's New pops up again
+const VERSION = '3.0';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -329,6 +329,8 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
+  { em: '🏙️', b: 'เกาะใหม่ เมืองจิ๋ว', t: 'ตึกแถวน่ารัก ป้ายร้าน กันสาด เสาไฟ สายไฟ ตุ๊กตุ๊กวิ่งรอบเกาะ · บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร', sayEn: 'The island is a tiny town now! Little shop houses, signs, power poles and a tuk-tuk driving around. Every roof has a giant thing that shows what the house is about.', say: 'เกาะของเรากลายเป็นเมืองจิ๋วแล้ว มีตึกแถว ป้ายร้าน เสาไฟ และตุ๊กตุ๊กวิ่งรอบเกาะ บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร' },
+  { em: '🔬', b: 'บ้านวิทยาศาสตร์ใหม่ 5 หลัง', t: '💡 บ้านไฟฟ้า · ⚙️ โรงเฟือง · 💧 บ้านน้ำ · 🌦️ สถานีอากาศ · 🔊 บ้านเสียง — กด หมุน เลื่อน แล้วดูว่าเกิดอะไรขึ้น ไม่มีแพ้', sayEn: 'Five new science houses: electricity, gears, water, weather and sound. Press, turn and slide, and see what happens. Nobody loses!', say: 'บ้านวิทยาศาสตร์ใหม่ห้าหลัง บ้านไฟฟ้า โรงเฟือง บ้านน้ำ สถานีอากาศ และบ้านเสียง กด หมุน เลื่อน แล้วดูว่าเกิดอะไรขึ้น ไม่มีแพ้' },
   { em: '🏡', b: 'ชั้น 1 สมจริงขึ้น', t: 'หลังคากระเบื้อง หน้าต่างกระจก ต้นไม้กลมๆ หญ้า บ่อน้ำระยิบ เกาะหินลอยฟ้า กลางคืนมีไฟถนน · ทุกบ้านข้างในก็สวยขึ้น', sayEn: 'Floor one looks more real now: tiled roofs, glass windows, round trees, a shiny pond, and street lamps at night. Every house inside looks nicer too.', say: 'ชั้นหนึ่งสมจริงขึ้นแล้ว มีหลังคากระเบื้อง หน้าต่างกระจก ต้นไม้ บ่อน้ำ และไฟถนนตอนกลางคืน ข้างในบ้านทุกหลังก็สวยขึ้นด้วย' },
   { em: '✨', b: 'เกมยานอวกาศสวยขึ้น สมจริงขึ้น', t: 'ยานยิงดาว ตะลุยอวกาศ นักบินเวหา: ยานโลหะ ไฟเครื่องยนต์เรืองแสง เนบิวลา อุกกาบาตหิน ระเบิดมีไฟ', sayEn: 'The space games look more real now: metal ships, glowing engines, colourful space clouds and big fiery explosions.', say: 'เกมยานอวกาศสวยขึ้นแล้ว ยานโลหะ ไฟเรืองแสง เนบิวลา และระเบิดลูกไฟ' },
   { em: '🧑‍🚀', b: 'เกมใหม่ นักบินอวกาศ', t: 'แต่งชุด หมวก ปีก ไฟเจ็ต แล้วบินขึ้นจากฐานปล่อยจรวด ผ่านเมฆ ไปอวกาศ ผ่านดวงจันทร์', sayEn: 'New game: astronaut! Dress up, then fly from the launch pad up into space and past the Moon.', say: 'เกมใหม่ นักบินอวกาศ แต่งชุดแล้วบินขึ้นไปอวกาศ ผ่านดวงจันทร์' },

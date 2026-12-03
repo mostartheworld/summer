@@ -47,7 +47,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=2.9"></script>
+<script src="floor-kit.js?v=3.0"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -375,11 +375,31 @@ function newRun() {
   };
   tick(); startTimer = setInterval(tick, 850);
 }
-const laserEdge = new THREE.MeshBasicMaterial({ color: '#10243a' });   // dark outline under each laser
+// Shots must stand out on the pale sea: strong colour that skips tone mapping and bloom (both wash it toward white),
+// a dark outline all round, and a small white core
+const laserEdge = new THREE.MeshBasicMaterial({ color: '#0b1630', toneMapped: false });
+const laserCore = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+const LASER_MATS = {};
+const laserMat = c => LASER_MATS[c] || (LASER_MATS[c] = new THREE.MeshBasicMaterial({ color: new THREE.Color(c).offsetHSL(0, .25, -.12), toneMapped: false }));
+const SHOT_MATS = {};
+function shotMat(e) {   // the emoji on a dark round badge with a white rim
+  if (SHOT_MATS[e]) return SHOT_MATS[e];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.beginPath(); x.arc(64, 64, 60, 0, 7); x.fillStyle = '#ffffff'; x.fill();
+  x.beginPath(); x.arc(64, 64, 53, 0, 7); x.fillStyle = '#14204a'; x.fill();
+  x.font = '78px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 64, 70);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (SHOT_MATS[e] = new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false }));
+}
 function shoot(x, z, vx = 0) {
   let m;
-  if (shotLook.e) { m = new THREE.Sprite(emojiMat(shotLook.e)); m.scale.setScalar(.66); }
-  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, look.glow(c, 6)); m.scale.set(.16, .16, .8); const edge = new THREE.Mesh(kit.UNIT, laserEdge); edge.scale.set(1.7, .6, 1.15); edge.position.y = -.4; m.add(edge); }
+  if (shotLook.e) { m = new THREE.Sprite(shotMat(shotLook.e)); m.scale.setScalar(.72); }
+  else {
+    const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff3b2f', '#ffc400', '#19d64b', '#1e8fff', '#9b4dff']) : shotLook.laser;
+    m = new THREE.Mesh(kit.UNIT, laserMat(c)); m.scale.set(.22, .16, .9);
+    const edge = new THREE.Mesh(kit.UNIT, laserEdge); edge.scale.set(1.6, .5, 1.18); edge.position.y = -.6; m.add(edge);
+    const core = new THREE.Mesh(kit.UNIT, laserCore); core.scale.set(.32, .5, .7); core.position.y = .3; m.add(core);
+  }
   m.position.set(x, .3, z); scene.add(m); shots.push({ m, vx });
 }
 function fire() {
@@ -391,14 +411,14 @@ function fire() {
 function zapAt(x, z, tx, tz, v) { const a = Math.atan2(tz - z, tx - x); zap(x, z, Math.cos(a) * v, Math.sin(a) * v); }
 let zapMat = null;
 function zap(x, z, vx, vz) {
-  if (!zapMat) {                                   // red ball, white middle, dark outline: easy to see on any land
+  if (!zapMat) {                                   // deep red ball, small white shine, thick dark outline: easy to see on any land
     const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    g.beginPath(); g.arc(32, 32, 29, 0, 7); g.fillStyle = '#2a0010'; g.fill();
-    const rg = g.createRadialGradient(28, 28, 3, 32, 32, 24); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.35, '#ffd0dc'); rg.addColorStop(1, '#ff1f4b');
-    g.beginPath(); g.arc(32, 32, 23, 0, 7); g.fillStyle = rg; g.fill();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; zapMat = new THREE.SpriteMaterial({ map: t, depthWrite: false });
+    g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fillStyle = '#1a0008'; g.fill();
+    const rg = g.createRadialGradient(26, 26, 2, 32, 32, 22); rg.addColorStop(0, '#ffffff'); rg.addColorStop(.18, '#ff8a9c'); rg.addColorStop(.5, '#f0102f'); rg.addColorStop(1, '#a8001c');
+    g.beginPath(); g.arc(32, 32, 22, 0, 7); g.fillStyle = rg; g.fill();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; zapMat = new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false });
   }
-  const m = new THREE.Sprite(zapMat); m.scale.setScalar(.62); m.position.set(x, .4, z); scene.add(m); zaps.push({ m, vx, vz, t: 0 });
+  const m = new THREE.Sprite(zapMat); m.scale.setScalar(.78); m.position.set(x, .4, z); scene.add(m); zaps.push({ m, vx, vz, t: 0 });
 }
 const ICON = { power: '⚡', orbit: '🛡️', beam: '🔦', bomb: '💣', heart: '❤️', star: '⭐' };
 function drop(kind, x, z) { const m = new THREE.Sprite(emojiMat(ICON[kind])); m.scale.setScalar(kind === 'star' ? .9 : 1.15); m.position.set(x, .5, z); scene.add(m); pickups.push({ m, kind, t: 0 }); }

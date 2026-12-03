@@ -322,7 +322,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=2.9"></script>
+<script src="floor-kit.js?v=3.0"></script>
 <script>
   // If the 3D engine hasn't started after 10s (offline / old device), offer the plain menu instead
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
@@ -333,7 +333,7 @@
    Summer's World — 3D voxel town on a floating island
    - Two big floors: the ground (front: plaza + lake) and a high upper deck (back) with a small hill on top.
      Glass lifts (LIFTS) carry Summer between the ground and the upper deck; stairs go up the hill
-   - Each building = one activity page (PLACES below); each has its own look (style → BUILD)
+   - Each building = one activity page (PLACES below): a little shophouse with a giant rooftop mascot (LOOKS → diorama-look.js)
    - Drag = rotate camera, pinch/scroll = zoom. While the island turns, signs swing and Summer turns to wave
    - Walk: tap the ground (path-finding), arrow keys/WASD, d-pad, or tap the round mini-map
    - Sky buttons (right side): time of day, weather (rain → umbrella, snow → snowmen), festival (Christmas, Loy Krathong)
@@ -342,10 +342,12 @@
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TownLook } from './town-look.js?v=2.9';
+import { TownLook } from './town-look.js?v=3.0';
+import { Diorama } from './diorama-look.js?v=3.0';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
-const look = TownLook(THREE, kit);      // realistic roofs, windows, trees, water, clouds (town-look.js)
+const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
+const dio = Diorama(THREE, kit, look);  // miniature-street look: shophouses, rooftop mascots, poles, props (diorama-look.js)
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
 const MAP_W = 40, MAP_H = 33;
@@ -367,7 +369,7 @@ const LIFTS = [[8, 12], [19, 12], [30, 12]];
 const FALLS = { x: 13 };
 
 // Buildings are 3×2 tiles; the door is the tile just below the middle (x+1, y+2)
-// style = which builder in BUILD draws it (roof shape, decorations)
+// LOOKS (below) = how its shophouse looks: floors, colours, awning and the giant mascot on the roof
 const PLACES = [
   { id: 'satit',   href: 'satit_exam.html',  emoji: '📝', th: 'โรงเรียนสาธิต', en: 'EXAM SCHOOL',   desc: 'ลุยโจทย์ฝึกสอบหลายหมวด',       x: 2,  y: 2,  style: 'school',    color: '#8ec5f5', roof: '#3f7cc9' },
   { id: 'library', href: 'knowledge.html',   emoji: '📚', th: 'ห้องสมุด',      en: 'LIBRARY',       desc: 'คำศัพท์ไทย-อังกฤษ เก็บดาว',     x: 8,  y: 2,  style: 'dome',      color: '#d2b4f5', roof: '#8a5cc9' },
@@ -384,14 +386,45 @@ const PLACES = [
   { id: 'homework', href: 'homework.html',  emoji: '📒', th: 'ห้องการบ้าน',   en: 'HOMEWORK',      desc: 'ฝึกพูดบนเวที เตรียม ป.1',       x: 4,  y: 7,  style: 'classroom', color: '#ffc2d1', roof: '#c9385f' },
   { id: 'reward',  href: 'rewards.html',     emoji: '🏆', th: 'ห้องสมบัติ',    en: 'TREASURE ROOM', desc: 'เก็บดาวเด็กดี เปิดหีบรางวัล',     x: 33, y: 2,  style: 'castle',    color: '#e8d2ff', roof: '#d19a1a' },
   { id: 'art',     href: 'color_mix.html',   emoji: '🎨', th: 'บ้านศิลปะ',     en: 'ART HOUSE',     desc: 'ผสมสี 4 โหมด',            x: 32, y: 24, style: 'studio',    color: '#ffbcc8', roof: '#d6456a' },
+  // STEM street (v3.0): press, turn and see what happens — no scores, no losing
+  { id: 'electric', href: 'stem_electric.html', emoji: '💡', th: 'บ้านไฟฟ้า',  en: 'ELECTRIC HOUSE', desc: 'ต่อวงจร เปิดไฟ พัดลม กริ่ง',    x: 1,  y: 19, style: 'shop', color: '#fff0b3', roof: '#e09a00' },
+  { id: 'gears',   href: 'stem_gears.html',   emoji: '⚙️', th: 'โรงเฟือง',      en: 'GEAR WORKS',    desc: 'หมุนเฟือง รอก คานงัด',          x: 36, y: 19, style: 'shop', color: '#ffd9c2', roof: '#e8641e' },
+  { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 8,  y: 23, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
+  { id: 'weather', href: 'stem_weather.html', emoji: '🌦️', th: 'สถานีอากาศ',    en: 'WEATHER STATION', desc: 'แดด ลม ฝน รุ้ง หิมะ',         x: 36, y: 7,  style: 'shop', color: '#e0f2e9', roof: '#2f9e75' },
+  { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 27, y: 20, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
 ];
+// How each shophouse looks: floors, the giant mascot on its roof, awning stripes, tile colour
+const LOOKS = {
+  satit:    { floors: 3, mascot: 'pencil', tile: '#3f7cc9' },
+  library:  { floors: 3, mascot: 'book',    tile: '#8a5cc9' },
+  sara:     { floors: 2, mascot: 'bubble' },
+  chinese:  { floors: 2, mascot: 'lantern', tile: '#c9433a', awning: ['#c9433a', '#ffd23f'] },
+  gravity:  { floors: 2, mascot: 'rocket', tile: '#4a4fa8' },
+  clock:    { floors: 3, mascot: 'clock',   tile: '#6d4fc0' },
+  math:     { floors: 2, mascot: 'numbers' },
+  talk:     { floors: 2, mascot: 'dice' },
+  coins:    { floors: 3, mascot: 'coin',    tile: '#b8781a' },
+  shop:     { floors: 2, mascot: 'basket' },
+  farm:     { floors: 2, mascot: 'chicken', tile: '#b5452e' },
+  robot:    { floors: 3, mascot: 'robot',   tile: '#5a6b80' },
+  homework: { floors: 2, mascot: 'mic' },
+  reward:   { floors: 3, mascot: 'chest',   tile: '#c9932a' },
+  art:      { floors: 2, mascot: 'palette' },
+  lift:     { floors: 3, mascot: 'joystick', tile: '#f59e0b', sign: 'ARCADE ↑', awning: ['#3b4256', '#ffd23f'] },
+  electric: { floors: 2, mascot: 'bulb',    awning: ['#e09a00', '#3b3330'] },
+  gears:    { floors: 3, mascot: 'gear' },
+  water:    { floors: 2, mascot: 'drop' },
+  weather:  { floors: 3, mascot: 'weather' },
+  sound:    { floors: 2, mascot: 'speaker' },
+};
 // The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
 const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 14, y: 18, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
 const SPOTS = [...PLACES, BIG_LIFT];
 SPOTS.forEach(p => { p.w = 3; p.h = 2; p.door = { x: p.x + 1, y: p.y + 2 }; p.level = levelOf(p.x, p.y); });
 
-const T = { GRASS: 0, PATH: 1, PLAZA: 2, WATER: 3, TREE: 4, BUILDING: 5, FOUNTAIN: 6, STAIR: 7, LIFT: 8 };
-const BLOCKING = new Set([T.WATER, T.TREE, T.BUILDING, T.FOUNTAIN]);
+// EDGE = the road round the ground floor's rim (a tuk-tuk drives on it), PROP = a street prop (cart, vending machine…)
+const T = { GRASS: 0, PATH: 1, PLAZA: 2, WATER: 3, TREE: 4, BUILDING: 5, FOUNTAIN: 6, STAIR: 7, LIFT: 8, EDGE: 9, PROP: 10 };
+const BLOCKING = new Set([T.WATER, T.TREE, T.BUILDING, T.FOUNTAIN, T.EDGE, T.PROP]);
 
 // ── Save data (localStorage — per device only) ──
 const SAVE_KEY = 'summerWorld.v1';
@@ -498,9 +531,29 @@ const FLOWER_COLORS = ['#ff8fbf', '#ffffff', '#ffd166', '#b8a4ff', '#ff8a7a'];
 for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
   if (grid[y][x] !== T.GRASS) continue;
   const r = rand();
-  if (isBorder(x, y)) grid[y][x] = T.TREE;
+  if (isBorder(x, y)) grid[y][x] = lvl[y][x] ? T.TREE : T.EDGE;   // a hedge round the decks, a road round the ground
   else if (!nearOpenArea(x, y) && r < 0.2) grid[y][x] = T.TREE;
   else if (r > 0.85) flowers[y][x] = FLOWER_COLORS[Math.floor(rand() * FLOWER_COLORS.length)];
+}
+
+// Street life on the pavement beside the roads: food carts, vending machines, parked tuk-tuks… (each fills a tile)
+// and power poles (thin, you can walk past them) with wires sagging from pole to pole
+const PROP_KINDS = ['cart', 'vending', 'planter', 'tuktuk', 'bench', 'postbox', 'bike', 'planter', 'cone', 'spirit', 'vending', 'cart'];
+const props = [], poles = [];
+{
+  const pr = mulberry32(404), N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const nearDoor = (x, y) => SPOTS.some(p => Math.abs(p.door.x - x) <= 1 && Math.abs(p.door.y - y) <= 2);
+  const roadSide = (x, y) => N4.find(([dx, dy]) => inMap(x + dx, y + dy) && grid[y + dy][x + dx] === T.PATH && lvl[y + dy][x + dx] === lvl[y][x]);
+  const far = (list, x, y, d) => list.every(q => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) >= d);
+  for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
+    if (grid[y][x] !== T.GRASS || flowers[y][x] || nearDoor(x, y) || isLift(x, y)) continue;
+    const side = roadSide(x, y);
+    if (!side) continue;
+    if (pr() < .2 && far(props, x, y, 3)) {
+      props.push({ x, y, kind: PROP_KINDS[props.length % PROP_KINDS.length], face: Math.atan2(side[0], side[1]) });
+      grid[y][x] = T.PROP;
+    } else if (far(poles, x, y, 4) && pr() < .5) poles.push({ x, y, side });
+  }
 }
 
 const blocked = (x, y) => !inMap(x, y) || BLOCKING.has(grid[y][x]);
@@ -597,11 +650,10 @@ const lampMat = glowMat('#fff6d8', '#ffd27a');
 // Snow cover on the ground and trees (fades in while it snows)
 const snowMat = new THREE.MeshStandardMaterial({ color: '#f7fbff', roughness: .9, transparent: true, opacity: 0 });
 
-// ── The floating island ──
+// ── The island: a little town on a display base ──
 const island = new THREE.Group();
 scene.add(island);
-// a rough floating rock underneath: earthy at the top, grey stone further down
-{ const rock = look.rock(MAP_W, MAP_H, 13); rock.position.y = -.3; island.add(rock); }
+{ const base = dio.plinth(MAP_W, MAP_H, 2.6); base.position.y = -.3; island.add(base); }
 
 // Ground: earth blocks under every tile (their sides show at the island's edge), covered by one painted
 // surface per floor — grass with soft patches, worn dirt paths, stone plaza, sandy lake shore, soft shade under trees
@@ -619,63 +671,93 @@ function paintFloor(L) {
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (mine(x, y)) g.rect(x * PX, y * PX, PX, PX);
   g.clip();
   const blob = (x, y, rad, rgba) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, rgba); gr.addColorStop(1, rgba.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
-  // grass: base + soft patches + tiny blades
-  g.fillStyle = '#6aa845'; g.fillRect(0, 0, W, H);
-  const PATCH = ['rgba(84,140,52,.35)', 'rgba(130,180,80,.3)', 'rgba(150,170,70,.25)', 'rgba(70,125,50,.3)'];
-  for (let i = 0; i < MAP_W * MAP_H * 1.4; i++) blob(r() * W, r() * H, PX * (.5 + r() * 1.6), PATCH[Math.floor(r() * 4)]);
-  for (let i = 0; i < W * H / 40; i++) { g.fillStyle = r() > .5 ? 'rgba(160,205,100,.35)' : 'rgba(50,95,35,.3)'; g.fillRect(r() * W, r() * H, 1.5, 2.5); }
-  // soft shade under trees and around buildings (contact shadows)
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (mine(x, y) && grid[y][x] === T.TREE) blob((x + .5) * PX, (y + .55) * PX, PX * .8, 'rgba(25,45,15,.42)');
+  // pavement: warm square paving slabs (2 per tile) with soft grime
+  g.fillStyle = '#b9b1a2'; g.fillRect(0, 0, W, H);
+  const S = PX / 2;
+  for (let y = 0; y < MAP_H * 2; y++) for (let x = 0; x < MAP_W * 2; x++) {
+    const v = 214 + r() * 22; g.fillStyle = `rgb(${v},${v - 6},${v - 18})`; g.fillRect(x * S + 1, y * S + 1, S - 2, S - 2);
+  }
+  for (let i = 0; i < MAP_W * MAP_H * .5; i++) blob(r() * W, r() * H, PX * (.4 + r()), 'rgba(120,105,85,.10)');
+  // green beds wherever trees or flowers grow: grass with a stone kerb (beds next to each other join up)
+  const green = (x, y) => mine(x, y) && (grid[y][x] === T.TREE || flowers[y][x] || (grid[y][x] === T.GRASS && !nearOpenArea(x, y)));
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (!green(x, y)) continue;
+    const k = .1, l = green(x - 1, y) ? 0 : k, rr = green(x + 1, y) ? 0 : k, t = green(x, y - 1) ? 0 : k, b = green(x, y + 1) ? 0 : k;
+    g.fillStyle = '#a39a8a'; g.fillRect((x + l * .4) * PX, (y + t * .4) * PX, (1 - (l + rr) * .4) * PX, (1 - (t + b) * .4) * PX);
+    g.fillStyle = '#6aa845'; g.fillRect((x + l) * PX, (y + t) * PX, (1 - l - rr) * PX, (1 - t - b) * PX);
+  }
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (green(x, y)) {
+    for (let i = 0; i < 3; i++) blob((x + .2 + r() * .6) * PX, (y + .2 + r() * .6) * PX, PX * (.3 + r() * .4), r() > .5 ? 'rgba(84,140,52,.45)' : 'rgba(140,190,90,.35)');
+    if (grid[y][x] === T.TREE) blob((x + .5) * PX, (y + .55) * PX, PX * .55, 'rgba(25,45,15,.38)');
+  }
+  // building lots: concrete with a soft contact shadow
   SPOTS.filter(p => p.level === L).forEach(p => {
-    g.save(); g.shadowColor = 'rgba(20,30,10,.55)'; g.shadowBlur = PX * .7;
-    g.fillStyle = '#b5ad9c'; g.fillRect((p.x + .02) * PX, (p.y + .05) * PX, 2.96 * PX, 1.9 * PX); g.restore();
-    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(${120 + r() * 60},${115 + r() * 55},${100 + r() * 50},.5)`; g.fillRect((p.x + r() * 3) * PX, (p.y + r() * 2) * PX, PX * .3, PX * .2); }
+    g.save(); g.shadowColor = 'rgba(20,20,20,.5)'; g.shadowBlur = PX * .6;
+    g.fillStyle = '#a8a196'; g.fillRect((p.x + .02) * PX, (p.y + .05) * PX, 2.96 * PX, 1.9 * PX); g.restore();
   });
-  // worn dirt paths: round-ended strokes between path tiles, darker damp edges, pebbles
+  // roads: asphalt with a light kerb, a dashed white middle line, zebra crossings in front of every door
   const segs = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     if (!mine(x, y) || grid[y][x] !== T.PATH) continue;
     segs.push([x, y, x, y]);
-    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
       const nx = x + dx, ny = y + dy;
-      if (isWayTile(nx, ny) || SPOTS.some(p => p.door.x === x && p.door.y === y && dy === -1)) segs.push([x, y, nx, ny]);
+      if (mine(nx, ny) && grid[ny][nx] === T.PATH) segs.push([x, y, nx, ny]);
     }
   }
-  g.lineCap = g.lineJoin = 'round';
-  [[1.0, 'rgba(92,70,38,.55)'], [.84, '#b98f5c'], [.52, 'rgba(206,170,120,.6)']].forEach(([w, c2]) => {
-    g.lineWidth = PX * w; g.strokeStyle = c2; g.beginPath();
+  const stroke = (w, col, cap = 'square', dash = []) => {
+    g.lineCap = cap; g.lineJoin = 'round'; g.lineWidth = PX * w; g.strokeStyle = col; g.setLineDash(dash); g.beginPath();
     segs.forEach(([x1, y1, x2, y2]) => { g.moveTo((x1 + .5) * PX, (y1 + .5) * PX); g.lineTo((x2 + .5) * PX + .01, (y2 + .5) * PX); });
-    g.stroke();
+    g.stroke(); g.setLineDash([]);
+  };
+  stroke(1.0, '#cfc7b8'); stroke(.86, '#55585f');
+  for (let i = 0; i < segs.length * 3; i++) { const [x, y] = segs[Math.floor(r() * segs.length)]; blob((x + r()) * PX, (y + r()) * PX, PX * (.2 + r() * .3), r() > .5 ? 'rgba(30,30,35,.25)' : 'rgba(120,120,125,.18)'); }
+  g.lineCap = 'butt'; g.lineWidth = PX * .05; g.strokeStyle = 'rgba(245,240,228,.85)'; g.setLineDash([PX * .22, PX * .2]); g.beginPath();
+  segs.forEach(([x1, y1, x2, y2]) => { if (x1 === x2 && y1 === y2) return; g.moveTo((x1 + .5) * PX, (y1 + .5) * PX); g.lineTo((x2 + .5) * PX, (y2 + .5) * PX); });
+  g.stroke(); g.setLineDash([]);
+  SPOTS.filter(p => p.level === L && mine(p.door.x, p.door.y)).forEach(p => {
+    g.fillStyle = '#55585f'; g.fillRect((p.door.x + .05) * PX, p.door.y * PX, .9 * PX, PX);
+    g.fillStyle = '#f4f0e6'; for (let i = 0; i < 5; i++) g.fillRect((p.door.x + .1 + i * .18) * PX, (p.door.y + .15) * PX, .1 * PX, .7 * PX);
   });
-  segs.forEach(([x, y]) => { for (let i = 0; i < 4; i++) { const v = 95 + r() * 70; g.fillStyle = `rgba(${v},${v * .86},${v * .7},.55)`; g.beginPath(); g.arc((x + .5 + (r() - .5) * .6) * PX, (y + .5 + (r() - .5) * .6) * PX, 1 + r() * 2, 0, 7); g.fill(); } });
-  // stone plaza with a border and a ring around the fountain
+  // the road round the rim: asphalt, a white edge line and a dashed yellow middle line
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (mine(x, y) && grid[y][x] === T.EDGE) {
+    g.fillStyle = '#4d5057'; g.fillRect(x * PX, y * PX, PX, PX);
+  }
+  if (L === 0) {
+    const ring = [[.5, 11], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, 11]];
+    const line = (off, col, w, dash) => { g.setLineDash(dash); g.lineWidth = PX * w; g.strokeStyle = col; g.beginPath(); ring.forEach(([x, y], i) => { const px = (x + (x < 1 ? -off : x > MAP_W - 1 ? off : 0)) * PX, py = (y + (y > MAP_H - 1 ? off : 0)) * PX; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.setLineDash([]); };
+    line(0, '#f2c230', .06, [PX * .35, PX * .25]);
+    line(.38, '#f4f0e6', .05, []);
+  }
+  // town square: red and cream bricks with a ring round the fountain
   if (L === 0) {
     const px0 = PLAZA.x * PX, py0 = PLAZA.y * PX, pw = PLAZA.w * PX, ph = PLAZA.h * PX;
-    g.fillStyle = '#a99e8c'; g.fillRect(px0, py0, pw, ph);
-    const S = PX / 2;
-    for (let y = 0; y < PLAZA.h * 2; y++) for (let x = 0; x < PLAZA.w * 2; x++) {
-      const v = 200 + r() * 40; g.fillStyle = `rgb(${v},${v - 8},${v - 22})`; g.fillRect(px0 + x * S + 1.5, py0 + y * S + 1.5, S - 3, S - 3);
+    g.fillStyle = '#9b6b55'; g.fillRect(px0, py0, pw, ph);
+    const B = PX / 4;
+    for (let y = 0; y < PLAZA.h * 4; y++) for (let x = 0; x < PLAZA.w * 2; x++) {
+      const off = y % 2 ? B : 0, v = r();
+      g.fillStyle = (x + y) % 5 === 0 ? `rgb(${226 + v * 15},${206 + v * 15},${176 + v * 10})` : `rgb(${178 + v * 30},${96 + v * 20},${76 + v * 16})`;
+      g.fillRect(px0 + x * B * 2 + off + 1, py0 + y * B + 1, B * 2 - 2, B - 2);
     }
-    g.lineWidth = PX * .18; g.strokeStyle = '#9b8f7b'; g.strokeRect(px0 + PX * .09, py0 + PX * .09, pw - PX * .18, ph - PX * .18);
-    g.lineWidth = PX * .14; g.strokeStyle = '#b8ab95'; g.beginPath(); g.arc((FOUNTAIN.x + .5) * PX, (FOUNTAIN.y + .5) * PX, PX * 1.15, 0, 7); g.stroke();
+    g.lineWidth = PX * .2; g.strokeStyle = '#e8dfcc'; g.strokeRect(px0 + PX * .1, py0 + PX * .1, pw - PX * .2, ph - PX * .2);
+    g.lineWidth = PX * .16; g.strokeStyle = '#efe6d4'; g.beginPath(); g.arc((FOUNTAIN.x + .5) * PX, (FOUNTAIN.y + .5) * PX, PX * 1.15, 0, 7); g.stroke();
   }
-  // lift pads (concrete)
-  LIFTS.forEach(([x, y]) => { if (!mine(x, y)) return; g.fillStyle = '#c3c7cc'; g.fillRect(x * PX, y * PX, PX, PX); g.strokeStyle = '#8d939b'; g.lineWidth = 3; g.strokeRect(x * PX + 2, y * PX + 2, PX - 4, PX - 4); });
-  // water beds: sandy shore → wet sand → deep blue-green; the shiny water surface lies on top
+  // lift pads (yellow-striped concrete)
+  LIFTS.forEach(([x, y]) => { if (!mine(x, y)) return; g.fillStyle = '#c3c7cc'; g.fillRect(x * PX, y * PX, PX, PX); g.strokeStyle = '#f2c230'; g.lineWidth = 4; g.strokeRect(x * PX + 3, y * PX + 3, PX - 6, PX - 6); });
+  // water: a concrete-edged pond / canal, deep teal inside; the shiny water surface lies on top
   const bed = (cx, cy, rx, ry) => {
-    g.fillStyle = '#d4c08e'; g.beginPath(); g.ellipse(cx * PX, cy * PX, (rx + .45) * PX, (ry + .45) * PX, 0, 0, 7); g.fill();
-    g.fillStyle = '#9c8c62'; g.beginPath(); g.ellipse(cx * PX, cy * PX, (rx + .18) * PX, (ry + .18) * PX, 0, 0, 7); g.fill();
+    g.fillStyle = '#d8d1c3'; g.beginPath(); g.ellipse(cx * PX, cy * PX, (rx + .4) * PX, (ry + .4) * PX, 0, 0, 7); g.fill();
+    g.fillStyle = '#8f897e'; g.beginPath(); g.ellipse(cx * PX, cy * PX, (rx + .16) * PX, (ry + .16) * PX, 0, 0, 7); g.fill();
     const gr = g.createRadialGradient(cx * PX, cy * PX, 0, cx * PX, cy * PX, (rx + .05) * PX);
-    gr.addColorStop(0, '#163f52'); gr.addColorStop(.7, '#24606a'); gr.addColorStop(1, '#4d8a7a');
+    gr.addColorStop(0, '#174a5a'); gr.addColorStop(.7, '#246a72'); gr.addColorStop(1, '#3f8a84');
     g.save(); g.translate(cx * PX, cy * PX); g.scale(1, (ry + .05) / (rx + .05)); g.translate(-cx * PX, -cy * PX);
     g.fillStyle = gr; g.beginPath(); g.arc(cx * PX, cy * PX, (rx + .05) * PX, 0, 7); g.fill(); g.restore();
   };
   waterAreas.filter(a => a.level === L).forEach(a => {
     if (a.lake) bed(a.cx, a.cy, a.rx, a.ry);
     else {
-      g.fillStyle = '#7d8a8f'; g.beginPath(); g.roundRect(a.x0 * PX - 4, a.y0 * PX - 4, a.w * PX + 8, a.h * PX + 8, 8); g.fill();
-      g.fillStyle = '#245a68'; g.beginPath(); g.roundRect(a.x0 * PX + 3, a.y0 * PX + 3, a.w * PX - 6, a.h * PX - 6, 6); g.fill();
-      for (let i = 0; i < 26; i++) { const v = 130 + r() * 70; g.fillStyle = `rgb(${v},${v},${v - 5})`; g.beginPath(); g.arc((a.x0 + (r() > .5 ? r() * .15 : a.w - r() * .15)) * PX, (a.y0 + r() * a.h) * PX, 2 + r() * 4, 0, 7); g.fill(); }
+      g.fillStyle = '#d8d1c3'; g.beginPath(); g.roundRect(a.x0 * PX - 4, a.y0 * PX - 4, a.w * PX + 8, a.h * PX + 8, 6); g.fill();
+      g.fillStyle = '#245a68'; g.beginPath(); g.roundRect(a.x0 * PX + 3, a.y0 * PX + 3, a.w * PX - 6, a.h * PX - 6, 4); g.fill();
     }
   });
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -697,7 +779,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
 {
   const tiles = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] !== T.WATER && grid[y][x] !== T.STAIR) tiles.push([x, y]);
-  const ground = new THREE.InstancedMesh(UNIT, kit.surface('rock', '#8a6a45', [1, .3], { bump: 2 }), tiles.length);
+  const ground = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#a69f94', [1, .3], { bump: 1 }), tiles.length);
   snowCover = new THREE.InstancedMesh(UNIT, snowMat, tiles.length);
   ground.receiveShadow = snowCover.receiveShadow = true;
   tiles.forEach(([x, y], i) => {
@@ -719,8 +801,8 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     island.add(plane);
   });
 
-  // Cliffs under the upper deck and the hill: rough layered rock (only the outside tiles need them)
-  const STRATA = ['#a38b6c', '#b29a7a', '#bfa686', '#a99172', '#c4ad8e', '#b29a7a'];
+  // Retaining walls under the upper deck and the hill: weathered concrete in courses (only the outside tiles need them)
+  const STRATA = ['#c9c2b6', '#c2bbaf', '#cec7bb', '#bdb6aa', '#c6bfb3', '#c2bbaf'];
   const lowerNext = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !inMap(x + dx, y + dy) || lvl[y + dy][x + dx] < lvl[y][x]);
   const bands = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
@@ -728,7 +810,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     const h = FLOOR_Y[lvl[y][x]];
     for (let b = 0; b < h; b++) bands.push([x, y, b, Math.min(1, h - b)]);
   }
-  const cliffs = new THREE.InstancedMesh(UNIT, kit.surface('rock', '#ffffff', [1, 1], { bump: 3, rough: .95 }), bands.length);
+  const cliffs = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#ffffff', [1, 1], { bump: 1.5, rough: .9 }), bands.length);
   cliffs.receiveShadow = cliffs.castShadow = true;
   bands.forEach(([x, y, b, bh], i) => {
     dummy.position.set(WX(x + .5), -.3 + b + bh / 2, WZ(y + .5)); dummy.scale.set(1, bh, 1); dummy.updateMatrix();
@@ -737,13 +819,13 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
   });
   island.add(cliffs);
   groundMeshes.push(cliffs);
-  // grass lip hanging over the top edge of the cliffs
+  // concrete coping along the top edge of the walls
   const lips = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     if (!lvl[y][x] || isStair(x, y) || grid[y][x] === T.WATER) continue;
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(x + dx, y + dy) && lvl[y + dy][x + dx] < lvl[y][x] && !isStair(x + dx, y + dy)) lips.push([x, y, dx, dy]);
   }
-  const lip = new THREE.InstancedMesh(kit.roundGeo(1.02, .12, .12, .05), kit.surface('noise', '#6aa845', [2, 1], { bump: .8 }), lips.length);
+  const lip = new THREE.InstancedMesh(kit.roundGeo(1.02, .12, .12, .05), kit.surface('stone', '#e4ddd0', [2, 1], { bump: .5 }), lips.length);
   lips.forEach(([x, y, dx, dy], i) => {
     dummy.position.set(WX(x + .5 + dx * .5), FLOOR_Y[lvl[y][x]] - .02, WZ(y + .5 + dy * .5)); dummy.rotation.set(0, dx ? Math.PI / 2 : 0, 0);
     dummy.scale.set(1.02, .12, .12); dummy.updateMatrix(); lip.setMatrixAt(i, dummy.matrix);
@@ -796,7 +878,7 @@ let treeSnow;
 {
   const trees = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE) {
-    const r = mulberry32(x * 1000 + y), k = Math.floor(r() * 10);
+    const r = mulberry32(x * 1000 + y), k = Math.floor(r() * 10);   // (the road round the rim is T.EDGE, not trees)
     const type = k < 5 ? 'green' : k < 6 ? 'autumn' : k < 7 ? 'blossom' : 'pine';
     trees.push({ x, y, r, type, shape: type === 'pine' ? 3 : Math.floor(r() * 3) });
   }
@@ -828,8 +910,8 @@ let treeSnow;
 
   // Grass tufts on the lawns, and flowers (stem + round head)
   const lawn = [];
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.GRASS || grid[y][x] === T.TREE) lawn.push([x, y]);
-  const per = small ? 2 : 4, tr = mulberry32(55);
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE || flowers[y][x] || (grid[y][x] === T.GRASS && !nearOpenArea(x, y))) lawn.push([x, y]);   // only the green beds and lawns
+  const per = small ? 2 : 3, tr = mulberry32(55);
   const tufts = new THREE.InstancedMesh(look.tuft, look.tuftMat, lawn.length * per);
   const TUFT = ['#6aa845', '#7cb84e', '#5d9a3e', '#8cbf55'];
   let ti = 0;
@@ -891,7 +973,7 @@ for (let i = 0; i < STAIRS.length; i += 2) {
   lamp(WX(x2 + 1.25), WZ(y + .3), top, false);
 }
 
-// ── White fence along the edge of the upper deck and the hill (so you can see where the cliff is) ──
+// ── Green metal railing along the edge of the upper deck and the hill (so you can see where the drop is) ──
 {
   const posts = [], rails = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
@@ -904,9 +986,9 @@ for (let i = 0; i < STAIRS.length; i += 2) {
       rails.push([ex, top + .5, ez, dx], [ex, top + .28, ez, dx]);
     }
   }
-  const fenceMat = kit.surface('wood', '#fbf5ea', [.3, 1], { bump: .5, rough: .6 });
-  const postMesh = new THREE.InstancedMesh(kit.roundGeo(.09, .6, .09, .025), fenceMat, posts.length), railMesh = new THREE.InstancedMesh(kit.roundGeo(.05, .06, 1, .02), fenceMat, rails.length);
-  posts.forEach(([x, y, z], i) => { dummy.position.set(x, y + .3, z); dummy.scale.set(.09, .6, .09); dummy.updateMatrix(); postMesh.setMatrixAt(i, dummy.matrix); });
+  const fenceMat = kit.shiny('#3f6b5f');
+  const postMesh = new THREE.InstancedMesh(kit.roundGeo(.05, .6, .05, .02), fenceMat, posts.length), railMesh = new THREE.InstancedMesh(kit.roundGeo(.05, .06, 1, .02), fenceMat, rails.length);
+  posts.forEach(([x, y, z], i) => { dummy.position.set(x, y + .3, z); dummy.scale.set(.05, .6, .05); dummy.updateMatrix(); postMesh.setMatrixAt(i, dummy.matrix); });
   rails.forEach(([x, y, z, dx], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, dx ? 0 : Math.PI / 2, 0); dummy.scale.set(.05, .06, 1); dummy.updateMatrix(); railMesh.setMatrixAt(i, dummy.matrix); });
   dummy.rotation.set(0, 0, 0);
   postMesh.castShadow = railMesh.castShadow = true;
@@ -1004,272 +1086,6 @@ const smokeMat = new THREE.MeshStandardMaterial({ color: '#eeeeee', roughness: 1
 function addSmoke(g, x, y, z) {
   for (let k = 0; k < 3; k++) smokePuffs.push({ m: part(g, PUFF, smokeMat, x, y, z, false), x, y, z, ph: k / 3 });
 }
-// Walls: stone plinth, plaster / brick / wood walls in the building's colour, white corner trims,
-// a panelled door with a little lamp, framed glass windows (glow at night) with flower boxes. Returns the wall top height.
-const WALL_KIND = { barn: 'wood', castle: 'brick', factory: 'brick' };
-let wallTone = '#f3ead8';
-function walls(g, p, h = 1.5, color = p.color, flowerBoxes = true) {
-  wallTone = color;
-  const kind = WALL_KIND[p.style] || 'plaster', top = .18 + h;
-  box(g, 2.9, .18, 1.9, kit.surface('stone', '#d6cfc2', [3, 2]), 0, .09, 0);
-  box(g, 2.6, h, 1.6, kit.surface(kind, color, kind === 'brick' ? [2, 1.4] : kind === 'wood' ? [3, 1] : [2, 1.2]), 0, .18 + h / 2, 0);
-  box(g, 2.64, .16, 1.64, kit.surface('stone', shade(color, .7), [3, 1]), 0, .26, 0);
-  const trim = kit.surface('plaster', '#fbf6ec');
-  [[-1.3, .8], [1.3, .8], [-1.3, -.8], [1.3, -.8]].forEach(([x, z]) => box(g, .12, h, .12, trim, x, .18 + h / 2, z));
-  box(g, 2.7, .1, 1.7, trim, 0, top - .05, 0);
-  look.door(g, 0, .18, .81, { color: shade(p.roof, .8), lamp: lampMat });
-  const wy = .18 + h * .6;
-  [-.85, .85].forEach(wx => {
-    look.window(g, wx, wy, .81, { glass: winMat });
-    if (!flowerBoxes) return;
-    box(g, .62, .13, .16, kit.surface('wood', '#9a6440'), wx, wy - .4, .92);
-    for (let f = 0; f < 6; f++) { const b = part(g, FLOWER_BALL, mat(f % 2 ? '#5c9e45' : FLOWER_COLORS[f % 5]), wx - .25 + f * .1, wy - .3, .92, false); b.scale.setScalar(f % 2 ? 1.2 : .95); }
-  });
-  [-1, 1].forEach(s => look.window(g, s * 1.31, wy, -.05, { glass: winMat, ry: s * Math.PI / 2, w: .42, bars: false }));
-  return top;
-}
-// Real pitched roof with clay tiles (ridge 'x' = runs left-right, 'z' = gable faces you, 'both' = hipped). Same heights as before.
-function slabRoof(g, colors, y, w, d, steps, ridge, th = .3) {
-  return look.roof(g, { color: colors[0], wall: wallTone, y, w, d, h: steps * th, ridge, wallW: 2.6, wallD: 1.6 });
-}
-const roofColors = p => [p.roof, shade(p.roof, 1.12)];
-
-// Each builder draws one building into group g and returns { top: roof top height, eave: where Christmas lights go }
-const BUILD = {
-  // 📝 school: pitched roof, bell tower, Thai flag
-  school(g, p) {
-    const top = slabRoof(g, roofColors(p), walls(g, p, 1.6), 3.0, 2.0, 4, 'x');
-    box(g, .64, .8, .64, '#fff8ea', 0, top - .1, 0);
-    box(g, .36, .4, .06, '#5a3b2a', 0, top, .31, false);
-    box(g, .2, .22, .1, '#ffd23f', 0, top - .02, .31, false);
-    cone(g, .56, .6, p.roof, 0, top + .6, 0);
-    box(g, .05, 1.4, .05, '#dddddd', 1.15, top - .05, -.3);
-    ['#e63946', '#ffffff', '#2d4a9c', '#ffffff', '#e63946'].forEach((c, i) =>
-      box(g, .5, i === 2 ? .12 : .06, .03, c, 1.43, top + .62 - [.03, .09, .18, .27, .33][i], -.3, false));
-    return { top: top + .9, eave: 1.75 };
-  },
-  // 📚 library: white columns + big dome
-  dome(g, p) {
-    const y = walls(g, p, 1.5);
-    [-1.15, -.45, .45, 1.15].forEach(x => box(g, .16, 1.5, .16, '#fffaf0', x, .9, 1.0));
-    box(g, 2.9, .14, .45, '#f3ead8', 0, y + .02, .98);
-    box(g, 2.8, .12, 1.8, '#f3ead8', 0, y + .06, 0);
-    halfBall(g, 1.05, p.roof, 0, y + .12, 0).scale.z = .78;
-    box(g, .1, .45, .1, '#ffd23f', 0, y + 1.35, 0);
-    box(g, .2, .2, .2, '#ffd23f', 0, y + 1.6, 0);
-    return { top: y + 1.7, eave: y };
-  },
-  // 🗣️ cottage: steep front-facing roof, round window, smoking chimney
-  cottage(g, p) {
-    const y = walls(g, p, 1.35);
-    const top = slabRoof(g, roofColors(p), y, 3.0, 2.0, 5, 'z', .28);
-    const ow = part(g, new THREE.CylinderGeometry(.17, .17, .05, 20), winMat, 0, y + .45, .83, false); ow.rotation.x = Math.PI / 2;
-    const ring = part(g, new THREE.TorusGeometry(.18, .035, 8, 24), kit.surface('wood', '#fffaf0'), 0, y + .45, .86, false); void ring;
-    box(g, .3, 1.0, .3, '#b0705a', .85, y + .9, -.4);
-    addSmoke(g, .85, y + 1.5, -.4);
-    return { top, eave: y };
-  },
-  // 🏮 pagoda: two curly roofs, red pillars, glowing lanterns
-  pagoda(g, p) {
-    const y = walls(g, p, 1.3, p.color, false);
-    [[-1.32, .82], [1.32, .82], [-1.32, -.82], [1.32, -.82]].forEach(([x, z]) => box(g, .16, 1.3, .16, '#8f1f1a', x, .8, z));
-    const eaves = (yy, w, d) => {
-      box(g, w, .16, d, p.roof, 0, yy, 0);
-      box(g, w - .4, .14, d - .4, shade(p.roof, 1.15), 0, yy + .15, 0);
-      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
-        box(g, .3, .14, .3, p.roof, sx * (w / 2 - .05), yy + .12, sz * (d / 2 - .05));
-        box(g, .14, .14, .14, '#ffd23f', sx * (w / 2 + .05), yy + .24, sz * (d / 2 + .05));
-      });
-    };
-    eaves(y + .08, 3.3, 2.3);
-    box(g, 1.7, .7, 1.1, p.color, 0, y + .6, 0);
-    part(g, UNIT, winMat, 0, y + .6, .56, false).scale.set(.6, .32, .05);
-    eaves(y + 1.03, 2.3, 1.6);
-    box(g, .2, .2, .2, '#ffd23f', 0, y + 1.4, 0);
-    box(g, .1, .4, .1, '#ffd23f', 0, y + 1.7, 0);
-    [-.85, .85].forEach(x => {
-      box(g, .03, .14, .03, '#2b2118', x, y - .02, 1.05, false);
-      part(g, UNIT, lanternMat, x, y - .25, 1.05, false).scale.set(.24, .3, .24);
-      box(g, .04, .14, .04, '#ffd23f', x, y - .47, 1.05, false);
-    });
-    return { top: y + 1.9, eave: y + .08 };
-  },
-  // 🚀 rocket base: round observatory with a telescope + a rocket on its launch pad
-  rocket(g, p) {
-    box(g, 2.9, .16, 1.9, '#efe3cf', 0, .08, 0);
-    cyl(g, .95, 1.3, p.color, -.35, .8, 0, 20);
-    halfBall(g, .95, '#e8ecf5', -.35, 1.45, 0);
-    cyl(g, .13, 1.0, p.roof, -.35, 2.25, .3, 10).rotation.x = .7;
-    box(g, .6, .9, .08, '#8b5a3c', 0, .6, .86);
-    const w = part(g, UNIT, winMat, -.9, 1.05, .76, false); w.scale.set(.35, .35, .06); w.rotation.y = -.62;
-    box(g, 1.0, .2, 1.0, '#9aa3ad', 1.0, .26, -.1);
-    cyl(g, .26, 1.6, '#ffffff', 1.0, 1.16, -.1, 12);
-    cyl(g, .27, .16, '#e63946', 1.0, 1.5, -.1, 12);
-    cone(g, .26, .55, '#e63946', 1.0, 2.23, -.1, 12);
-    cyl(g, .1, .05, '#7fd0f2', 1.0, 1.75, .16, 10).rotation.x = Math.PI / 2;
-    [[.3, 0], [-.3, 0], [0, .3], [0, -.3]].forEach(([fx, fz]) => box(g, fx ? .25 : .05, .45, fz ? .25 : .05, '#e63946', 1.0 + fx, .58, -.1 + fz));
-    return { top: 2.6, eave: .3 };
-  },
-  // 🕐 clock tower: tall tower whose hands show the island's time of day
-  tower(g, p) {
-    const y = walls(g, p, 1.2);
-    slabRoof(g, roofColors(p), y, 3.0, 2.0, 2, 'x');
-    box(g, 1.2, 2.6, 1.2, p.color, 0, y + 1.3, -.1);
-    box(g, 1.32, .14, 1.32, p.roof, 0, y + 2.6, -.1);
-    cyl(g, .5, .05, p.roof, 0, y + 1.95, .505, 24).rotation.x = Math.PI / 2;
-    cyl(g, .44, .06, '#ffffff', 0, y + 1.95, .52, 24).rotation.x = Math.PI / 2;
-    const hand = (len, w) => {
-      const pivot = new THREE.Group(); pivot.position.set(0, y + 1.95, .57); g.add(pivot);
-      box(pivot, w, len, .03, '#2b2118', 0, len / 2, 0, false);
-      return pivot;
-    };
-    clockHands.push({ hour: hand(.24, .07), minute: hand(.36, .045) });
-    cone(g, .95, 1.1, p.roof, 0, y + 3.22, -.1);
-    box(g, .12, .12, .12, '#ffd23f', 0, y + 3.85, -.1);
-    return { top: y + 3.9, eave: y };
-  },
-  // 🔢 number house: flat roof with giant 1-2-3 blocks
-  blocks(g, p) {
-    const y = walls(g, p, 1.5);
-    box(g, 2.9, .18, 1.9, p.roof, 0, y + .09, 0);
-    [['1', '#e63946', -.75, y + .53, .1, .2], ['2', '#3b82f6', .75, y + .53, -.05, -.25], ['3', '#22a55b', -.1, y + 1.23, 0, .5]]
-      .forEach(([d, c, x, yy, z, ry]) => { const m = part(g, UNIT, textMat(d, c, 'sq'), x, yy, z); m.scale.setScalar(.7); m.rotation.y = ry; });
-    return { top: y + 1.6, eave: y };
-  },
-  // 🎲 picnic tent: no walls, striped roof, checked blanket + basket
-  tent(g, p) {
-    box(g, 2.9, .16, 1.9, '#efe3cf', 0, .08, 0);
-    [[-1.3, .8], [1.3, .8], [-1.3, -.8], [1.3, -.8]].forEach(([x, z]) => box(g, .12, 1.4, .12, '#8b5a3c', x, .86, z));
-    const stripes = document.createElement('canvas'); stripes.width = 128; stripes.height = 8;
-    { const sg = stripes.getContext('2d'); for (let i = 0; i < 4; i++) { sg.fillStyle = i % 2 ? '#fffaf2' : p.roof; sg.fillRect(i * 32, 0, 32, 8); } }
-    const st = new THREE.CanvasTexture(stripes); st.colorSpace = THREE.SRGBColorSpace; st.wrapS = st.wrapT = THREE.RepeatWrapping;
-    const top = look.roof(g, { color: p.roof, y: 1.5, w: 3.3, d: 2.3, h: 1.32, ridge: 'both', peak: true, trim: false,
-      mat: new THREE.MeshStandardMaterial({ map: st, bumpMap: kit.tex('fabric', [3, 3]), bumpScale: .6, roughness: .9 }) });
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) box(g, .4, .03, .4, (i + j) % 2 ? '#ffffff' : '#e63946', -1 + i * .4, .18, -.6 + j * .4, false);
-    box(g, .44, .26, .3, '#c98a5a', .5, .33, .1);
-    box(g, .44, .04, .04, '#8b5a3c', .5, .56, .1, false);
-    box(g, .22, .2, .22, '#ff8fbf', -.45, .3, -.1);
-    box(g, .24, .05, .24, '#ffffff', -.45, .42, -.1, false);
-    return { top, eave: 1.5 };
-  },
-  // 🪙 bank: columns, triangle roof, spinning gold coin
-  bank(g, p) {
-    const y = walls(g, p, 1.5, p.color, false);
-    box(g, 1.4, .1, .35, '#f3ead8', 0, .21, 1.07);
-    [-1.15, -.45, .45, 1.15].forEach(x => box(g, .18, 1.45, .18, '#fffaf0', x, .88, 1.0));
-    box(g, 3.0, .18, 2.1, '#f3ead8', 0, y + .09, .05);
-    const top = slabRoof(g, roofColors(p), y + .18, 3.0, 2.0, 4, 'z', .2);
-    const coin = new THREE.Group(); coin.position.set(0, top + .55, 0); g.add(coin);
-    cyl(coin, .42, .1, '#ffd23f', 0, 0, 0, 24).rotation.x = Math.PI / 2;
-    cyl(coin, .3, .12, '#f0b90b', 0, 0, 0, 24).rotation.x = Math.PI / 2;
-    spinners.push({ o: coin, axis: 'y', speed: 1.6 });
-    return { top: top + .95, eave: y };
-  },
-  // 🛒 shop: striped awning, signboard, fruit crates
-  shop(g, p) {
-    const y = walls(g, p, 1.5, p.color, false);
-    box(g, 2.9, .16, 1.9, '#f3ead8', 0, y + .08, 0);
-    for (let i = 0; i < 6; i++) {
-      const c = i % 2 ? '#ffffff' : p.roof;
-      box(g, .5, .06, .7, c, -1.25 + i * .5, 1.42, 1.08).rotation.x = .35;
-      box(g, .5, .14, .05, c, -1.25 + i * .5, 1.25, 1.42, false);
-    }
-    part(g, UNIT, textMat('SHOP', p.roof), 0, y + .45, .7).scale.set(2.0, .5, .1);
-    [[-1.05, '#ff6b6b'], [1.05, '#ffd23f']].forEach(([x, c]) => {
-      box(g, .45, .3, .35, '#c98a5a', x, .31, 1.2);
-      for (let f = 0; f < 3; f++) box(g, .12, .12, .12, c, x + (f - 1) * .13, .52, 1.2, false);
-    });
-    return { top: y + .8, eave: y };
-  },
-  // 🌾 barn: red walls with white X door, curved (gambrel) roof, silo
-  barn(g, p) {
-    const y = walls(g, p, 1.5, '#c94f3d', false);
-    [-1.3, 1.3].forEach(x => box(g, .08, 1.5, .08, '#ffffff', x, .9, .8, false));
-    [.8, -.8].forEach(r => { box(g, .06, .95, .05, '#ffffff', 0, .6, .86, false).rotation.z = r; });
-    look.gambrel(g, { y, L: 2.0, hw: 1.5, h: 1.5, turn: true, color: '#6b4a3a', wallMat: kit.surface('wood', '#c94f3d', [3, 1]), wallL: 1.6, wallHW: 1.3 });
-    look.window(g, 0, y + .55, .84, { glass: winMat, w: .4, h: .36, frame: '#ffffff' });
-    cyl(g, .45, 2.4, '#dcd3c2', -1.05, 1.35, -.55);
-    halfBall(g, .45, '#8aa1b1', -1.05, 2.55, -.55);
-    return { top: y + 1.6, eave: y };
-  },
-  // 🤖 factory: saw-tooth roof, smoking chimney, turning gear
-  factory(g, p) {
-    const y = walls(g, p, 1.5);
-    [-.88, 0, .88].forEach(x => {
-      box(g, .9, .5, 1.7, p.roof, x, y + .2, 0).rotation.z = .45;
-      box(g, .06, .4, 1.6, '#bfe7ff', x + .38, y + .28, 0, false);
-    });
-    cyl(g, .22, 1.8, '#7d8a99', 1.0, y + .8, -.45, 12);
-    cyl(g, .24, .15, '#e63946', 1.0, y + 1.5, -.45, 12);
-    addSmoke(g, 1.0, y + 1.8, -.45);
-    const gear = new THREE.Group(); gear.position.set(0, 1.38, .84); g.add(gear);
-    cyl(gear, .17, .06, '#ffd23f', 0, 0, 0, 12).rotation.x = Math.PI / 2;
-    for (let i = 0; i < 8; i++) {
-      const a = i / 8 * Math.PI * 2;
-      box(gear, .08, .1, .06, '#ffd23f', Math.cos(a) * .21, Math.sin(a) * .21, 0, false).rotation.z = a;
-    }
-    spinners.push({ o: gear, axis: 'z', speed: 1.2 });
-    return { top: y + 1.8, eave: y };
-  },
-  // 📒 homework room: pitched roof, giant pencil leaning on the wall, apple on the roof
-  classroom(g, p) {
-    const y = walls(g, p, 1.5);
-    const top = slabRoof(g, roofColors(p), y, 3.0, 2.0, 4, 'x');
-    const pencil = new THREE.Group(); pencil.position.set(1.55, .16, .35); pencil.rotation.z = .22; g.add(pencil);
-    cyl(pencil, .17, .14, '#ff9ec4', 0, .07, 0, 6);
-    cyl(pencil, .175, .1, '#c0c6cf', 0, .19, 0, 6);
-    cyl(pencil, .17, 1.9, '#ffc93c', 0, 1.19, 0, 6);
-    cone(pencil, .17, .38, '#f3d2a0', 0, 2.33, 0, 6);
-    cone(pencil, .06, .14, '#2b2118', 0, 2.47, 0, 6);
-    box(g, .32, .32, .32, '#e63946', -.9, top + .12, 0);
-    box(g, .05, .14, .05, '#7a5232', -.9, top + .35, 0, false);
-    box(g, .14, .06, .1, '#5fb36a', -.8, top + .38, 0, false);
-    return { top: top + .3, eave: y };
-  },
-  // 🏆 treasure castle: battlements, two turrets, flag
-  castle(g, p) {
-    const y = walls(g, p, 1.7, p.color, false);
-    for (let i = 0; i < 6; i++) [.7, -.7].forEach(z => box(g, .26, .3, .2, p.color, -1.15 + i * .46, y + .15, z));
-    [-.35, .35].forEach(z => [-1.2, 1.2].forEach(x => box(g, .2, .3, .26, p.color, x, y + .15, z)));
-    [-1.3, 1.3].forEach(x => {
-      cyl(g, .38, 2.7, shade(p.color, .92), x, 1.5, .72, 12);
-      cone(g, .5, .85, p.roof, x, 3.27, .72, 10);
-    });
-    box(g, .04, .7, .04, '#8b5a3c', -1.3, 4.0, .72, false);
-    box(g, .42, .26, .03, '#e63946', -1.08, 4.2, .72, false);
-    box(g, .7, .14, .1, p.roof, 0, 1.12, .83);
-    return { top: 3.75, eave: y };
-  },
-  // 🛗 big lift: tall glass shaft with a golden frame, a cabin that rides up and down, floor lamps 1–4
-  bigLift(g, p) {
-    box(g, 2.6, .3, 1.8, p.roof, 0, .15, 0);
-    box(g, 1.9, 3.9, 1.3, '#e4eaf1', 0, 2.1, -.12);
-    [-.95, .95].forEach(x => [-.72, .6].forEach(z => box(g, .16, 4.2, .16, p.roof, x, 2.2, z)));
-    [1.55, 2.75, 3.95].forEach(y => box(g, 2.1, .12, 1.5, p.roof, 0, y, -.06));
-    box(g, 2.4, .22, 1.8, p.color, 0, 4.25, -.06); box(g, 1.5, .3, 1.1, p.roof, 0, 4.5, -.06);
-    [-.24, .24].forEach(x => { box(g, .46, 1.2, .06, '#f7fafc', x, .9, .56); box(g, .24, .6, .03, '#9fd4ee', x, 1.02, .61, false); });   // doors
-    ['1', '2', '3', '4'].forEach((n, i) => { const s = labelSprite(n, .34, { bg: ['#2fb36a', '#8a5cc9', '#e3793a', '#3f7cc9'][i], fg: '#ffffff' }); s.position.set(0, 1.95 + i * .62, .75); s.material.depthTest = true; g.add(s); });
-    return { top: 4.7, eave: 4.2 };
-  },
-  // 🎨 art house: rainbow stripes, paint-palette roof, giant brush
-  studio(g, p) {
-    const y = walls(g, p, 1.5);
-    ['#e63946', '#ff9f1c', '#ffd23f', '#22a55b', '#3b82f6', '#8b5cf6'].forEach((c, i) => box(g, 2.64, .06, 1.64, c, 0, y - .36 + i * .06, 0, false));
-    box(g, 2.9, .14, 1.9, '#f3ead8', 0, y + .07, 0);
-    cyl(g, 1.1, .12, '#f3d2a0', -.1, y + .2, 0, 24).scale.z = .72;
-    cyl(g, .16, .13, '#f3ead8', .6, y + .21, .25, 12);
-    ['#e63946', '#ffd23f', '#3b82f6', '#22a55b', '#ff8fbf'].forEach((c, i) => {
-      const a = 2.2 + i * .9;
-      cyl(g, .17, .08, c, -.1 + Math.cos(a) * .7, y + .28, Math.sin(a) * .45, 10);
-    });
-    const brush = new THREE.Group(); brush.position.set(.75, y + .25, -.15); brush.rotation.z = -.7; g.add(brush);
-    box(brush, .09, 1.3, .09, '#8b5a3c', 0, .65, 0);
-    box(brush, .12, .12, .12, '#c0c6cf', 0, 1.36, 0);
-    box(brush, .14, .26, .14, '#3b82f6', 0, 1.55, 0);
-    return { top: y + 1.4, eave: y };
-  },
-};
-
 // Christmas fairy lights: one instanced mesh with every bulb; the colours twinkle
 const bulbSpots = [];
 function lightString(g, y, w = 2.9, d = 1.9) {
@@ -1284,9 +1100,15 @@ const buildingGroups = [];
 function makeBuilding(p) {
   const g = new THREE.Group();
   g.position.set(WX(p.x + 1.5), FLOOR_Y[p.level], WZ(p.y + 1));
-  const { top, eave } = BUILD[p.style](g, p);
+  const L = LOOKS[p.id] || {};
+  const { top, eave, keep, hands } = dio.shop(g, p, Object.assign({ seed: p.x * 31 + p.y * 7, glass: winMat, lamp: lampMat }, L));
+  if (hands) clockHands.push(hands);
+  (g.userData.spin || []).forEach(s => spinners.push(s));
   lightString(g, eave);
-  look.bake(g, new Set([...spinners.map(s => s.o), ...clockHands.flatMap(c => [c.hour, c.minute])]));
+  // an invisible box to tap on (the walls get baked together with every other house below)
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(3, top, 2), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.y = top / 2; g.add(hit); keep.push(hit);
+  g.userData.keep = keep;
   // floating sign + name + star
   p.signY = g.position.y + top + .6;
   const sign = emojiSprite(p.emoji, p.roof, 1.05); sign.position.set(0, top + .6, 0); g.add(sign);
@@ -1298,10 +1120,63 @@ function makeBuilding(p) {
 
   g.traverse(o => { o.userData.place = p; });
   Object.assign(g.userData, { star, ring, sign, label, signBase: top + .6 });
+  keep.push(ring);
   island.add(g);
   buildingGroups.push(g);
 }
 SPOTS.forEach(makeBuilding);
+// Bake all the houses' still parts together: one mesh per material for the whole town (few draw calls on phones)
+{
+  const town = new THREE.Group(), keep = new Set();
+  island.add(town);
+  buildingGroups.forEach(g => { town.add(g); g.userData.keep.forEach(o => keep.add(o)); });
+  look.bake(town, keep);
+}
+
+// ── Street props, power poles and their wires ──
+{
+  const propGroup = new THREE.Group(); island.add(propGroup);
+  props.forEach((q, i) => {
+    const m = dio.prop(q.kind, i + 1);
+    m.position.set(WX(q.x + .5), FLOOR_Y[lvl[q.y][q.x]], WZ(q.y + .5)); m.rotation.y = q.face;
+    propGroup.add(m);
+  });
+  look.bake(propGroup);
+  const ends = [];
+  const poleGroup = new THREE.Group(); island.add(poleGroup);
+  poles.forEach((q, i) => {
+    const [dx, dy] = q.side;   // stand at the road edge of the tile
+    const [a, b] = dio.pole(poleGroup, WX(q.x + .5 + dx * .38), FLOOR_Y[lvl[q.y][q.x]], WZ(q.y + .5 + dy * .38), i + 3);
+    ends.push({ q, a, b });
+  });
+  const spans = [], done = new Set();
+  ends.forEach((e, i) => {
+    const near = ends.map((f, j) => ({ f, j, d: Math.hypot(f.q.x - e.q.x, f.q.y - e.q.y) }))
+      .filter(o => o.j !== i && o.d <= 5.5 && lvl[o.f.q.y][o.f.q.x] === lvl[e.q.y][e.q.x]).sort((u, v) => u.d - v.d).slice(0, 2);
+    near.forEach(({ f, j }) => {
+      const k = Math.min(i, j) + ':' + Math.max(i, j); if (done.has(k)) return; done.add(k);
+      const cross = e.a.distanceTo(f.a) + e.b.distanceTo(f.b) > e.a.distanceTo(f.b) + e.b.distanceTo(f.a);
+      spans.push([e.a, cross ? f.b : f.a], [e.b, cross ? f.a : f.b, 1.3]);
+    });
+  });
+  // a wire from the nearest pole to each house (the roof corner)
+  buildingGroups.forEach(g => {
+    const p = g.userData.place, tip = new THREE.Vector3(g.position.x + 1.3, g.position.y + 2.2, g.position.z + .8);
+    const best = ends.filter(e => lvl[e.q.y][e.q.x] === p.level).sort((u, v) => u.a.distanceTo(tip) - v.a.distanceTo(tip))[0];
+    if (best && best.a.distanceTo(tip) < 3.6) spans.push([best.a, tip, .7]);
+  });
+  dio.wires(island, spans);
+  look.bake(poleGroup);
+}
+// A tuk-tuk drives along the road round the rim of the ground floor, there and back
+const tuk = { m: dio.prop('tuktuk', 2), u: 0, dir: 1 };
+const RING = new THREE.CurvePath();
+{
+  const pts = [[.5, 11.6], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, 11.6]].map(([x, y]) => new THREE.Vector3(WX(x), 0, WZ(y)));
+  for (let i = 0; i < 3; i++) RING.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
+  island.add(tuk.m);
+}
+glowMats.push(...dio.glow);   // shop signs, mascot lights and tuk-tuk lamps glow at night too
 
 // ── Festivals ──
 // 🎄 Christmas tree (stands where the fountain is), with ornaments, gifts and a spiral of lights
@@ -1479,14 +1354,7 @@ scene.add(sunDisc, moonDisc);
 
 const floaters = [];
 {
-  // little floating rocks with grass and a bush drift around the island; soft clouds circle above
-  const r = mulberry32(99);
-  for (let i = 0; i < 9; i++) {
-    const a = i / 9 * Math.PI * 2 + r() * .4, dist = 31 + r() * 12;
-    const m = look.islet(i + 1); m.position.set(Math.cos(a) * dist, -9 + r() * 16, Math.sin(a) * dist); m.rotation.y = r() * 6;
-    scene.add(m);
-    floaters.push({ m, base: m.position.y, ph: r() * 6, spin: .03 + r() * .05 });
-  }
+  // soft clouds circle above the little town (the background stays clean, like a model on a table)
   for (let i = 0; i < 8; i++) {
     const cloud = look.cloud(i + 1);
     cloud.userData = { a: i / 8 * Math.PI * 2, dist: 28 + (i % 3) * 5, y: 11 + (i % 2) * 4, s: .9 + (i % 3) * .25 };
@@ -1787,7 +1655,7 @@ const miniBase = document.createElement('canvas');
   const PX = 4, g = miniBase.getContext('2d');
   miniBase.width = MAP_W * PX; miniBase.height = MAP_H * PX;
   const GRASS = ['#8fd16a', '#79bd55', '#65a843'];
-  const colorOf = { [T.PATH]: '#f3d9a4', [T.PLAZA]: '#f2e6d0', [T.FOUNTAIN]: '#7fd0f2', [T.WATER]: '#6cc6ec', [T.STAIR]: '#efe3cb', [T.LIFT]: '#ffd23f' };
+  const colorOf = { [T.EDGE]: '#5a5d64', [T.PROP]: '#d6cfc2', [T.PATH]: '#8a8d94', [T.PLAZA]: '#f2e6d0', [T.FOUNTAIN]: '#7fd0f2', [T.WATER]: '#6cc6ec', [T.STAIR]: '#efe3cb', [T.LIFT]: '#ffd23f' };
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const t = grid[y][x];
     g.fillStyle = t === T.TREE ? '#4f9e4a' : colorOf[t] || GRASS[lvl[y][x]];
@@ -1833,7 +1701,7 @@ mini.addEventListener('pointerup', e => {
 // ── Sky colours + lights for the time of day and weather ──
 const C = hex => new THREE.Color(hex);
 const SKY = {
-  day: [C('#e6f4ff'), C('#8fc5ee')], night: [C('#27346b'), C('#0e1636')], dusk: [C('#ffc08a'), C('#ee8a86')],
+  day: [C('#f2f8f5'), C('#b6dcd2')], night: [C('#27346b'), C('#0e1636')], dusk: [C('#ffc08a'), C('#ee8a86')],
   greyDay: [C('#e3e7ec'), C('#b7c1cc')], greyNight: [C('#2c3346'), C('#151a27')],
 };
 const skyTop = new THREE.Color(), skyBottom = new THREE.Color(), tmp = new THREE.Color();
@@ -2040,6 +1908,11 @@ function update(dt, time) {
   const isle = sky.hour % 12;   // clock tower hands follow the island's time
   clockHands.forEach(c => { c.hour.rotation.z = -isle / 12 * Math.PI * 2; c.minute.rotation.z = -(sky.hour % 1) * Math.PI * 2; });
   spinners.forEach(s => { s.o.rotation[s.axis] += dt * s.speed; });
+  tuk.u += dt * 2.2 / RING.getLength() * tuk.dir;
+  if (tuk.u > 1 || tuk.u < 0) { tuk.dir *= -1; tuk.u = THREE.MathUtils.clamp(tuk.u, 0, 1); }
+  { const pt = RING.getPointAt(tuk.u), tn = RING.getTangentAt(tuk.u);
+    tuk.m.position.set(pt.x + tn.z * .18 * tuk.dir, .02 + Math.abs(Math.sin(time * 18)) * .01, pt.z - tn.x * .18 * tuk.dir);   // keep left
+    tuk.m.rotation.y = Math.atan2(tn.x * tuk.dir, tn.z * tuk.dir); }
   smokePuffs.forEach(s => {
     const t = (time * .35 + s.ph) % 1;
     s.m.position.set(s.x + t * .4, s.y + t * 1.4, s.z);

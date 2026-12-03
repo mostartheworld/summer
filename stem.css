@@ -1,0 +1,55 @@
+/* =========================================================
+   stem.css — the flat "toy board" look of the STEM street houses
+   Soft cream background, chunky rounded board pieces, big friendly controls, no outlines.
+   ========================================================= */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --cream: #f6f0e4; --card: #fffaf1; --ink: #2e3a59; --muted: #8a8fa3;
+  --yellow: #f6c445; --red: #e8553e; --blue: #3b7dd8; --teal: #2bb3a3; --green: #5bb36a;
+  --pink: #f39bb5; --orange: #f08a3c; --purple: #8c6bd6; --navy: #2e3a59;
+}
+html, body { min-height: 100%; background: var(--cream); color: var(--ink);
+  font-family: 'Fredoka', 'Noto Sans Thai', sans-serif; user-select: none; -webkit-user-select: none; }
+body { padding: 86px 14px 24px; }
+
+/* top bar (same shape as the rest of Summer's World) */
+.s-top { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }
+.s-top > * { pointer-events: auto; }
+.s-pill { background: #fff; border-radius: 999px; min-height: 56px; padding: 0 18px; display: flex; align-items: center; gap: 6px;
+  box-shadow: 0 6px 0 rgba(46,58,89,.1); border: none; text-decoration: none; color: var(--ink);
+  font-family: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+.s-pill:active { transform: translateY(3px); box-shadow: 0 3px 0 rgba(46,58,89,.1); }
+.s-title { font-size: 20px; font-weight: 900; color: var(--ink); pointer-events: none; }
+.s-title .en { color: var(--muted); font-weight: 700; font-size: 16px; }
+.s-icons { display: flex; gap: 8px; }
+.s-icon { width: 56px; padding: 0; justify-content: center; font-size: 20px; }
+@media (max-width: 520px) { .s-back span, .s-title .en { display: none; } .s-title { font-size: 17px; padding: 0 14px; } }
+.s-fade { position: fixed; inset: 0; background: var(--cream); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 50; }
+.s-fade.on { opacity: 1; }
+
+/* the board: pieces flow in a grid (2–3 across on a tablet, 1 on a phone) */
+.s-board { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); max-width: 1200px; margin: 0 auto; }
+.s-panel { position: relative; background: var(--card); border-radius: 28px; padding: 14px 12px 10px;
+  box-shadow: 0 8px 0 #e6dcc9, 0 14px 22px rgba(46,58,89,.08); animation: s-pop .45s cubic-bezier(.3,1.6,.6,1) both; }
+.s-panel:nth-child(2) { animation-delay: .07s; } .s-panel:nth-child(3) { animation-delay: .14s; } .s-panel:nth-child(4) { animation-delay: .21s; }
+.s-panel.wide { grid-column: 1 / -1; }
+@keyframes s-pop { from { transform: scale(.85); opacity: 0; } }
+.s-chip { position: absolute; top: -12px; left: 18px; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 14px; font-size: 15px; font-weight: 700; z-index: 2; }
+.s-svg { display: block; width: 100%; height: auto; max-height: 72vh; overflow: hidden; }
+.s-svg text { font-family: 'Fredoka', 'Noto Sans Thai', sans-serif; font-weight: 700; pointer-events: none; }
+
+/* the speech line at the bottom of a piece */
+.s-say { text-align: center; min-height: 28px; margin-top: 4px; font-size: 18px; font-weight: 700; color: var(--ink); transition: transform .2s; }
+.s-say.bump { transform: scale(1.08); }
+.s-say .en { color: var(--muted); font-size: 15px; display: block; font-weight: 600; }
+
+/* toy controls drawn in SVG */
+.tap { cursor: pointer; transition: transform .12s; transform-box: fill-box; transform-origin: center; }
+.tap:active { transform: scale(.94); }
+.spin { transform-box: fill-box; transform-origin: center; }
+.wob { animation: wob .35s ease-in-out; transform-box: fill-box; transform-origin: center bottom; }
+@keyframes wob { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+.shake { animation: shake .12s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes shake { 25% { transform: translate(-2px, 1px) rotate(-3deg); } 75% { transform: translate(2px, -1px) rotate(3deg); } }
+.flow { stroke-dasharray: 10 14; animation: flow .6s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -24; } }
