@@ -139,9 +139,11 @@
     fk.paused = false;
     let exitCard = null;
     fk.closeExit = function () { if (exitCard) exitCard.remove(); exitCard = null; fk.paused = false; };
+    // v3.1: a game opened from a cabinet on the island goes back to the island (arcade.html resets this)
+    try { fk.viaIsland = sessionStorage.getItem('summerWorld.via') === 'island'; } catch (e) { fk.viaIsland = false; }
     fk.exit = function (n) {
       fk.game = GAMES.find(g => g.n === n) || null; fk.floor = 2;          // every game lives on floor 2, the Arcade
-      const b = el('button', 'w-pill f-exit', '🕹️ <span>ออก</span>'); b.title = 'กลับอาเขต Back to the arcade';
+      const b = el('button', 'w-pill f-exit', '🕹️ <span>ออก</span>'); b.title = fk.viaIsland ? 'กลับเกาะ Back to the island' : 'กลับอาเขต Back to the arcade';
       b.onclick = fk.askExit;
       document.querySelector('.w-top').prepend(b);
       fk.langButton();
@@ -153,15 +155,19 @@
       document.querySelectorAll('.f-pad.held, .f-joy.held').forEach(p => p.dispatchEvent(new Event('pointercancel')));
       exitCard = fk.result({
         emoji: '🕹️', title: 'ออกจากเกมไหม?', lines: ['เกมหยุดรออยู่นะ'],
-        buttons: [
+        buttons: fk.viaIsland ? [
+          { text: '▶ เล่นต่อ', fn: fk.closeExit },
+          { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade },
+        ] : [
           { text: '▶ เล่นต่อ', fn: fk.closeExit },
           { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade },
           { text: '🛗 กลับลิฟต์', white: true, fn: () => fk.doorsTo('lift.html?from=2') },
         ],
       });
-      fk.say('Back to the arcade, or keep playing?', 'กลับไปอาเขตไหม หรือเล่นต่อ');
+      if (fk.viaIsland) fk.say('Back to the island, or keep playing?', 'กลับไปเกาะไหม หรือเล่นต่อ');
+      else fk.say('Back to the arcade, or keep playing?', 'กลับไปอาเขตไหม หรือเล่นต่อ');
     };
-    fk.toArcade = () => kit.fadeTo('arcade.html' + (fk.game ? '?from=' + fk.game.id : ''));
+    fk.toArcade = () => kit.fadeTo(fk.viaIsland ? 'index.html' : 'arcade.html' + (fk.game ? '?from=' + fk.game.id : ''));
     fk.toLift = () => fk.doorsTo('lift.html?from=2');
     // While the card is open the game must not hear the keyboard (Escape = open / keep playing)
     addEventListener('keydown', e => {
@@ -352,7 +358,7 @@
     // ── End card ──  buttons: [{ text, white, fn }]
     fk.result = function ({ emoji, title, lines, buttons }) {
       const bg = el('div', 'w-modal-bg show f-result', `<div class="w-card"><div class="em">${emoji}</div><h2>${title}</h2><div class="lines">${lines.map(l => `<div>${l}</div>`).join('')}</div><div class="btns"></div></div>`);
-      buttons.forEach(b => { const x = el('button', 'w-btn' + (b.white ? ' white' : ''), b.text); x.onclick = () => { bg.remove(); b.fn(); }; bg.querySelector('.btns').appendChild(x); });
+      buttons.forEach(b => { const x = el('button', 'w-btn' + (b.white ? ' white' : ''), fk.viaIsland && b.text === '🕹️ กลับอาเขต' ? '🏝️ กลับเกาะ' : b.text); x.onclick = () => { bg.remove(); b.fn(); }; bg.querySelector('.btns').appendChild(x); });
       document.body.appendChild(bg);
       return bg;
     };

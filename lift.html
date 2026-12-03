@@ -36,6 +36,7 @@
   .fbtn.here .num { border-color: #f59e0b; } .fbtn.here .name::after { content: 'อยู่ชั้นนี้'; display: block; font-size: 13px; color: #b45309; }
   .fbtn.lit .num { background: radial-gradient(circle, #fffbe6, #ffd23f 60%, #f59e0b); border-color: #fff; box-shadow: 0 0 26px 8px rgba(255,210,63,.85); color: #7a4a00; }
   .panel.busy .fbtn { pointer-events: none; }
+  .fbtn.locked .num { background: #d9dde3; color: #8a93a0; } .fbtn.locked .name::after { content: '🔒 เก็บเหรียญ 3 เหรียญบนเกาะก่อน'; display: block; font-size: 12px; color: #8a5a00; }
   @media (max-width: 480px) { .fbtn .name { width: 84px; font-size: 15px; } .panel { padding: 10px; } }
   @media (max-height: 620px) {
     .panel { gap: 4px; padding: 8px 10px; top: 56%; }
@@ -114,7 +115,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=3.0"></script>
+<script src="floor-kit.js?v=3.1"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -129,7 +130,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '3.0';                 // change this when there is something new → What's New pops up again
+const VERSION = '3.1';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -308,7 +309,19 @@ FLOORS.slice().reverse().forEach(f => {
   const b = document.createElement('button');
   b.className = 'fbtn'; b.dataset.n = f.n; b.title = `ชั้น ${f.n} ${f.en}`;
   b.innerHTML = `<span class="num">${f.n}</span><span class="name"><span class="em">${f.emoji}</span>${f.th}</span>`;
-  b.onclick = () => ride(f, b);
+  // v3.1: the Arcade (floor 2) opens after Summer collects 3 game coins on the island in this visit
+  let open = true;
+  try { open = f.n !== 2 || sessionStorage.getItem('summerWorld.arcadeOpen') === '1'; } catch (e) {}
+  if (!open) b.classList.add('locked');
+  b.onclick = () => {
+    if (!open) {
+      kit.tones([330, 262], .1);
+      fk.caption('🔒 เก็บเหรียญเกม 🪙 บนเกาะให้ครบ 3 เหรียญก่อนนะ', 3200);
+      fk.say('Find three game coins on the island first, then the arcade opens!', 'เก็บเหรียญเกมบนเกาะให้ครบสามเหรียญก่อนนะ แล้วอาเขตจะเปิด');
+      return;
+    }
+    ride(f, b);
+  };
   panel.appendChild(b);
 });
 document.getElementById('goBtn').onclick = enterLift;
@@ -329,6 +342,8 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
+  { em: '🕹️', b: 'เริ่มที่เกาะ เดินหาตู้เกม', t: 'เปิดมาเจอเกาะเลย · มีตู้เกม 3 ตู้ซ่อนอยู่ (สุ่มใหม่ทุกครั้ง) เดินไปหน้าตู้แล้วเล่นได้เลย · เก็บเหรียญเกม 🪙 ครบ 3 เหรียญ ลิฟต์ไปอาเขตถึงจะเปิด', sayEn: 'Now the adventure starts on the island! Three game cabinets are hidden around town, in new places every time. Find three game coins, and the lift to the arcade opens.', say: 'ตอนนี้เริ่มที่เกาะเลย มีตู้เกมสามตู้ซ่อนอยู่ในเมือง ที่ใหม่ทุกครั้ง เก็บเหรียญเกมให้ครบสามเหรียญ ลิฟต์ไปอาเขตจะเปิด' },
+  { em: '🏝️', b: 'เกาะลอยฟ้า สวยขึ้น', t: 'หมุนลงไปดูใต้เกาะได้ มีหิน รากไม้ คริสตัลเรืองแสง หินลอยรอบเกาะ · พื้นเป็นสนามหญ้ากับทางเดิน ไม่รก · สายไฟน้อยลง', sayEn: 'The island floats in the sky now. Turn it to look underneath: rocks, roots and glowing crystals. The ground is tidy grass and paths, with fewer wires.', say: 'เกาะลอยฟ้าแล้ว หมุนลงไปดูใต้เกาะได้ มีหิน รากไม้ และคริสตัลเรืองแสง พื้นเป็นสนามหญ้ากับทางเดิน สายไฟน้อยลง' },
   { em: '🏙️', b: 'เกาะใหม่ เมืองจิ๋ว', t: 'ตึกแถวน่ารัก ป้ายร้าน กันสาด เสาไฟ สายไฟ ตุ๊กตุ๊กวิ่งรอบเกาะ · บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร', sayEn: 'The island is a tiny town now! Little shop houses, signs, power poles and a tuk-tuk driving around. Every roof has a giant thing that shows what the house is about.', say: 'เกาะของเรากลายเป็นเมืองจิ๋วแล้ว มีตึกแถว ป้ายร้าน เสาไฟ และตุ๊กตุ๊กวิ่งรอบเกาะ บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร' },
   { em: '🔬', b: 'บ้านวิทยาศาสตร์ใหม่ 5 หลัง', t: '💡 บ้านไฟฟ้า · ⚙️ โรงเฟือง · 💧 บ้านน้ำ · 🌦️ สถานีอากาศ · 🔊 บ้านเสียง — กด หมุน เลื่อน แล้วดูว่าเกิดอะไรขึ้น ไม่มีแพ้', sayEn: 'Five new science houses: electricity, gears, water, weather and sound. Press, turn and slide, and see what happens. Nobody loses!', say: 'บ้านวิทยาศาสตร์ใหม่ห้าหลัง บ้านไฟฟ้า โรงเฟือง บ้านน้ำ สถานีอากาศ และบ้านเสียง กด หมุน เลื่อน แล้วดูว่าเกิดอะไรขึ้น ไม่มีแพ้' },
   { em: '🏡', b: 'ชั้น 1 สมจริงขึ้น', t: 'หลังคากระเบื้อง หน้าต่างกระจก ต้นไม้กลมๆ หญ้า บ่อน้ำระยิบ เกาะหินลอยฟ้า กลางคืนมีไฟถนน · ทุกบ้านข้างในก็สวยขึ้น', sayEn: 'Floor one looks more real now: tiled roofs, glass windows, round trees, a shiny pond, and street lamps at night. Every house inside looks nicer too.', say: 'ชั้นหนึ่งสมจริงขึ้นแล้ว มีหลังคากระเบื้อง หน้าต่างกระจก ต้นไม้ บ่อน้ำ และไฟถนนตอนกลางคืน ข้างในบ้านทุกหลังก็สวยขึ้นด้วย' },
