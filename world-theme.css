@@ -22,6 +22,8 @@ html, body {
   color: var(--ink);
   user-select: none; -webkit-user-select: none;
 }
+/* realistic floors (createStage({ dress: true })): a blue sky instead of the warm yellow */
+html:has(body.w-real), body.w-real { background: radial-gradient(ellipse at 50% 30%, #eef8ff 0%, #a9d6f5 60%, #8cc4ee 100%); }
 
 /* Full-screen 3D canvas */
 .w-canvas { display: block; position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }

@@ -22,7 +22,7 @@
 (function () {
   // The lift goes to 2 floors: Summer's houses, and the Arcade with every game in it
   window.FLOORS = [
-    { n: 1, href: 'index.html?floor=1', emoji: '🏠', th: 'บ้านของ Summer', en: 'HOUSES', color: '#2fb36a', news: 'บ้านและเกมเดิมทั้งหมดอยู่ที่นี่', newsEn: 'Your houses and all the old games are here' },
+    { n: 1, href: 'index.html?floor=1', emoji: '🏠', th: 'บ้านของ Summer', en: 'HOUSES', color: '#2fb36a', news: 'บ้านและเกมเดิมทั้งหมดอยู่ที่นี่ โฉมใหม่สมจริงขึ้น', newsEn: 'Your houses and all the old games are here, with a new, more real look' },
     { n: 2, href: 'arcade.html', emoji: '🕹️', th: 'อาเขต', en: 'ARCADE', color: '#7a5cff', news: 'ใหม่! เกมทั้งหมดอยู่ที่ชั้นนี้ เลื่อนซ้ายขวาเลือกเกม แล้วกดเล่น', newsEn: 'New! Every game is on this floor. Slide left and right to pick one, then tap play' },
   ];
   // The games in the Arcade (n = the number the game passes to fk.exit; id = its best-score key)

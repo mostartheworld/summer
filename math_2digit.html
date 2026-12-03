@@ -83,7 +83,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.8"></script>
+<script src="world-kit.js?v=2.9"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -102,7 +102,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const kit = WorldKit(THREE, OrbitControls);
 const { box } = kit;
-const stage = kit.createStage({ canvas: document.getElementById('world') });
+const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true });
 const { scene, camera, controls } = stage;
 controls.minDistance = 8; controls.maxDistance = 42;
 controls.minPolarAngle = .35; controls.maxPolarAngle = 1.4;
@@ -160,9 +160,7 @@ function genChoices(answer) {
    Scene: two trays of blocks with a big sign between them
    ========================================================= */
 box(scene, 18, .4, 10, '#8fd16a', 0, -.2, 0);
-box(scene, 18, 1.2, 10, '#d39a5c', 0, -1, 0);
-box(scene, 16, 1, 8, '#b87e47', 0, -2.1, 0);
-box(scene, 11, .8, 6, '#9b6a3c', 0, -3, 0);
+kit.rock(scene, 18, 10, 0, -.4, 0);   // floating rock underneath
 const TRAY = { a: -4.2, b: 4.2, w: 6, d: 3.6 };
 [TRAY.a, TRAY.b].forEach(x => {
   box(scene, TRAY.w, .2, TRAY.d, '#f2e6d0', x, .1, 0);

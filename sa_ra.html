@@ -104,7 +104,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.8"></script>
+<script src="world-kit.js?v=2.9"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -123,7 +123,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const kit = WorldKit(THREE, OrbitControls);
 const { box } = kit;
-const stage = kit.createStage({ canvas: document.getElementById('world') });
+const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true });
 const { scene, camera, controls } = stage;
 controls.minDistance = 8; controls.maxDistance = 32;
 controls.minPolarAngle = .5; controls.maxPolarAngle = 1.4;
@@ -212,9 +212,7 @@ function letterBlock(text, color, w = 2, h = 2) {
    The workshop
    ========================================================= */
 box(scene, 16, .4, 11, '#8fd16a', 0, -.2, 0);
-box(scene, 16, 1.2, 11, '#d39a5c', 0, -1, 0);
-box(scene, 14, 1, 9, '#b87e47', 0, -2.1, 0);
-box(scene, 10, .8, 6, '#9b6a3c', 0, -3, 0);
+kit.rock(scene, 16, 11, 0, -.4, 0);   // floating rock underneath
 for (let i = 0; i < 14; i++) box(scene, .14, .14, .14, ['#ff8fbf', '#ffd166', '#ffffff', '#9ad7ff'][i % 4], -7 + (i * 2.9) % 14, .07, -4.6 + (i * 1.7) % 9.2, false);
 // platform where the blocks stand
 box(scene, 9, .3, 3.6, '#f2e6d0', 0, .15, .6);

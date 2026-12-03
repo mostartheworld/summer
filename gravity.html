@@ -109,7 +109,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.8"></script>
+<script src="world-kit.js?v=2.9"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -129,7 +129,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const kit = WorldKit(THREE, OrbitControls);
 const { box } = kit;
-const stage = kit.createStage({ canvas: document.getElementById('world') });
+const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true });
 const { scene, camera, controls, sun } = stage;
 controls.minDistance = 7; controls.maxDistance = 32;
 controls.minPolarAngle = .3; controls.maxPolarAngle = 1.45;
@@ -155,8 +155,7 @@ function caption(text, say = true, ms = 4500) {
 // ── Shared ground pieces ──
 function grassBlock(parent, w, d, x, z) {
   box(parent, w, .4, d, '#8fd16a', x, -.2, z);
-  box(parent, w, 1.2, d, '#d39a5c', x, -1, z);
-  box(parent, w - 1.5, 1, d - 1.5, '#b87e47', x, -2.1, z);
+  kit.rock(parent, w, d, x, -.4, z);   // floating rock underneath
 }
 function moonBlock(parent, w, d, x, z, y = 0) {
   box(parent, w, .4, d, '#d3d6df', x, y - .2, z);
@@ -569,8 +568,8 @@ skyArea.add(skySummer.g);
   box(tube, .3, .3, 1.4, '#e8eef5', 0, 0, -.2); box(tube, .4, .4, .2, '#1d3fa8', 0, 0, -.95); box(tube, .16, .16, .3, '#2b2118', 0, 0, .6);
   t.position.set(SX + 1.4, 0, 1); t.rotation.y = -.3; skyArea.add(t);
 }
-[[-5, -3.5], [5.5, -4], [-6, 3]].forEach(([x, z]) => {   // a few voxel trees
-  box(skyArea, .5, 1.6, .5, '#8b5a3c', SX + x, .8, z); box(skyArea, 2, 1.6, 2, '#4f9a4a', SX + x, 2.2, z); box(skyArea, 1.2, .9, 1.2, '#5fb36a', SX + x, 3.3, z);
+[[-5, -3.5], [5.5, -4], [-6, 3]].forEach(([x, z]) => {   // a few round trees
+  kit.tree(skyArea, SX + x, 0, z, 1.4, '#4f9a4a');
 });
 // az = degrees from "straight ahead" (−z) turning right, alt = degrees above the horizon
 function skyDir(az, alt) {

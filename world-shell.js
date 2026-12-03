@@ -16,7 +16,7 @@
 
   // ── Styles (injected so a page needs only the two script tags) ──
   const css = `
-  body.w-shell { background: radial-gradient(ellipse at 50% 30%, #ffe9b3 0%, #f6cf7a 100%) fixed !important; }
+  body.w-shell { background: radial-gradient(ellipse at 50% 30%, #eef8ff 0%, #a9d6f5 60%, #8cc4ee 100%) fixed !important; }
   body.w-shell .blobs, body.w-shell .stars, body.w-shell .site-nav, body.w-shell .home-link { display: none !important; }   /* the top bar replaces these */
   body.w-shell .page { position: relative; z-index: 1; padding-top: 92px !important; }
   body.w-shell .hero { background: rgba(255,255,255,.82); border-radius: 28px; padding: 18px 16px !important; box-shadow: 0 8px 0 rgba(0,0,0,.06); }
@@ -79,14 +79,10 @@
     const island = new THREE.Group();
     scene.add(island);
     box(island, 9, .5, 9, '#8fd16a', 0, -.25, 0, false);
-    box(island, 8.6, 1.2, 8.6, '#d39a5c', 0, -1.1, 0, false);
-    box(island, 6.6, 1.2, 6.6, '#b87e47', 0, -2.3, 0, false);
-    box(island, 4, 1, 4, '#9b6a3c', 0, -3.4, 0, false);
+    kit.rock(island, 9, 9, 0, -.5, 0, 5);
     box(island, 3, .06, 9, '#f1d9a8', 0, .03, 0, false);                     // little path
     [[-3, -2.8, '#5fb36a'], [3.1, -3, '#ff9eb8'], [-3.2, 2.6, '#3f9a5a'], [3.3, 2.2, '#f2a65a']].forEach(([x, z, c]) => {
-      box(island, .35, 1, .35, '#8b5a3c', x, .5, z, false);
-      box(island, 1.6, 1.2, 1.6, c, x, 1.6, z, false);
-      box(island, 1, .7, 1, kit.shade(c, 1.12), x, 2.5, z, false);
+      kit.tree(island, x, 0, z, 1.1, c);
     });
     box(island, .18, 2.2, .18, '#8b5a3c', 1.6, 1.1, 1.2, false);              // signpost with the page emoji
     const sign = kit.emojiSprite(emoji, '#f59e0b', 1.3);
