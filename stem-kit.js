@@ -110,13 +110,20 @@
   }
   function drag(target, onMove, onEnd, onStart) {
     target.style.touchAction = 'none'; target.style.cursor = 'grab';
+    // touch-action is ignored on SVG parts, so a finger drag scrolled the page and cancelled the drag:
+    // stop the scroll at touchstart, and follow the pointer on window so a fast finger can't slip off
+    target.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
     target.addEventListener('pointerdown', e => {
-      const s = target.ownerSVGElement || target;
-      e.preventDefault(); target.setPointerCapture(e.pointerId);
+      const s = target.ownerSVGElement || target, id = e.pointerId;
+      e.preventDefault();
       if (onStart) onStart(toSvg(s, e));
-      const mv = ev => onMove(toSvg(s, ev), ev);
-      const up = ev => { target.removeEventListener('pointermove', mv); target.removeEventListener('pointerup', up); target.removeEventListener('pointercancel', up); if (onEnd) onEnd(toSvg(s, ev)); };
-      target.addEventListener('pointermove', mv); target.addEventListener('pointerup', up); target.addEventListener('pointercancel', up);
+      const mv = ev => { if (ev.pointerId === id) { ev.preventDefault(); onMove(toSvg(s, ev), ev); } };
+      const up = ev => {
+        if (ev.pointerId !== id) return;
+        removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+        if (onEnd) onEnd(toSvg(s, ev));
+      };
+      addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     });
   }
   function tap(target, fn) {
