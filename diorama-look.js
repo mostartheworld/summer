@@ -579,5 +579,88 @@ export function Diorama(THREE, kit, look) {
     return g;
   };
 
+  // ── Underside of the floating island (v3.1: the camera can now turn below the island) ──
+  // A rounded-rectangle slab of soil that tapers into a rocky point, in layers of earth and stone,
+  // with roots, hanging vines, glowing crystals and a few little rocks floating beside it.
+  // Returns { g, floaters } — the island bobs the floaters gently.
+  dio.floatBase = function (w, d, depth = 13) {
+    const g = new THREE.Group(), floaters = [];
+    const r = rng(77);
+    const RINGS = 9, SEG = 56;
+    const shape = (t, a, b) => {                      // superellipse: a rounded rectangle
+      const c = Math.cos(t), s = Math.sin(t), n = .3;
+      return [a * Math.sign(c) * Math.abs(c) ** n, b * Math.sign(s) * Math.abs(s) ** n];
+    };
+    const LAYER = ['#a87a4c', '#bf8f5e', '#d2a673', '#e0cfae', '#cdbfa6', '#dccfb6', '#bdb09c', '#a99d8b', '#958a7b', '#82786b'];
+    const pos = [], colr = [], idx = [], cc = new THREE.Color();
+    const ringY = k => -.5 - depth * (k / RINGS) ** 1.05;
+    for (let k = 0; k <= RINGS; k++) {
+      const f = k / RINGS, sc = k === 0 ? 1 : Math.max(.05, 1 - f ** 1.5 * .95);   // steep earthy sides first, then a rocky point
+      const jig = k === 0 ? 0 : .12 + f * .25;
+      for (let i = 0; i < SEG; i++) {
+        const t = i / SEG * Math.PI * 2;
+        const wob = 1 + jig * (Math.sin(t * 5 + k * 1.7) * .35 + Math.sin(t * 11 + k * 3.1) * .2 + (r() - .5) * .3);
+        const [x, z] = shape(t, (w / 2 + .3) * sc * wob, (d / 2 + .3) * sc * wob);
+        pos.push(x, ringY(k) + (k && k < RINGS ? (r() - .5) * .5 : 0), z);
+        cc.set(LAYER[Math.min(LAYER.length - 1, k)]).multiplyScalar(.9 + r() * .2);
+        colr.push(cc.r, cc.g, cc.b);
+      }
+    }
+    for (let k = 0; k < RINGS; k++) for (let i = 0; i < SEG; i++) {
+      const a = k * SEG + i, b = k * SEG + (i + 1) % SEG, c2 = a + SEG, e = b + SEG;
+      idx.push(a, b, c2, b, e, c2);   // outward-facing
+    }
+    const tip = pos.length / 3; pos.push(0, ringY(RINGS) - 1.4, 0); cc.set('#4a433c'); colr.push(cc.r, cc.g, cc.b);
+    for (let i = 0; i < SEG; i++) idx.push(RINGS * SEG + i, RINGS * SEG + (i + 1) % SEG, tip);
+    let geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+    geo.setIndex(idx);
+    geo = geo.toNonIndexed(); geo.computeVertexNormals();     // flat facets: chunky carved rock
+    const rock = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, flatShading: true, emissive: '#2a2018', emissiveIntensity: 1 }));
+    rock.receiveShadow = true; g.add(rock);
+    // a band of soil under the grass edge
+    const band = new THREE.Mesh(kit.roundGeo(w + .5, .7, d + .5, .2), kit.surface('rock', '#7a5a3a', [w / 4, .4], { bump: 1.5 }));
+    band.scale.set(w + .5, .7, d + .5); band.position.y = -.4; g.add(band);
+
+    // hanging roots and vines round the edge, under the soil band
+    const ROOT = mat('#5b4330'), VINE = mat('#4f8f3a'), LEAF = mat('#6ab04c');
+    for (let i = 0; i < 46; i++) {
+      const t = r() * Math.PI * 2, out = 1.03 + r() * .03;                   // hanging off the rim, just outside the rock
+      const [x, z] = shape(t, (w / 2 + .3) * out, (d / 2 + .3) * out);
+      const vine = r() < .4, len = vine ? 1.6 + r() * 2.4 : .8 + r() * 1.6;
+      const m = mesh(g, cylG(vine ? .05 : .09, .015, len, 5), vine ? VINE : ROOT, x, -.8 - len / 2, z, false);
+      m.rotation.set((r() - .5) * .5, 0, (r() - .5) * .5);
+      if (vine) for (let k = 0; k < 3; k++) { const l = mesh(g, sphG(.13, 6, 4), LEAF, x + (r() - .5) * .2, -.9 - len * (k + 1) / 4, z + (r() - .5) * .2, false); l.scale.set(1, .6, 1); }
+    }
+    // glowing crystal clusters poking out of the underside
+    const CRYS = ['#7fe3ff', '#c39bff', '#ff9ed2', '#9dffc9'];
+    const oct = G('crys', () => new THREE.OctahedronGeometry(.5, 0));
+    for (let i = 0; i < 22; i++) {
+      const k = 2 + Math.floor(r() * 6), f = k / RINGS, sc = (1 - f ** 1.5 * .95) * (1.12 + f * .2);   // poking out of the rock face
+      const t = r() * Math.PI * 2, [x, z] = shape(t, (w / 2 + .3) * sc, (d / 2 + .3) * sc);
+      const col = CRYS[i % CRYS.length], m = glowMat(col, col, { roughness: .2, metalness: .1 });
+      for (let j = 0; j < 3; j++) {
+        const c = mesh(g, oct, m, x + (r() - .5) * .6, ringY(k) - .2, z + (r() - .5) * .6, false);
+        c.scale.set(.35 + r() * .2, .8 + r() * .7, .35 + r() * .2);
+        c.rotation.set(Math.PI + (r() - .5) * .8, r() * 3, (r() - .5) * .8);
+      }
+    }
+    // little rocks floating beside the island, each with a tuft of grass and a tree or a crystal
+    [[-w / 2 - 3.5, -3, d / 4, 1.6], [w / 2 + 3, -4.5, -d / 5, 1.2], [w / 4, -7, d / 2 + 3, 1.0], [-w / 3, -8.5, -d / 2 - 2.5, 1.3]].forEach(([x, y, z, s], i) => {
+      const f = new THREE.Group(); f.position.set(x, y, z); f.scale.setScalar(s);
+      const body = mesh(f, G('flt', () => { const c = new THREE.ConeGeometry(1, 2.2, 7, 1); c.rotateX(Math.PI); return c.toNonIndexed(); }), new THREE.MeshStandardMaterial({ color: '#8a7f72', roughness: .95, flatShading: true }), 0, -1.1, 0);
+      body.rotation.y = i;
+      mesh(f, cylG(1.02, 1, .25, 7), '#6aab45', 0, .1, 0);
+      if (i % 2 === 0) { mesh(f, cylG(.08, .1, .6, 6), '#6b4a2f', 0, .5, 0); mesh(f, sphG(.45, 10, 8), '#5f9e3f', 0, 1.0, 0); }
+      else { const col = CRYS[i], c = mesh(f, oct, glowMat(col, col, { roughness: .2 }), 0, .7, 0); c.scale.set(.3, .7, .3); }
+      g.add(f); floaters.push({ g: f, y, ph: i * 1.7 });
+    });
+    // merge the still parts (one mesh per material); each floating rock is merged on its own so it can bob
+    look.bake(g, new Set(floaters.map(f => f.g)));
+    floaters.forEach(f => look.bake(f.g));
+    return { g, floaters };
+  };
+
   return dio;
 }

@@ -7,16 +7,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>🌟 Summer's World</title>
 <script>
-  // A new visit starts in the lift (lift.html). The island is floor 1: the lift sends Summer here with ?floor=1,
-  // and coming back from an activity in the same visit stays on the island.
+  // A new visit starts right here on the island (v3.1: games are cabinets hidden around town; the lift to the
+  // Arcade opens after collecting 3 game coins). Arriving by lift (?floor=1) skips the title screen.
   (function () {
     try {
+      sessionStorage.setItem('summerWorld.inside', '1');
       if (/[?&]floor=1/.test(location.search)) {
-        sessionStorage.setItem('summerWorld.inside', '1'); sessionStorage.setItem('summerWorld.started', '1');
+        sessionStorage.setItem('summerWorld.started', '1');
         window.__fromLift = true;
         history.replaceState(null, '', location.pathname);
       }
-      if (sessionStorage.getItem('summerWorld.inside') !== '1') location.replace('lift.html');
     } catch (e) {}
   })();
 </script>
@@ -88,6 +88,7 @@
     color: var(--orange); text-shadow: 0 5px 0 #fff, 0 9px 0 rgba(0,0,0,.08);
   }
   .title .sub { font-size: 20px; font-weight: 700; }
+  .title .sub.new { font-size: 15px; background: rgba(255,255,255,.85); border-radius: 16px; padding: 8px 14px; margin-top: 10px; line-height: 1.5; text-align: center; }
   .btn {
     min-height: 60px; padding: 0 34px; border: none; border-radius: 999px;
     background: var(--orange); color: #fff; cursor: pointer;
@@ -105,6 +106,7 @@
     box-shadow: 0 5px 0 rgba(0,0,0,.08);
   }
   .hint.hidden { display: none; }
+  @media (max-width: 600px) { .hint { top: 140px; } }   /* below the hunt counter on phones */
 
   /* ── Info card (white card, stacked shadow, dotted line to the building) ── */
   .card {
@@ -202,6 +204,17 @@
   .toast.show { transform: translate(-50%, 0); opacity: 1; }
 
   /* ── Sky buttons (time of day / weather / festival) ── */
+  /* v3.1 hunt counter: cabinets found + game coins (3 coins open the lift to the Arcade) */
+  .huntbar {
+    position: fixed; left: 14px; top: 84px; z-index: 5; border: none; cursor: pointer; font-family: 'Fredoka', 'Noto Sans Thai', sans-serif;
+    background: rgba(255,255,255,.92); border-radius: 999px; padding: 8px 16px; font-size: 18px; color: var(--ink);
+    box-shadow: 0 5px 0 rgba(0,0,0,.08); display: flex; align-items: center; gap: 4px;
+  }
+  .huntbar b { font-weight: 700; }
+  .huntbar .sep { width: 2px; height: 18px; background: #eadfcb; margin: 0 6px; }
+  .huntbar.pop { animation: huntPop .5s; }
+  @keyframes huntPop { 40% { transform: scale(1.18); } }
+  .card a.locked, #cGo.locked { filter: grayscale(.6); opacity: .85; }
   .skybar { position: fixed; right: 14px; top: 84px; z-index: 5; display: flex; flex-direction: column; gap: 8px; }
   .skybar button {
     width: 60px; height: 60px; border: none; border-radius: 18px; cursor: pointer;
@@ -257,6 +270,8 @@
   </div>
 </div>
 
+<button class="huntbar" id="huntBar" title="ตู้เกม และ เหรียญเกม Game cabinets and coins">🕹️ <b id="huntCab">0</b>/3 <span class="sep"></span> 🪙 <b id="huntCoin">0</b>/3 <span id="huntLift">🔒</span></button>
+
 <div class="skybar">
   <button id="timeBtn" title="เปลี่ยนเวลา Time of day"><span class="e">🌞</span><span class="t">เวลา</span></button>
   <button id="weatherBtn" title="เปลี่ยนอากาศ Weather"><span class="e">☀️</span><span class="t">อากาศ</span></button>
@@ -286,6 +301,7 @@
 <div class="title" id="title">
   <h1>SUMMER'S<br>WORLD</h1>
   <div class="sub">เมืองผจญภัยของ Summer 🏎️</div>
+  <div class="sub new">ใหม่! เดินหาตู้เกม 🕹️ 3 ตู้ และเหรียญเกม 🪙 3 เหรียญ<br>เก็บเหรียญครบ ลิฟต์ไปอาเขตจะเปิด!</div>
   <button class="btn" id="startBtn">เริ่มเลย! ▶</button>
 </div>
 
@@ -322,7 +338,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=3.0"></script>
+<script src="floor-kit.js?v=3.1"></script>
 <script>
   // If the 3D engine hasn't started after 10s (offline / old device), offer the plain menu instead
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
@@ -343,7 +359,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
-import { Diorama } from './diorama-look.js?v=3.0';
+import { Diorama } from './diorama-look.js?v=3.1';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
@@ -533,12 +549,12 @@ for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
   const r = rand();
   if (isBorder(x, y)) grid[y][x] = lvl[y][x] ? T.TREE : T.EDGE;   // a hedge round the decks, a road round the ground
   else if (!nearOpenArea(x, y) && r < 0.2) grid[y][x] = T.TREE;
-  else if (r > 0.85) flowers[y][x] = FLOWER_COLORS[Math.floor(rand() * FLOWER_COLORS.length)];
+  else if (r > 0.95) flowers[y][x] = FLOWER_COLORS[Math.floor(rand() * FLOWER_COLORS.length)];
 }
 
 // Street life on the pavement beside the roads: food carts, vending machines, parked tuk-tuks… (each fills a tile)
 // and power poles (thin, you can walk past them) with wires sagging from pole to pole
-const PROP_KINDS = ['cart', 'vending', 'planter', 'tuktuk', 'bench', 'postbox', 'bike', 'planter', 'cone', 'spirit', 'vending', 'cart'];
+const PROP_KINDS = ['cart', 'bench', 'vending', 'planter', 'tuktuk', 'postbox'];
 const props = [], poles = [];
 {
   const pr = mulberry32(404), N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -549,12 +565,81 @@ const props = [], poles = [];
     if (grid[y][x] !== T.GRASS || flowers[y][x] || nearDoor(x, y) || isLift(x, y)) continue;
     const side = roadSide(x, y);
     if (!side) continue;
-    if (pr() < .2 && far(props, x, y, 3)) {
+    if (pr() < .1 && far(props, x, y, 7)) {
       props.push({ x, y, kind: PROP_KINDS[props.length % PROP_KINDS.length], face: Math.atan2(side[0], side[1]) });
       grid[y][x] = T.PROP;
-    } else if (far(poles, x, y, 4) && pr() < .5) poles.push({ x, y, side });
+    } else if (far(poles, x, y, 6) && far(props, x, y, 2) && pr() < .35) poles.push({ x, y, side });
   }
 }
+
+// ── v3.1 hunt: 3 game cabinets + 3 game coins at random places, chosen once per visit (kept in sessionStorage
+// so coming back from a game finds them where they were). 3 coins open the big lift to the Arcade.
+const HUNT_KEY = 'summerWorld.hunt';
+const hunt = (() => {
+  let h = null;
+  try { h = JSON.parse(sessionStorage.getItem(HUNT_KEY)); } catch (e) {}
+  const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const games = window.GAMES || [];
+  const free = (x, y) => inMap(x, y) && grid[y][x] === T.GRASS && !flowers[y][x] && !poles.some(q => q.x === x && q.y === y);
+  const pathy = (x, y) => inMap(x, y) && (grid[y][x] === T.PATH || grid[y][x] === T.PLAZA);
+  const nearDoor = (x, y) => SPOTS.some(p => Math.abs(p.door.x - x) <= 1 && Math.abs(p.door.y - y) <= 1);
+  // tiles Summer can walk to from the start
+  const sx = Math.floor(SPAWN.x), sy = Math.floor(SPAWN.y), reach = new Set([sy * MAP_W + sx]), q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [dx, dy] of N4) {
+      const nx = x + dx, ny = y + dy, k = ny * MAP_W + nx;
+      if (!inMap(nx, ny) || reach.has(k) || BLOCKING.has(grid[ny][nx]) || !canStep(x, y, nx, ny)) continue;
+      reach.add(k); q.push([nx, ny]);
+    }
+  }
+  const ok = (x, y) => reach.has(y * MAP_W + x);
+  const cabOk = c => free(c.x, c.y) && pathy(c.fx, c.fy) && ok(c.fx, c.fy) && lvl[c.fy][c.fx] === lvl[c.y][c.x] && !nearDoor(c.fx, c.fy) && !nearDoor(c.x, c.y);
+  const coinOk = c => pathy(c.x, c.y) && ok(c.x, c.y);
+  const valid = h && Array.isArray(h.cabs) && h.cabs.length === 3 && h.cabs.every(c => cabOk(c) && games.some(g => g.id === c.id))
+    && Array.isArray(h.coins) && h.coins.length === 3 && h.coins.every(coinOk) && Array.isArray(h.found);
+  if (!valid) {
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const dist = (a, x, y) => Math.abs(a.x - x) + Math.abs(a.y - y);
+    const pick = (cands, n, gap, away) => {
+      for (let g = gap; g >= 2; g--) {
+        const out = [];
+        for (const c of cands) if (out.length < n && away(c, g) && out.every(o => dist(o, c.x, c.y) >= g)) out.push(c);
+        if (out.length === n) return out;
+      }
+      return cands.slice(0, n);
+    };
+    const cc = [];
+    for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) for (const [dx, dy] of N4) {
+      const c = { x, y, fx: x + dx, fy: y + dy };
+      if (cabOk(c)) { cc.push(c); break; }
+    }
+    const ids = shuffle(games.map(g => g.id)).slice(0, 3);
+    const cabs = pick(shuffle(cc), 3, 10, c => dist({ x: sx, y: sy }, c.x, c.y) >= 5).map((c, i) => Object.assign(c, { id: ids[i] }));
+    const pc = [];
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (coinOk({ x, y }) && !SPOTS.some(p => p.door.x === x && p.door.y === y)) pc.push({ x, y });
+    const coins = pick(shuffle(pc), 3, 10, (c, g) => dist({ x: sx, y: sy }, c.x, c.y) >= 4 && cabs.every(k => dist({ x: k.fx, y: k.fy }, c.x, c.y) >= Math.min(g, 3)))
+      .map(c => ({ x: c.x, y: c.y, got: false }));
+    h = { cabs, coins, found: [] };
+  }
+  h.cabs.forEach(c => { grid[c.y][c.x] = T.PROP; });   // a cabinet fills its tile; you play it from the path in front
+  return h;
+})();
+const coinsGot = () => hunt.coins.filter(c => c.got).length;
+const arcadeOpen = () => coinsGot() >= 3;
+function saveHunt() {
+  try {
+    sessionStorage.setItem(HUNT_KEY, JSON.stringify(hunt));
+    if (arcadeOpen()) sessionStorage.setItem('summerWorld.arcadeOpen', '1');
+  } catch (e) {}
+}
+saveHunt();
+// Each cabinet behaves like a little building: walk up to the tile in front of it to open its card
+const CABS = hunt.cabs.map(c => {
+  const g = (window.GAMES || []).find(q => q.id === c.id);
+  return { cab: true, id: 'cab-' + c.id, game: g, href: g.href, emoji: g.emoji, th: g.th, en: g.en, desc: g.news,
+    x: c.x, y: c.y, w: 1, h: 1, door: { x: c.fx, y: c.fy }, level: lvl[c.y][c.x], face: Math.atan2(c.fx - c.x, c.fy - c.y) };
+});
 
 const blocked = (x, y) => !inMap(x, y) || BLOCKING.has(grid[y][x]);
 const blockedAt = (px, py) => blocked(Math.floor(px), Math.floor(py));
@@ -593,7 +678,7 @@ controls.enablePan = false;
 controls.enableDamping = true; controls.dampingFactor = .05;   // low damping = the island keeps gliding after a swipe
 controls.rotateSpeed = .6;
 controls.minDistance = 9; controls.maxDistance = 52;
-controls.minPolarAngle = .45; controls.maxPolarAngle = 1.2;
+controls.minPolarAngle = .45; controls.maxPolarAngle = 2.55;   // past the side and under the island (v3.1)
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.autoRotate = true; controls.autoRotateSpeed = .8;   // slow spin behind the title screen
 
@@ -653,7 +738,8 @@ const snowMat = new THREE.MeshStandardMaterial({ color: '#f7fbff', roughness: .9
 // ── The island: a little town on a display base ──
 const island = new THREE.Group();
 scene.add(island);
-{ const base = dio.plinth(MAP_W, MAP_H, 2.6); base.position.y = -.3; island.add(base); }
+// v3.1: a floating island — turn the camera below to see its rocky underside, roots, crystals and little floating rocks
+const under = dio.floatBase(MAP_W, MAP_H, 13); under.g.position.y = -.3; island.add(under.g);
 
 // Ground: earth blocks under every tile (their sides show at the island's edge), covered by one painted
 // surface per floor — grass with soft patches, worn dirt paths, stone plaza, sandy lake shore, soft shade under trees
@@ -677,9 +763,10 @@ function paintFloor(L) {
   for (let y = 0; y < MAP_H * 2; y++) for (let x = 0; x < MAP_W * 2; x++) {
     const v = 214 + r() * 22; g.fillStyle = `rgb(${v},${v - 6},${v - 18})`; g.fillRect(x * S + 1, y * S + 1, S - 2, S - 2);
   }
-  for (let i = 0; i < MAP_W * MAP_H * .5; i++) blob(r() * W, r() * H, PX * (.4 + r()), 'rgba(120,105,85,.10)');
-  // green beds wherever trees or flowers grow: grass with a stone kerb (beds next to each other join up)
-  const green = (x, y) => mine(x, y) && (grid[y][x] === T.TREE || flowers[y][x] || (grid[y][x] === T.GRASS && !nearOpenArea(x, y)));
+  for (let i = 0; i < MAP_W * MAP_H * .08; i++) blob(r() * W, r() * H, PX * (.4 + r()), 'rgba(120,105,85,.06)');
+  // lawn on every tile that isn't a path, plaza or house lot: grass with a low stone kerb along the paths
+  // (v3.1: was grey paving everywhere with small beds — too busy)
+  const green = (x, y) => mine(x, y) && [T.TREE, T.GRASS, T.PROP].includes(grid[y][x]);
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     if (!green(x, y)) continue;
     const k = .1, l = green(x - 1, y) ? 0 : k, rr = green(x + 1, y) ? 0 : k, t = green(x, y - 1) ? 0 : k, b = green(x, y + 1) ? 0 : k;
@@ -687,7 +774,7 @@ function paintFloor(L) {
     g.fillStyle = '#6aa845'; g.fillRect((x + l) * PX, (y + t) * PX, (1 - l - rr) * PX, (1 - t - b) * PX);
   }
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (green(x, y)) {
-    for (let i = 0; i < 3; i++) blob((x + .2 + r() * .6) * PX, (y + .2 + r() * .6) * PX, PX * (.3 + r() * .4), r() > .5 ? 'rgba(84,140,52,.45)' : 'rgba(140,190,90,.35)');
+    if (r() < .35) blob((x + .2 + r() * .6) * PX, (y + .2 + r() * .6) * PX, PX * (.5 + r() * .5), r() > .5 ? 'rgba(84,140,52,.25)' : 'rgba(140,190,90,.22)');
     if (grid[y][x] === T.TREE) blob((x + .5) * PX, (y + .55) * PX, PX * .55, 'rgba(25,45,15,.38)');
   }
   // building lots: concrete with a soft contact shadow
@@ -695,7 +782,7 @@ function paintFloor(L) {
     g.save(); g.shadowColor = 'rgba(20,20,20,.5)'; g.shadowBlur = PX * .6;
     g.fillStyle = '#a8a196'; g.fillRect((p.x + .02) * PX, (p.y + .05) * PX, 2.96 * PX, 1.9 * PX); g.restore();
   });
-  // roads: asphalt with a light kerb, a dashed white middle line, zebra crossings in front of every door
+  // footpaths: smooth warm sand-stone with a soft kerb (v3.1: no asphalt, dashes or zebra crossings — calmer)
   const segs = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     if (!mine(x, y) || grid[y][x] !== T.PATH) continue;
@@ -710,15 +797,8 @@ function paintFloor(L) {
     segs.forEach(([x1, y1, x2, y2]) => { g.moveTo((x1 + .5) * PX, (y1 + .5) * PX); g.lineTo((x2 + .5) * PX + .01, (y2 + .5) * PX); });
     g.stroke(); g.setLineDash([]);
   };
-  stroke(1.0, '#cfc7b8'); stroke(.86, '#55585f');
-  for (let i = 0; i < segs.length * 3; i++) { const [x, y] = segs[Math.floor(r() * segs.length)]; blob((x + r()) * PX, (y + r()) * PX, PX * (.2 + r() * .3), r() > .5 ? 'rgba(30,30,35,.25)' : 'rgba(120,120,125,.18)'); }
-  g.lineCap = 'butt'; g.lineWidth = PX * .05; g.strokeStyle = 'rgba(245,240,228,.85)'; g.setLineDash([PX * .22, PX * .2]); g.beginPath();
-  segs.forEach(([x1, y1, x2, y2]) => { if (x1 === x2 && y1 === y2) return; g.moveTo((x1 + .5) * PX, (y1 + .5) * PX); g.lineTo((x2 + .5) * PX, (y2 + .5) * PX); });
-  g.stroke(); g.setLineDash([]);
-  SPOTS.filter(p => p.level === L && mine(p.door.x, p.door.y)).forEach(p => {
-    g.fillStyle = '#55585f'; g.fillRect((p.door.x + .05) * PX, p.door.y * PX, .9 * PX, PX);
-    g.fillStyle = '#f4f0e6'; for (let i = 0; i < 5; i++) g.fillRect((p.door.x + .1 + i * .18) * PX, (p.door.y + .15) * PX, .1 * PX, .7 * PX);
-  });
+  stroke(1.0, '#c4b89f', 'round'); stroke(.8, '#ece2cb', 'round');
+  for (let i = 0; i < segs.length; i++) { const [x, y] = segs[Math.floor(r() * segs.length)]; blob((x + r()) * PX, (y + r()) * PX, PX * (.3 + r() * .3), 'rgba(170,150,115,.12)'); }
   // the road round the rim: asphalt, a white edge line and a dashed yellow middle line
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (mine(x, y) && grid[y][x] === T.EDGE) {
     g.fillStyle = '#4d5057'; g.fillRect(x * PX, y * PX, PX, PX);
@@ -910,8 +990,8 @@ let treeSnow;
 
   // Grass tufts on the lawns, and flowers (stem + round head)
   const lawn = [];
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE || flowers[y][x] || (grid[y][x] === T.GRASS && !nearOpenArea(x, y))) lawn.push([x, y]);   // only the green beds and lawns
-  const per = small ? 2 : 3, tr = mulberry32(55);
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE) lawn.push([x, y]);   // only under the trees (v3.1: fewer, calmer)
+  const per = small ? 1 : 2, tr = mulberry32(55);
   const tufts = new THREE.InstancedMesh(look.tuft, look.tuftMat, lawn.length * per);
   const TUFT = ['#6aa845', '#7cb84e', '#5d9a3e', '#8cbf55'];
   let ti = 0;
@@ -1152,18 +1232,12 @@ SPOTS.forEach(makeBuilding);
   const spans = [], done = new Set();
   ends.forEach((e, i) => {
     const near = ends.map((f, j) => ({ f, j, d: Math.hypot(f.q.x - e.q.x, f.q.y - e.q.y) }))
-      .filter(o => o.j !== i && o.d <= 5.5 && lvl[o.f.q.y][o.f.q.x] === lvl[e.q.y][e.q.x]).sort((u, v) => u.d - v.d).slice(0, 2);
+      .filter(o => o.j !== i && o.d <= 7.5 && lvl[o.f.q.y][o.f.q.x] === lvl[e.q.y][e.q.x]).sort((u, v) => u.d - v.d).slice(0, 1);
+    // one tidy wire to the nearest pole only (v3.1: the criss-cross of wires and house drops looked messy)
     near.forEach(({ f, j }) => {
       const k = Math.min(i, j) + ':' + Math.max(i, j); if (done.has(k)) return; done.add(k);
-      const cross = e.a.distanceTo(f.a) + e.b.distanceTo(f.b) > e.a.distanceTo(f.b) + e.b.distanceTo(f.a);
-      spans.push([e.a, cross ? f.b : f.a], [e.b, cross ? f.a : f.b, 1.3]);
+      spans.push([e.a, f.a]);
     });
-  });
-  // a wire from the nearest pole to each house (the roof corner)
-  buildingGroups.forEach(g => {
-    const p = g.userData.place, tip = new THREE.Vector3(g.position.x + 1.3, g.position.y + 2.2, g.position.z + .8);
-    const best = ends.filter(e => lvl[e.q.y][e.q.x] === p.level).sort((u, v) => u.a.distanceTo(tip) - v.a.distanceTo(tip))[0];
-    if (best && best.a.distanceTo(tip) < 3.6) spans.push([best.a, tip, .7]);
   });
   dio.wires(island, spans);
   look.bake(poleGroup);
@@ -1177,6 +1251,69 @@ const RING = new THREE.CurvePath();
   island.add(tuk.m);
 }
 glowMats.push(...dio.glow);   // shop signs, mascot lights and tuk-tuk lamps glow at night too
+
+// ── v3.1 game cabinets (one per hunt spot): a chunky arcade cabinet in the game's colour, screen showing the game,
+// a lit marquee, joystick + buttons, and the game's emoji floating high above so it can be spotted from afar
+const cabGroups = [];
+function makeCabinet(p) {
+  const g = new THREE.Group();
+  g.position.set(WX(p.x + .5), FLOOR_Y[p.level], WZ(p.y + .5)); g.rotation.y = p.face;
+  const body = p.game.color, dark = shade(body, .55);
+  box(g, .84, .08, .7, '#3b3330', 0, .04, -.04);                         // plinth
+  box(g, .8, 1.55, .6, kit.shiny(body), 0, .85, -.06);                   // cabinet
+  [-.42, .42].forEach(x => box(g, .05, 1.6, .64, kit.shiny(dark), x, .86, -.06));   // side panels
+  box(g, .8, .16, .34, kit.shiny(dark), 0, .92, .34);                    // control deck
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .16, 8), mat('#2b2f36')); stick.position.set(-.18, 1.07, .36); g.add(stick);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(.06, 12, 10), kit.shiny('#e4574f')); knob.position.set(-.18, 1.16, .36); g.add(knob);
+  ['#ffd23f', '#4aa8e8', '#4fb86a'].forEach((c, i) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .04, 12), kit.shiny(c)); b.position.set(.06 + i * .12, 1.02, .36); g.add(b); });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(.64, .5), canvasMat(128, 100, (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1b2350'); gr.addColorStop(1, '#3a2470');
+    c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,.08)'; for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 1);
+    c.font = '62px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.emoji, w / 2, h / 2 + 4);
+  }));
+  scr.material.emissive = new THREE.Color('#ffffff'); scr.material.emissiveMap = scr.material.map; scr.material.emissiveIntensity = .7;
+  scr.position.set(0, 1.3, .25); scr.rotation.x = -.18; g.add(scr);
+  const marquee = new THREE.Mesh(new THREE.BoxGeometry(.8, .24, .12), [mat(dark), mat(dark), mat(dark), mat(dark), textMat(p.en, body), mat(dark)]);
+  marquee.material[4].emissive = new THREE.Color('#ffffff'); marquee.material[4].emissiveMap = marquee.material[4].map; marquee.material[4].emissiveIntensity = .5;
+  marquee.position.set(0, 1.74, .2); g.add(marquee);
+  const sign = emojiSprite(p.emoji, body, 1.0); sign.position.set(0, 2.55, 0); g.add(sign);
+  const label = labelSprite(p.th, small ? .8 : .62); label.position.set(0, 3.35, 0); g.add(label);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.36, .06, 8, 28), new THREE.MeshBasicMaterial({ color: body }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(0, .1, 1); g.add(ring);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1, 2.2, 1), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 1.1; g.add(hit);
+  g.traverse(o => { o.castShadow = o !== hit && o !== ring && !o.isSprite; });
+  look.bake(g, new Set([sign, label, ring, hit, scr]));                 // few draw calls on phones
+  g.traverse(o => { o.userData.place = p; });
+  p.signY = g.position.y + 2.55;
+  Object.assign(g.userData, { sign, ring });
+  island.add(g); cabGroups.push(g);
+}
+CABS.forEach(makeCabinet);
+
+// ── v3.1 game coins: big spinning gold tokens with a joystick on each face, bobbing over the path ──
+const coinMeshes = [];
+{
+  const face = canvasMat(128, 128, (c, w) => {
+    const gr = c.createRadialGradient(w * .4, w * .35, 4, w / 2, w / 2, w / 2); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(.6, '#ffc93c'); gr.addColorStop(1, '#d99a12');
+    c.fillStyle = gr; c.beginPath(); c.arc(w / 2, w / 2, w / 2, 0, 7); c.fill();
+    c.lineWidth = 7; c.strokeStyle = '#b87a0a'; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 12, 0, 7); c.stroke();
+    c.font = '60px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🕹️', w / 2, w / 2 + 4);
+  });
+  face.emissive = new THREE.Color('#ffffff'); face.emissiveMap = face.map; face.emissiveIntensity = .35;
+  const edge = kit.shiny('#e0a820');
+  const geo = new THREE.CylinderGeometry(.4, .4, .08, 32); geo.rotateX(Math.PI / 2);
+  hunt.coins.forEach((c, i) => {
+    if (c.got) return;
+    const m = new THREE.Mesh(geo, [edge, face, face]); m.castShadow = true;
+    const y0 = FLOOR_Y[lvl[c.y][c.x]] + .7;
+    m.position.set(WX(c.x + .5), y0, WZ(c.y + .5));
+    const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(.26, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .18, depthWrite: false }));
+    shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.set(m.position.x, y0 - .66, m.position.z);
+    island.add(m, shadowDisc);
+    coinMeshes.push({ m, shadowDisc, c, y0, ph: i * 2.1 });
+  });
+}
 
 // ── Festivals ──
 // 🎄 Christmas tree (stands where the fountain is), with ornaments, gifts and a spiral of lights
@@ -1422,7 +1559,16 @@ if (save.pos && !blockedAt(save.pos.x, save.pos.y)) { player.x = save.pos.x; pla
 const sayFor = (who, text, ms = 1800) => { who.say = { text, until: performance.now() + ms }; };
 
 function visit(place) {
-  if (place.gate) { sayFor(player, 'ไปชั้นอื่นกัน!'); return; }
+  if (place.cab) {
+    if (!hunt.found.includes(place.game.id)) {
+      hunt.found.push(place.game.id); saveHunt(); refreshHunt();
+      burst(WX(player.x), groundY(player.x, player.y) + 1.5, WZ(player.y), [place.game.color, '#ffd23f', '#ffffff']); tones([523, 784, 1047]);
+      sayFor(player, 'เจอตู้เกมแล้ว! 🕹️', 2200);
+      toast(`🕹️ เจอตู้เกม ${hunt.found.length}/3`);
+    } else sayFor(player, 'เล่นเกมกัน!');
+    return;
+  }
+  if (place.gate) { sayFor(player, arcadeOpen() ? 'ลิฟต์เปิดแล้ว ไปอาเขตกัน!' : 'เก็บเหรียญเกมก่อนนะ 🪙'); return; }
   if (save.visited.includes(place.id)) { sayFor(player, 'ไปเล่นกัน!'); return; }
   save.visited.push(place.id);
   refreshStars(); persist();
@@ -1444,12 +1590,14 @@ function openCard(place) {
   document.getElementById('cEn').textContent = place.en;
   document.getElementById('cEmoji').textContent = place.emoji;
   document.getElementById('cTh').textContent = place.th;
-  document.getElementById('cDesc').textContent = place.desc;
-  document.getElementById('cStar').textContent = save.visited.includes(place.id) ? '⭐ เคยมาแล้ว' : '';
+  const locked = place.gate && !arcadeOpen();
+  document.getElementById('cDesc').textContent = locked ? `เก็บเหรียญเกม 🪙 ที่ซ่อนอยู่บนเกาะให้ครบ 3 เหรียญ ลิฟต์ถึงจะเปิด (ได้แล้ว ${coinsGot()}/3)` : place.desc;
+  document.getElementById('cStar').textContent = !place.cab && !place.gate && save.visited.includes(place.id) ? '⭐ เคยมาแล้ว' : '';
   cGo.href = place.href;
-  cGo.textContent = place.gate ? '🛗 เข้าลิฟต์ ▶' : cGoText;
+  cGo.textContent = place.cab ? '🕹️ เล่นเลย ▶' : locked ? `🔒 เหรียญ ${coinsGot()}/3` : place.gate ? '🛗 เข้าลิฟต์ ▶' : cGoText;
+  cGo.classList.toggle('locked', locked);
   card.classList.add('show'); document.body.classList.add('card-open');
-  speak(place.th);
+  speak(locked ? 'เก็บเหรียญเกมให้ครบสามเหรียญก่อนนะ ลิฟต์ถึงจะเปิด' : place.th);
 }
 function closeCard() {
   currentPlace = null;
@@ -1457,6 +1605,8 @@ function closeCard() {
 }
 // Going in: remember where Summer stood, zoom the camera into the door, fade, then open the activity
 function enterPlace(place) {
+  if (place.gate && !arcadeOpen()) { tones([330, 262], .1); sayFor(player, 'เก็บเหรียญเกมก่อนนะ 🪙'); speak('เก็บเหรียญเกมให้ครบสามเหรียญก่อนนะ'); return; }
+  if (place.cab) try { sessionStorage.setItem('summerWorld.via', 'island'); } catch (e) {}   // the game's exit comes back here
   persist();
   const door = new THREE.Vector3(WX(place.door.x + .5), FLOOR_Y[place.level] + 1, WZ(place.door.y + .5) - .6);
   kit.flyTo({ camera, controls }, door.clone().add(new THREE.Vector3(0, 1.2, 3)), door, 600);
@@ -1545,6 +1695,24 @@ timeBtn.onclick = () => { const t = TIMES[(timeSlot(sky.target) + 1) % TIMES.len
 weatherBtn.onclick = () => { const i = WEATHERS.findIndex(w => w.id === sky.weather), w = WEATHERS[(i + 1) % WEATHERS.length]; setWeather(w.id); announce(w); };
 festBtn.onclick = () => { const i = FESTIVALS.findIndex(f => f.id === sky.festival), f = FESTIVALS[(i + 1) % FESTIVALS.length]; setFestival(f.id); announce(f); };
 
+// ── v3.1 hunt counter ──
+const huntBar = document.getElementById('huntBar');
+let huntShown = '';
+function refreshHunt() {
+  document.getElementById('huntCab').textContent = hunt.found.length;
+  document.getElementById('huntCoin').textContent = coinsGot();
+  document.getElementById('huntLift').textContent = arcadeOpen() ? '🛗' : '🔒';
+  const k = hunt.found.length + ':' + coinsGot();
+  if (huntShown && k !== huntShown) { huntBar.classList.remove('pop'); void huntBar.offsetWidth; huntBar.classList.add('pop'); }
+  huntShown = k;
+}
+refreshHunt();
+huntBar.onclick = () => {
+  const c = coinsGot(), f = hunt.found.length;
+  const msg = c < 3 ? `หาเหรียญเกมอีก ${3 - c} เหรียญ ลิฟต์ไปอาเขตจะเปิด` : f < 3 ? `ลิฟต์เปิดแล้ว ยังมีตู้เกมซ่อนอยู่อีก ${3 - f} ตู้` : 'เจอครบทุกอย่างแล้ว เก่งมาก';
+  toast((c < 3 ? '🪙 ' : '🕹️ ') + msg); speak(msg); tones([660, 880], .06);
+};
+
 // ── Title screen: once per browser session ──
 const titleEl = document.getElementById('title'), hint = document.getElementById('hint');
 let started = false;
@@ -1555,7 +1723,7 @@ function begin() {
   titleEl.classList.add('hide');
   controls.autoRotate = false;
   if (!save.pos) hint.classList.remove('hidden');
-  speak('สวัสดี Summer ไปผจญภัยกันเถอะ');
+  speak('สวัสดี Summer ไปเดินหาตู้เกม กับเหรียญเกมกันเถอะ');
 }
 if (started) { titleEl.classList.add('hide'); controls.autoRotate = false; }
 document.getElementById('liftBtn').onclick = e => { e.preventDefault(); persist(); fk.doorsTo('lift.html?from=1'); };
@@ -1601,7 +1769,7 @@ function walkTo(tx, ty) {
 }
 // Walk to a tile; if it's a building go to its door, if it's blocked try a free tile next to it
 function walkToward(tx, ty) {
-  const place = SPOTS.find(pl => tx >= pl.x - 1 && tx < pl.x + pl.w + 1 && ty >= pl.y - 1 && ty < pl.y + pl.h);
+  const place = CABS.find(c => c.x === tx && c.y === ty) || SPOTS.find(pl => tx >= pl.x - 1 && tx < pl.x + pl.w + 1 && ty >= pl.y - 1 && ty < pl.y + pl.h);
   if (place) return walkTo(place.door.x, place.door.y);
   if (!blocked(tx, ty) && walkTo(tx, ty)) return true;
   for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (inMap(tx + dx, ty + dy) && !blocked(tx + dx, ty + dy) && walkTo(tx + dx, ty + dy)) return true;
@@ -1622,7 +1790,7 @@ function handleTap(sx, sy) {
   hint.classList.add('hidden');
   ndc.set(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const tappable = [summer.g, ...critters.map(c => c.g), ...snowmen.filter(s => s.g.visible).map(s => s.g), ...buildingGroups, ...lifts.map(l => l.g)];
+  const tappable = [summer.g, ...critters.map(c => c.g), ...snowmen.filter(s => s.g.visible).map(s => s.g), ...buildingGroups, ...cabGroups, ...lifts.map(l => l.g)];
   const hits = raycaster.intersectObjects(tappable, true);
   if (hits.length) {
     const o = hits[0].object.userData;
@@ -1640,6 +1808,7 @@ function handleTap(sx, sy) {
     if (o.lift) return walkTo(o.lift.x, o.lift.y);
   }
   // The ground: step slightly into the surface that was hit, then find the tile under that point
+  if (camera.position.y < controls.target.y - 1) return;   // looking from under the island: no walking by tapping
   const hit = raycaster.intersectObjects(groundMeshes, false)[0];
   if (!hit) return;
   const p = hit.point.clone();
@@ -1821,7 +1990,8 @@ function canStand(x, y) {
   }
   return true;
 }
-const fwd = new THREE.Vector3(), camTarget = new THREE.Vector3();
+const fwd = new THREE.Vector3(), camTarget = new THREE.Vector3(), camOff = new THREE.Vector3();
+let wasBelow = false, overSprites = [];
 const lerpAngle = (a, b, t) => a + (((b - a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI) * t;
 const yawToCamera = (x, z) => Math.atan2(camera.position.x - x, camera.position.z - z);
 let lastAz = 0, spin = 0, sway = 0;
@@ -1891,9 +2061,33 @@ function update(dt, time) {
   if (umbrella.visible) { summer.armR.rotation.x = -1.3; summer.armR.rotation.z = 0; }
 
   // Standing at a door?
-  const here = SPOTS.find(p => Math.hypot(player.x - (p.door.x + .5), player.y - (p.door.y + .5)) < .9);
+  const here = SPOTS.concat(CABS).find(p => Math.hypot(player.x - (p.door.x + .5), player.y - (p.door.y + .5)) < .9);
   if (here && here !== currentPlace) { openCard(here); visit(here); }
   else if (!here && currentPlace) closeCard();
+
+  // v3.1 hunt: spin the coins (walk through one to pick it up), bob the cabinets' signs, pulse their rings
+  for (let i = coinMeshes.length - 1; i >= 0; i--) {
+    const k = coinMeshes[i];
+    k.m.rotation.y += dt * 2.4; k.m.position.y = k.y0 + Math.sin(time * 2.5 + k.ph) * .12;
+    if (Math.hypot(player.x - (k.c.x + .5), player.y - (k.c.y + .5)) < .6) {
+      k.c.got = true; island.remove(k.m, k.shadowDisc); coinMeshes.splice(i, 1);
+      saveHunt(); refreshHunt();
+      burst(k.m.position.x, k.m.position.y, k.m.position.z, ['#ffd23f', '#ffc93c', '#fff3b0', '#ffffff']);
+      const n = coinsGot();
+      tones(n === 3 ? [784, 988, 1175, 1568] : [988, 1319], .08);
+      if (n < 3) { toast(`🪙 เหรียญเกม ${n}/3`); sayFor(player, `ได้เหรียญ ${n}/3 🪙`, 2000); speak(`ได้เหรียญเกม ${n} เหรียญ`); }
+      else {
+        toast('🛗 ลิฟต์ใหญ่ไปอาเขต เปิดแล้ว!'); sayFor(player, 'ครบ 3 เหรียญ! ลิฟต์เปิดแล้ว 🎉', 3000);
+        speak('ครบสามเหรียญแล้ว ลิฟต์ใหญ่ไปอาเขตเปิดแล้ว');
+      }
+    }
+  }
+  cabGroups.forEach((g, i) => {
+    const u = g.userData;
+    u.sign.position.y = 2.55 + Math.sin(time * 2 + i) * .12;
+    const found = hunt.found.includes(u.sign.parent.userData.place.game.id);
+    u.ring.scale.setScalar(1 + Math.sin(time * 4 + i) * (found ? .04 : .15));
+  });
 
   // Buildings: wiggle the one Summer is visiting, bob + swing signs, pulse door rings
   buildingGroups.forEach(g => {
@@ -2004,6 +2198,20 @@ function update(dt, time) {
     controls.autoRotate = !player.moving && performance.now() - lastInput > 30000;
     controls.autoRotateSpeed = .35;
   }
+  // From below the island the floating signs would show through the ground: hide them
+  const below = camera.position.y < controls.target.y - 1.5;
+  if (below !== wasBelow) {
+    wasBelow = below;
+    if (below) { overSprites = []; island.traverse(o => { if (o.isSprite && o.visible) { o.visible = false; overSprites.push(o); } }); }
+    else { overSprites.forEach(o => { o.visible = true; }); overSprites = []; }
+  }
+  // Turning below the island: back the camera off so it never ends up inside the rock underneath
+  {
+    const pol = controls.getPolarAngle(), need = pol > 1.4 ? 9 + (pol - 1.4) / 1.15 * 19 : 0;
+    camOff.copy(camera.position).sub(controls.target);
+    const len = camOff.length();
+    if (len < need) camera.position.copy(controls.target).addScaledVector(camOff.normalize(), len + (need - len) * Math.min(1, dt * 8));
+  }
   controls.update();
   if (time > miniNext || turning) { miniNext = time + .08; drawMini(time); }
 }
@@ -2064,6 +2272,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(.05, clock.getDelta()), time = clock.elapsedTime;
   update(dt, time);
   look.update(dt);
+  under.floaters.forEach(f => { f.g.position.y = f.y + Math.sin(performance.now() / 1400 + f.ph) * .35; f.g.rotation.y += dt * .08; });
   renderer.render(scene, camera);
   updateOverlays();
 });
@@ -2076,6 +2285,8 @@ window.__island = {
   snap: () => { sky.hour = sky.target; Object.assign(amt, weatherGoal()); },
   calls: () => { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   state: () => ({ hour: sky.hour, weather: sky.weather, festival: sky.festival, amt: { ...amt }, player: { x: player.x, y: player.y, z: groundY(player.x, player.y), ride: player.ride && player.ride.stage, route: player.route.length }, umbrella: umbrella.visible, snowmen: snowmen.length }),
+  hunt: () => ({ hunt: JSON.parse(JSON.stringify(hunt)), open: arcadeOpen(), card: currentPlace && currentPlace.id }),
+  orbit: (az, pol, dist) => { camera.position.setFromSpherical(new THREE.Spherical(dist, pol, az)).add(controls.target); controls.update(); },
   look: (x, y, dist = 16) => { controls.target.set(WX(x), groundY(x, y) + .8, WZ(y)); camera.position.set(WX(x) + dist * .55, groundY(x, y) + dist * .75, WZ(y) + dist * .8); player.x = x; player.y = y; },
 };
 
