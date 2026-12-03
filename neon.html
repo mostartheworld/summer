@@ -61,7 +61,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=2.9"></script>
+<script src="floor-kit.js?v=3.0"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -230,6 +230,8 @@ const tileGeo = new THREE.PlaneGeometry(.96, .96); tileGeo.rotateX(-Math.PI / 2)
 const tiles = new THREE.InstancedMesh(tileGeo, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .8 }), N * N);
 const tmpO = new THREE.Object3D(), tmpC = new THREE.Color();
 function hideTiles() { tmpO.position.set(0, -5, 0); tmpO.scale.setScalar(0); tmpO.updateMatrix(); for (let i = 0; i < N * N; i++) tiles.setMatrixAt(i, tmpO.matrix); tiles.instanceMatrix.needsUpdate = true; }
+// Always draw: the instance bounds are measured once, so with culling on the paint vanished when the camera looked away from the start area
+tiles.frustumCulled = false;
 hideTiles(); tiles.visible = false; arena.add(tiles);
 // Straight road: five glowing lanes; the group follows the bike in steps of 4 so the cross stripes seem to rush past
 const road = new THREE.Group(); scene.add(road); road.visible = false;

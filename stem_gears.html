@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚙️ โรงเฟือง — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.0">
+</head>
+<body>
+<script src="stem-kit.js?v=3.0"></script>
+<script>
+/* =========================================================
+   ⚙️ Gear Works — simple machines
+   1) Gears: turn the crank (drag round, or the motor button). Tap a gear to change its size:
+      a big gear turns a small one fast; a small gear turns a big one slowly.
+   2) Lever: slide the triangle (the fulcrum). Close to the elephant, Summer can lift it!
+   3) Pulley: one pulley vs two. Two pulleys = half as heavy, but twice as much rope.
+   ========================================================= */
+const { svg, tap, say, tone, drag } = Stem;
+Stem.top('⚙️', 'โรงเฟือง', 'GEAR WORKS');
+function sayLine(box, en, th) {
+  box.innerHTML = `${th}<span class="en">${en}</span>`;
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  say(en, th);
+}
+
+// ─────────────────────────── 1) gears ───────────────────────────
+const A = Stem.panel('⚙️ เฟือง · Gears', '0 0 800 380', 'wide');
+const aSay = Stem.el('div', 's-say', A.card, 'หมุนที่จับ หรือกดปุ่มมอเตอร์<span class="en">Turn the handle, or press the motor</span>');
+const s = A.svg;
+svg('rect', { x: 10, y: 10, width: 780, height: 360, rx: 30, fill: '#fdf0e3' }, s);
+for (let i = 0; i < 12; i++) svg('circle', { cx: 40 + i * 66, cy: 345, r: 5, fill: '#efd9c0' }, s);
+const SIZES = [{ n: 10, r: 42, name: 'S' }, { n: 16, r: 66, name: 'M' }, { n: 24, r: 98, name: 'L' }];
+const COLS = ['#f08a3c', '#3b7dd8', '#5bb36a'];
+function gearPath(n, r) {
+  const ro = r + 9, ri = r - 9, pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2, w = Math.PI / n;
+    [[ri, a - w * .5], [ro, a - w * .28], [ro, a + w * .28], [ri, a + w * .5]].forEach(([rr, aa]) => pts.push([Math.cos(aa) * rr, Math.sin(aa) * rr]));
+  }
+  return 'M' + pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L') + ' Z';
+}
+const gears = [2, 0, 1].map((size, i) => ({ size, ang: 0, g: null, i }));
+const layer = svg('g', {}, s);
+let counts = [0, 0, 0];
+function build() {
+  layer.innerHTML = '';
+  const span = gears.reduce((t, G) => t + SIZES[G.size].r * 2 + 1, 0);   // centre the gear train (leave room for the motor button)
+  let x = 0;
+  gears.forEach((G, i) => {
+    const S = SIZES[G.size];
+    if (i === 0) x = Math.max(40 + S.r, (620 - span) / 2 + S.r); else x += SIZES[gears[i - 1].size].r + S.r + 1;
+    G.x = x; G.y = 200; G.r = S.r; G.n = S.n;
+    const outer = svg('g', { transform: `translate(${x} 200)` }, layer);
+    const hit = svg('g', { class: 'tap' }, outer);
+    G.g = svg('g', {}, hit);
+    svg('path', { d: gearPath(S.n, S.r), fill: COLS[i] }, G.g);
+    svg('circle', { r: S.r * .55, fill: 'rgba(255,255,255,.25)' }, G.g);
+    for (let k = 0; k < 4; k++) svg('circle', { cx: Math.cos(k * Math.PI / 2) * S.r * .5, cy: Math.sin(k * Math.PI / 2) * S.r * .5, r: S.r * .1, fill: '#fdf0e3' }, G.g);
+    svg('rect', { x: -3, y: -S.r + 2, width: 6, height: S.r * .5, rx: 3, fill: '#fff' }, G.g);   // a white mark to see it turn
+    svg('circle', { r: 12, fill: '#2e3a59' }, hit);
+    if (i === 0) {                                     // the crank handle on the first gear
+      G.crank = svg('g', {}, G.g);
+      svg('rect', { x: -6, y: -6, width: S.r * .85, height: 12, rx: 6, fill: '#2e3a59' }, G.crank);
+      svg('circle', { cx: S.r * .85, cy: 0, r: 16, fill: '#e8553e' }, G.crank);
+    }
+    G.label = svg('text', { x, y: 200 + S.r + 34, 'font-size': 20, fill: '#2e3a59', 'text-anchor': 'middle' }, layer);
+    G.label.textContent = `${S.n} ซี่ · 0 รอบ`;
+    tap(hit, e => {
+      if (i === 0 && e.target.closest && e.target.closest('circle[r="16"]')) return;
+      G.size = (G.size + 1) % 3; tone([300 + G.size * 150], 0, 'square', .1, .12); counts = [0, 0, 0]; build();
+      const big = SIZES[gears[0].size].n, sm = SIZES[gears[1].size].n;
+      if (big > sm) sayLine(aSay, 'A big gear turns a small gear fast!', 'เฟืองใหญ่ หมุนเฟืองเล็กให้เร็ว');
+      else if (big < sm) sayLine(aSay, 'A small gear turns a big gear slowly.', 'เฟืองเล็ก หมุนเฟืองใหญ่ได้ช้า');
+      else sayLine(aSay, 'Same size, same speed.', 'ขนาดเท่ากัน หมุนเร็วเท่ากัน');
+    });
+  });
+  // the crank: drag round the first gear
+  const G0 = gears[0];
+  drag(G0.crank, p => {
+    const a = Math.atan2(p.y - G0.y, p.x - G0.x) * 180 / Math.PI;
+    let d = a - (G0.last ?? a); if (d > 180) d -= 360; if (d < -180) d += 360;
+    G0.last = a; turn(d);
+  }, () => { G0.last = undefined; });
+  layout();
+}
+// turn the first gear by d degrees: each next gear turns the other way, by teeth ratio
+let tick = 0;
+function turn(d) {
+  gears[0].ang += d;
+  for (let i = 1; i < gears.length; i++) gears[i].ang = -gears[i - 1].ang * gears[i - 1].n / gears[i].n + (i % 2 ? 180 / gears[i].n : 0);
+  tick += Math.abs(d); if (tick > 30) { tick = 0; tone([200 + Math.random() * 40], 0, 'square', .04, .04); }
+  layout();
+}
+function layout() {
+  gears.forEach((G, i) => {
+    G.g.setAttribute('transform', `rotate(${G.ang})`);
+    const turns = Math.floor(Math.abs(G.ang) / 360);
+    if (G.label) G.label.textContent = `${G.n} ซี่ · ${turns} รอบ`;
+  });
+}
+// motor button
+let motor = false;
+const mb = svg('g', { class: 'tap' }, s);
+svg('rect', { x: 650, y: 34, width: 120, height: 56, rx: 28, fill: '#2e3a59' }, mb);
+const mbt = svg('text', { x: 710, y: 70, 'font-size': 22, fill: '#fff', 'text-anchor': 'middle' }, mb); mbt.textContent = '▶ มอเตอร์';
+tap(mb, () => { motor = !motor; mbt.textContent = motor ? '■ หยุด' : '▶ มอเตอร์'; Stem.click(); if (motor) sayLine(aSay, 'Watch which gear goes fastest!', 'ดูสิ เฟืองไหนหมุนเร็วที่สุด'); });
+let last = performance.now();
+(function loop(t) { const dt = Math.min(.05, (t - last) / 1000); last = t; if (motor) turn(dt * 70); requestAnimationFrame(loop); })(last);
+build();
+
+// ─────────────────────────── 2) lever (seesaw) ───────────────────────────
+const B = Stem.panel('🐘 คานงัด · Lever', '0 0 600 380');
+const bSay = Stem.el('div', 's-say', B.card, 'เลื่อนสามเหลี่ยม แล้วกดปุ่มดัน<span class="en">Slide the triangle, then push</span>');
+const b = B.svg;
+svg('rect', { x: 10, y: 10, width: 580, height: 360, rx: 26, fill: '#e9f4f1' }, b);
+svg('rect', { x: 10, y: 290, width: 580, height: 80, fill: '#bfe0c4' }, b);
+const L0 = 80, L1 = 520;                     // plank ends
+let fx = 300, pushing = false, tilt = 0;
+const plank = svg('g', {}, b);
+svg('rect', { x: L0, y: -12, width: L1 - L0, height: 24, rx: 10, fill: '#c47a45' }, plank);
+const ele = svg('text', { x: L0 + 40, y: -14, 'font-size': 74, 'text-anchor': 'middle' }, plank); ele.textContent = '🐘';
+const kid = svg('text', { x: L1 - 30, y: -14, 'font-size': 52, 'text-anchor': 'middle' }, plank); kid.textContent = '👦';
+const ful = svg('g', { class: 'tap' }, b);
+svg('rect', { x: -50, y: -10, width: 100, height: 110, fill: 'transparent' }, ful);
+svg('path', { d: 'M0 0 L44 80 L-44 80 Z', fill: '#2e3a59' }, ful);
+svg('text', { x: 0, y: 66, 'font-size': 20, fill: '#fff', 'text-anchor': 'middle' }, ful).textContent = '↔';
+drag(ful, p => { fx = Math.max(L0 + 50, Math.min(L1 - 50, p.x)); place(); }, () => {
+  const ratio = (L1 - fx) / (fx - L0 - 40);
+  if (ratio >= 4) sayLine(bSay, 'Close to the elephant! Now push.', 'ใกล้ช้างแล้ว ลองกดดันดู');
+});
+const pb = svg('g', { class: 'tap' }, b);
+svg('rect', { x: 420, y: 306, width: 150, height: 52, rx: 26, fill: '#e8553e' }, pb);
+svg('text', { x: 495, y: 340, 'font-size': 22, fill: '#fff', 'text-anchor': 'middle' }, pb).textContent = '⬇ ดัน · push';
+pb.addEventListener('pointerdown', e => {
+  e.preventDefault(); Stem.audio(); pushing = true;
+  const ratio = (L1 - fx) / (fx - L0 - 40);     // how much longer Summer's side is than the elephant's
+  if (ratio >= 4) { Stem.cheer(); sayLine(bSay, 'You lifted the elephant! A long side makes you strong.', 'ยกช้างได้แล้ว! ด้านยาวทำให้แรงขึ้น'); }
+  else sayLine(bSay, 'Too heavy! Move the triangle closer to the elephant.', 'หนักไป เลื่อนสามเหลี่ยมไปใกล้ช้าง');
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => pb.addEventListener(ev, () => { pushing = false; }));
+function place() { ful.setAttribute('transform', `translate(${fx} 212)`); }
+let lt = performance.now();
+(function loop(t) {
+  const dt = Math.min(.05, (t - lt) / 1000); lt = t;
+  const ratio = (L1 - fx) / (fx - L0 - 40);
+  const goal = pushing ? (ratio >= 4 ? 16 : 3) : -14;    // degrees: + = Summer's side goes down
+  tilt += (goal - tilt) * Math.min(1, dt * 4);
+  plank.setAttribute('transform', `translate(${fx} 200) rotate(${tilt}) translate(${-fx} 0)`);
+  requestAnimationFrame(loop);
+})(lt);
+place();
+
+// ─────────────────────────── 3) pulley ───────────────────────────
+const C = Stem.panel('🪝 รอก · Pulley', '0 0 600 380');
+const cSay = Stem.el('div', 's-say', C.card, 'กดค้างที่ปุ่มดึง<span class="en">Hold the pull button</span>');
+const c = C.svg;
+svg('rect', { x: 10, y: 10, width: 580, height: 360, rx: 26, fill: '#eef0fb' }, c);
+svg('rect', { x: 30, y: 26, width: 360, height: 18, rx: 9, fill: '#7d858f' }, c);
+let two = false, lift = 0, pulling = false;
+const rig = svg('g', {}, c);
+const meter = svg('g', {}, c);
+svg('rect', { x: 430, y: 60, width: 40, height: 200, rx: 20, fill: '#fff' }, meter);
+const fill = svg('rect', { x: 434, y: 64, width: 32, height: 192, rx: 16, fill: '#e8553e' }, meter);
+svg('text', { x: 450, y: 290, 'font-size': 18, fill: '#2e3a59', 'text-anchor': 'middle' }, meter).textContent = 'แรง · effort';
+const mode = svg('g', { class: 'tap' }, c);
+svg('rect', { x: 490, y: 60, width: 90, height: 90, rx: 22, fill: '#8c6bd6' }, mode);
+const modeT = svg('text', { x: 535, y: 118, 'font-size': 40, fill: '#fff', 'text-anchor': 'middle' }, mode); modeT.textContent = '1';
+svg('text', { x: 535, y: 172, 'font-size': 16, fill: '#2e3a59', 'text-anchor': 'middle' }, c).textContent = 'จำนวนรอก';
+tap(mode, () => {
+  two = !two; modeT.textContent = two ? '2' : '1'; lift = 0; tone([500, 700], .06);
+  sayLine(cSay, two ? 'Two pulleys: half as heavy, but pull more rope.' : 'One pulley: you pull as hard as the box is heavy.', two ? 'รอก 2 ตัว เบาลงครึ่งหนึ่ง แต่ต้องดึงเชือกยาวขึ้น' : 'รอกตัวเดียว ดึงหนักเท่าน้ำหนักกล่อง');
+});
+const pull = svg('g', { class: 'tap' }, c);
+svg('rect', { x: 430, y: 306, width: 150, height: 52, rx: 26, fill: '#2bb3a3' }, pull);
+svg('text', { x: 505, y: 340, 'font-size': 22, fill: '#fff', 'text-anchor': 'middle' }, pull).textContent = '⬇ ดึง · pull';
+pull.addEventListener('pointerdown', e => { e.preventDefault(); Stem.audio(); pulling = true; });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => pull.addEventListener(ev, () => { pulling = false; }));
+let rope = 0, done = false;
+function drawRig() {
+  rig.innerHTML = '';
+  const boxY = 280 - lift, hy = 200 + rope % 60;
+  const wheel = (x, y) => { svg('circle', { cx: x, cy: y, r: 26, fill: '#f6c445' }, rig); svg('circle', { cx: x, cy: y, r: 7, fill: '#2e3a59' }, rig); };
+  const rp = d => svg('path', { d, fill: 'none', stroke: '#8a5a30', 'stroke-width': 5, 'stroke-linecap': 'round' }, rig);
+  let bx;
+  if (!two) {                                   // one fixed pulley: rope from the box, over the wheel, down to the hand
+    rp(`M174 ${boxY - 40} L174 96 A26 26 0 0 1 226 96 L226 ${hy}`);
+    svg('rect', { x: 196, y: 44, width: 8, height: 50, fill: '#7d858f' }, rig); wheel(200, 96);
+    bx = 134; svg('text', { x: 226, y: hy + 40, 'font-size': 40, 'text-anchor': 'middle' }, rig).textContent = '✊';
+  } else {                                      // tied to the beam, under the moving pulley, over the fixed one, down to the hand
+    const my = boxY - 70;
+    rp(`M174 44 L174 ${my} A26 26 0 0 0 226 ${my} L226 96 A26 26 0 0 1 278 96 L278 ${hy}`);
+    svg('rect', { x: 248, y: 44, width: 8, height: 50, fill: '#7d858f' }, rig); wheel(252, 96);
+    rp(`M200 ${my} L200 ${boxY - 40}`); wheel(200, my);
+    bx = 160; svg('text', { x: 278, y: hy + 40, 'font-size': 40, 'text-anchor': 'middle' }, rig).textContent = '✊';
+  }
+  svg('rect', { x: bx, y: boxY - 40, width: 80, height: 70, rx: 10, fill: '#c47a45' }, rig);
+  svg('text', { x: bx + 40, y: boxY + 8, 'font-size': 22, fill: '#fff', 'text-anchor': 'middle' }, rig).textContent = '10 kg';
+  svg('rect', { x: 30, y: 320, width: 360, height: 14, rx: 7, fill: '#d6d9e6' }, rig);
+  const k = pulling ? (two ? .5 : 1) : 0;
+  fill.setAttribute('height', 192 * k); fill.setAttribute('y', 64 + 192 * (1 - k));
+}
+let pt = performance.now();
+(function loop(t) {
+  const dt = Math.min(.05, (t - pt) / 1000); pt = t;
+  if (pulling && lift < 150) { lift += dt * (two ? 30 : 60); rope += dt * 120; done = false; if (Math.random() < .1) tone([180], 0, 'square', .03, .03); }
+  if (!pulling && lift > 0) lift = Math.max(0, lift - dt * 120);
+  if (lift >= 150 && !done) { done = true; Stem.cheer(); sayLine(cSay, two ? 'Up! It felt light, but you pulled a lot of rope.' : 'Up! That was heavy work.', two ? 'ขึ้นแล้ว! เบามือ แต่ดึงเชือกยาว' : 'ขึ้นแล้ว! ออกแรงเยอะเลย'); }
+  drawRig();
+  requestAnimationFrame(loop);
+})(pt);
+</script>
+</body>
+</html>

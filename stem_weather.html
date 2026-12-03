@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🌦️ สถานีอากาศ — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.0">
+<style>
+  /* three chunky sliders: sun, clouds, wind */
+  .knobs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+  .knob { background: #fff; border-radius: 20px; padding: 10px 12px 12px; box-shadow: 0 5px 0 #e6dcc9; text-align: center; }
+  .knob b { display: block; font-size: 17px; margin-bottom: 6px; }
+  .knob input { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; border-radius: 11px; background: var(--track, #eee); outline: none; touch-action: none; }
+  .knob input::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 44px; border-radius: 50%; background: #fff; border: 6px solid var(--c); box-shadow: 0 3px 0 rgba(0,0,0,.15); cursor: grab; }
+  .knob input::-moz-range-thumb { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 6px solid var(--c); cursor: grab; }
+  @media (max-width: 520px) { .knobs { gap: 6px; } .knob { padding: 8px 6px 10px; } .knob b { font-size: 14px; } }
+</style>
+</head>
+<body>
+<script src="stem-kit.js?v=3.0"></script>
+<script>
+/* =========================================================
+   🌦️ Weather Station
+   1) Sky: slide the sun, the clouds and the wind. Lots of cloud → rain (or snow when it is freezing),
+      rain + sunshine → a rainbow; the wind turns the windmill and bends the trees. A thermometer shows how warm it is.
+   2) Water cycle: the sun warms the sea → vapour rises → a cloud grows → rain falls → back to the sea.
+   ========================================================= */
+const { svg, tap, say, tone, noise } = Stem;
+Stem.top('🌦️', 'สถานีอากาศ', 'WEATHER STATION');
+function sayLine(box, en, th) {
+  box.innerHTML = `${th}<span class="en">${en}</span>`;
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  say(en, th);
+}
+const hex = h => (typeof h === 'string' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : h);
+const mix = (a, b, k) => { a = hex(a); b = hex(b); return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+
+// ─────────────────────────── 1) the sky ───────────────────────────
+const A = Stem.panel('🌤️ ท้องฟ้า · Sky', '0 0 800 420', 'wide');
+const aSay = Stem.el('div', 's-say', A.card, 'เลื่อนแดด เมฆ และลม<span class="en">Slide the sun, clouds and wind</span>');
+const knobs = Stem.el('div', 'knobs', A.card);
+const mk = (emoji, th, c, track, v) => {
+  const k = Stem.el('label', 'knob', knobs, `<b>${emoji} ${th}</b>`);
+  const i = Stem.el('input', '', k); i.type = 'range'; i.min = 0; i.max = 100; i.value = v;
+  i.style.setProperty('--c', c); i.style.setProperty('--track', track);
+  return i;
+};
+const sunIn = mk('☀️', 'แดด · sun', '#f6c445', 'linear-gradient(90deg,#c9d6e8,#ffe28a)', 70);
+const cloudIn = mk('☁️', 'เมฆ · clouds', '#8a9bb4', 'linear-gradient(90deg,#e8f4ff,#8a9bb4)', 15);
+const windIn = mk('💨', 'ลม · wind', '#2bb3a3', 'linear-gradient(90deg,#e0f5f2,#2bb3a3)', 20);
+const s = A.svg;
+const defs = svg('defs', {}, s);
+const grad = svg('linearGradient', { id: 'skyG', x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
+const g1 = svg('stop', { offset: 0 }, grad), g2 = svg('stop', { offset: 1 }, grad);
+const clip = svg('clipPath', { id: 'skyClip' }, defs); svg('rect', { x: 10, y: 10, width: 780, height: 400, rx: 30 }, clip);
+const world = svg('g', { 'clip-path': 'url(#skyClip)' }, s);
+svg('rect', { x: 0, y: 0, width: 800, height: 420, fill: 'url(#skyG)' }, world);
+const sun = svg('g', {}, world);
+const rays = svg('g', {}, sun);
+for (let i = 0; i < 10; i++) svg('rect', { x: -5, y: -78, width: 10, height: 22, rx: 5, fill: '#ffd23f', transform: `rotate(${i * 36})` }, rays);
+svg('circle', { r: 46, fill: '#ffd23f' }, sun);
+const rainbow = svg('g', { opacity: 0 }, world);
+['#e8553e', '#f08a3c', '#f6c445', '#5bb36a', '#3b7dd8', '#8c6bd6'].forEach((c, i) => svg('path', { d: `M${180 + i * 14} 330 A ${220 - i * 14} ${200 - i * 14} 0 0 1 ${620 - i * 14} 330`, fill: 'none', stroke: c, 'stroke-width': 14 }, rainbow));
+// hills, house, trees, windmill
+const ground = svg('path', { d: 'M0 330 Q200 290 400 320 T800 310 L800 420 L0 420 Z', fill: '#7cc46a' }, world);
+const snowCap = svg('path', { d: 'M0 330 Q200 290 400 320 T800 310 L800 330 Q600 320 400 338 T0 345 Z', fill: '#fff', opacity: 0 }, world);
+const puddles = svg('g', { opacity: 0 }, world);
+[[260, 372, 50], [520, 386, 64]].forEach(([x, y, w]) => svg('ellipse', { cx: x, cy: y, rx: w, ry: 9, fill: '#7fb8e6' }, puddles));
+const house = svg('g', {}, world);
+svg('rect', { x: 330, y: 268, width: 110, height: 80, fill: '#f39bb5' }, house);
+svg('path', { d: 'M318 272 L385 222 L452 272 Z', fill: '#e8553e' }, house);
+svg('rect', { x: 372, y: 300, width: 28, height: 48, rx: 4, fill: '#2e3a59' }, house);
+svg('rect', { x: 345, y: 285, width: 20, height: 20, rx: 3, fill: '#fff6c8' }, house);
+const trees = [140, 220, 640].map(x => {
+  const t = svg('g', {}, world);
+  svg('rect', { x: x - 7, y: 300, width: 14, height: 46, fill: '#8a5a30' }, t);
+  const crown = svg('g', {}, t);
+  svg('circle', { cx: x, cy: 290, r: 34, fill: '#4f9a45' }, crown);
+  svg('circle', { cx: x - 16, cy: 300, r: 22, fill: '#5fa64a' }, crown);
+  return { t, crown, x };
+});
+const mill = svg('g', {}, world);
+svg('path', { d: 'M712 360 L722 230 L734 230 L744 360 Z', fill: '#fffaf1' }, mill);
+const blades = svg('g', {}, mill);
+for (let i = 0; i < 4; i++) svg('path', { d: 'M0 0 L-10 -78 L10 -78 Z', fill: '#c9ced6', transform: `rotate(${i * 90})` }, blades);
+svg('circle', { r: 9, fill: '#2e3a59' }, blades);
+// thermometer
+const thermo = svg('g', {}, world);      // moved on top of the clouds below
+svg('rect', { x: 40, y: 40, width: 34, height: 160, rx: 17, fill: '#fff' }, thermo);
+svg('circle', { cx: 57, cy: 208, r: 24, fill: '#fff' }, thermo);
+const merc = svg('rect', { x: 48, y: 120, width: 18, height: 90, rx: 9, fill: '#e8553e' }, thermo);
+svg('circle', { cx: 57, cy: 208, r: 16, fill: '#e8553e' }, thermo);
+svg('rect', { x: 84, y: 34, width: 96, height: 44, rx: 22, fill: '#fff' }, thermo);
+const tempT = svg('text', { x: 132, y: 65, 'font-size': 26, fill: '#2e3a59', 'text-anchor': 'middle' }, thermo);
+// clouds, rain, snow
+const clouds = [...Array(5)].map((_, i) => {
+  const c = svg('g', {}, world);
+  [[0, 0, 40], [38, -14, 46], [80, 0, 38], [40, 12, 40]].forEach(([x, y, r]) => svg('circle', { cx: x, cy: y, r, fill: '#fff' }, c));
+  return { c, x: 80 + i * 160, y: 70 + (i % 2) * 40, sc: .8 + (i % 3) * .2 };
+});
+const drops = [...Array(60)].map(() => svg('rect', { width: 4, height: 16, rx: 2, fill: '#3b7dd8', opacity: 0 }, world));
+const flakes = [...Array(50)].map(() => svg('circle', { r: 5, fill: '#fff', opacity: 0 }, world));
+drops.forEach(d => { d._x = Math.random() * 800; d._y = Math.random() * 300; });
+world.appendChild(thermo);
+flakes.forEach(f => { f._x = Math.random() * 800; f._y = Math.random() * 300; f.ph = Math.random() * 6; });
+
+let lastKind = '', snowAmt = 0, millA = 0, lt = performance.now();
+function weatherNow() {
+  const sunK = sunIn.value / 100, cloudK = cloudIn.value / 100, windK = windIn.value / 100;
+  const temp = Math.round(-8 + sunK * 42 - cloudK * 10);
+  const wet = cloudK > .62;
+  const kind = wet ? (temp <= 0 ? 'snow' : sunK > .55 ? 'rainbow' : 'rain') : cloudK > .35 ? 'cloudy' : windK > .7 ? 'windy' : sunK < .2 ? 'cold' : 'sunny';
+  return { sunK, cloudK, windK, temp, kind };
+}
+function announce(w) {
+  const L = {
+    sunny: ['A sunny day! Warm and bright.', 'วันนี้แดดดี อบอุ่นสดใส'],
+    cold: ['Little sun, so it gets cold.', 'แดดน้อย อากาศหนาวขึ้น'],
+    cloudy: ['Clouds are covering the sun.', 'เมฆบังดวงอาทิตย์'],
+    windy: ['So windy! The windmill spins fast.', 'ลมแรงมาก กังหันหมุนเร็ว'],
+    rain: ['Lots of clouds make rain!', 'เมฆเยอะ ฝนตกแล้ว'],
+    rainbow: ['Rain and sunshine together make a rainbow!', 'ฝนตกพร้อมแดดออก เกิดรุ้งกินน้ำ'],
+    snow: ['It is freezing, so the rain turns into snow!', 'อากาศเย็นจัด ฝนกลายเป็นหิมะ'],
+  }[w.kind];
+  sayLine(aSay, L[0], L[1]);
+  if (w.kind === 'rain' || w.kind === 'rainbow') noise(.8, .12, 4000, 2000);
+  if (w.kind === 'rainbow') Stem.cheer();
+}
+[sunIn, cloudIn, windIn].forEach(i => {
+  i.addEventListener('input', () => { if (Math.random() < .3) tone([300 + i.value * 5], 0, 'sine', .05, .06); });
+  i.addEventListener('change', () => { const w = weatherNow(); if (w.kind !== lastKind) { lastKind = w.kind; announce(w); } });
+});
+(function loop(t) {
+  const dt = Math.min(.05, (t - lt) / 1000); lt = t;
+  const w = weatherNow();
+  const grey = Math.min(1, w.cloudK * 1.2);
+  g1.setAttribute('stop-color', mix(mix(hex('#1f2b55'), hex('#7cc3f5'), w.sunK), hex('#8a97a8'), grey * .8));
+  g2.setAttribute('stop-color', mix(mix(hex('#4a4f7a'), hex('#d9f1ff'), w.sunK), hex('#c3cad4'), grey * .7));
+  sun.setAttribute('transform', `translate(${560 - w.sunK * 120} ${330 - w.sunK * 240})`);
+  rays.setAttribute('transform', `rotate(${t / 60})`);
+  sun.setAttribute('opacity', 1 - grey * .55);
+  clouds.forEach((c, i) => {
+    c.x += dt * (8 + w.windK * 120) * (i % 2 ? 1 : .8); if (c.x > 860) c.x = -140;
+    const show = Math.min(1, Math.max(0, w.cloudK * 5 - i * .9));
+    c.c.setAttribute('transform', `translate(${c.x} ${c.y}) scale(${c.sc * (.6 + w.cloudK * .7)})`);
+    c.c.setAttribute('opacity', show);
+    c.c.querySelectorAll('circle').forEach(e => e.setAttribute('fill', mix(hex('#ffffff'), hex('#9aa3b2'), Math.max(0, w.cloudK - .5) * 1.6)));
+  });
+  const raining = w.cloudK > .62, snowing = raining && w.temp <= 0;
+  const amount = raining ? Math.min(1, (w.cloudK - .62) * 4 + .3) : 0;
+  drops.forEach((d, i) => {
+    d._y += dt * 520; d._x += dt * w.windK * 200; if (d._y > 400) { d._y = 60 + Math.random() * 40; d._x = Math.random() * 800; } if (d._x > 800) d._x -= 800;
+    d.setAttribute('x', d._x); d.setAttribute('y', d._y); d.setAttribute('transform', `rotate(${w.windK * 20} ${d._x} ${d._y})`);
+    d.setAttribute('opacity', !snowing && i / drops.length < amount ? .8 : 0);
+  });
+  flakes.forEach((f, i) => {
+    f._y += dt * 70; f._x += dt * (w.windK * 120 + Math.sin(t / 500 + f.ph) * 30); if (f._y > 400) { f._y = 60; f._x = Math.random() * 800; } if (f._x > 800) f._x -= 800;
+    f.setAttribute('cx', f._x); f.setAttribute('cy', f._y); f.setAttribute('opacity', snowing && i / flakes.length < amount ? .95 : 0);
+  });
+  snowAmt += ((snowing ? 1 : w.temp > 3 ? 0 : snowAmt) - snowAmt) * dt * .4;
+  snowCap.setAttribute('opacity', snowAmt);
+  ground.setAttribute('fill', mix(hex('#7cc46a'), hex('#f2f6fa'), snowAmt));
+  puddles.setAttribute('opacity', raining && !snowing ? .8 : 0);
+  rainbow.setAttribute('opacity', raining && !snowing && w.sunK > .55 ? .85 : 0);
+  millA += dt * (20 + w.windK * 600);
+  blades.setAttribute('transform', `translate(728 230) rotate(${millA})`);
+  trees.forEach((tr, i) => tr.crown.setAttribute('transform', `rotate(${w.windK * 14 + Math.sin(t / (300 - w.windK * 150) + i) * w.windK * 6} ${tr.x} 340)`));
+  const ty = 190 - (w.temp + 10) / 45 * 140;
+  merc.setAttribute('y', ty); merc.setAttribute('height', 210 - ty);
+  tempT.textContent = `${w.temp}°C`;
+  requestAnimationFrame(loop);
+})(lt);
+
+// ─────────────────────────── 2) water cycle ───────────────────────────
+const B = Stem.panel('🔄 วัฏจักรน้ำ · Water cycle', '0 0 800 400', 'wide');
+const bSay = Stem.el('div', 's-say', B.card, 'แตะปุ่มตัวเลข 1 2 3 4<span class="en">Tap 1, 2, 3, 4</span>');
+const b = B.svg;
+svg('rect', { x: 10, y: 10, width: 780, height: 380, rx: 30, fill: '#dff1fb' }, b);
+svg('path', { d: 'M10 300 L420 300 Q520 220 640 170 L790 130 L790 390 L10 390 Z', fill: '#8fcf78' }, b);
+svg('path', { d: 'M10 300 L400 300 L400 390 L10 390 Z', fill: '#4dabf7' }, b);
+svg('path', { d: 'M640 170 L700 90 L760 150 L790 130 L790 200 L640 200 Z', fill: '#a8b3c2' }, b);
+svg('path', { d: 'M682 112 L700 90 L718 112 Z', fill: '#fff' }, b);
+const cSun = svg('g', {}, b); svg('circle', { cx: 90, cy: 80, r: 40, fill: '#ffd23f' }, cSun);
+for (let i = 0; i < 8; i++) svg('rect', { x: 86, y: 20, width: 8, height: 18, rx: 4, fill: '#ffd23f', transform: `rotate(${i * 45} 90 80)` }, cSun);
+const vapour = [...Array(6)].map((_, i) => svg('path', { d: `M${120 + i * 45} 290 q-10 -15 0 -30 q10 -15 0 -30`, fill: 'none', stroke: '#fff', 'stroke-width': 8, 'stroke-linecap': 'round', opacity: 0 }, b));
+const cloud = svg('g', { opacity: 0 }, b);
+[[0, 0, 40], [44, -18, 50], [92, 0, 42], [46, 14, 44]].forEach(([x, y, r]) => svg('circle', { cx: x, cy: y, r, fill: '#fff' }, cloud));
+const rain2 = [...Array(24)].map((_, i) => svg('rect', { x: 0, y: 0, width: 4, height: 14, rx: 2, fill: '#3b7dd8', opacity: 0 }, b));
+const river = svg('path', { d: 'M620 190 Q560 240 500 260 T400 300', fill: 'none', stroke: '#4dabf7', 'stroke-width': 12, 'stroke-linecap': 'round', class: 'flow', opacity: 0 }, b);
+const STEPS = [
+  { en: 'One: the sun warms the sea.', th: 'หนึ่ง แดดส่องทำให้น้ำทะเลอุ่น' },
+  { en: 'Two: water rises up as vapour.', th: 'สอง น้ำระเหยกลายเป็นไอลอยขึ้นไป' },
+  { en: 'Three: the vapour cools and makes a cloud.', th: 'สาม ไอน้ำเย็นลง รวมกันเป็นเมฆ' },
+  { en: 'Four: rain falls and flows back to the sea.', th: 'สี่ ฝนตกลงมา ไหลกลับสู่ทะเล' },
+];
+let step = 0, cx = 230, stepT = 0;
+STEPS.forEach((S, i) => {
+  const g = svg('g', { class: 'tap' }, b);
+  svg('circle', { cx: 460 + i * 80, cy: 50, r: 30, fill: ['#f6c445', '#2bb3a3', '#8c6bd6', '#3b7dd8'][i] }, g);
+  svg('text', { x: 460 + i * 80, y: 61, 'font-size': 30, fill: '#fff', 'text-anchor': 'middle' }, g).textContent = i + 1;
+  tap(g, () => { step = i + 1; stepT = 0; tone([523, 659, 784, 1047][i], 0, 'triangle', .15, .3); sayLine(bSay, S.en, S.th); if (step === 4) noise(1, .1, 4000, 2000); });
+});
+let wt = performance.now();
+(function loop(t) {
+  const dt = Math.min(.05, (t - wt) / 1000); wt = t; stepT += dt;
+  cSun.setAttribute('transform', step === 1 ? `translate(0 ${Math.sin(t / 200) * 3}) scale(1)` : '');
+  vapour.forEach((v, i) => { v.setAttribute('opacity', step === 2 ? .5 + Math.sin(t / 250 + i) * .4 : 0); v.setAttribute('transform', step === 2 ? `translate(0 ${-((t / 20 + i * 15) % 60)})` : ''); });
+  const showCloud = step >= 3 ? 1 : step === 2 ? Math.min(1, stepT / 3) * .5 : 0;
+  cloud.setAttribute('opacity', showCloud);
+  if (step === 4) cx = Math.min(560, cx + dt * 90); else if (step < 3) cx = 230;
+  cloud.setAttribute('transform', `translate(${cx} 120) scale(${step >= 3 ? 1.1 : .7})`);
+  rain2.forEach((r, i) => {
+    const y = 160 + ((t / 3 + i * 37) % 110), x = cx - 20 + (i * 23) % 130;
+    r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('opacity', step === 4 && cx > 380 ? .8 : 0);
+  });
+  river.setAttribute('opacity', step === 4 && cx > 500 ? 1 : 0);
+  requestAnimationFrame(loop);
+})(wt);
+</script>
+</body>
+</html>
