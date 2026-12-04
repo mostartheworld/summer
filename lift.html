@@ -92,7 +92,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.0</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.2</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -130,7 +130,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '3.1';                 // change this when there is something new → What's New pops up again
+const VERSION = '3.2';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -342,6 +342,8 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
+  { em: '🏦', b: 'ธนาคารเงินไทย ใช้เงินจริง', t: 'ธนบัตร 20 50 100 500 1000 ใส่กรอบบนผนัง · เหรียญ 25 สต. ถึง 10 บาท ภาพจริงทั้งหน้าและหลัง แตะแล้วพลิกดูได้ · โหมดใหม่ 🔄 แลกเงิน: แบงก์ 20 แลกเหรียญ 10 ได้กี่เหรียญ?', sayEn: 'The bank uses real Thai money now! Banknotes hang on the wall and real coins stand on the counter. Tap one to flip it over. New game: change money at the bank.', say: 'ธนาคารใช้เงินไทยของจริงแล้ว มีธนบัตรบนผนัง และเหรียญจริงบนเคาน์เตอร์ แตะแล้วพลิกดูด้านหลังได้ เกมใหม่ แลกเงินที่ธนาคาร' },
+  { em: '🛒', b: 'ร้านค้ามินิมาร์ท', t: 'ชั้นวางของ ตู้น้ำเย็น เครื่องคิดเงินมีจอ · 🍭 ขนม จ่ายด้วยเหรียญ · 🧸 ของเล่น 15–99 บาท จ่ายด้วยธนบัตร แล้วรับเงินทอนเป็นแบงก์กับเหรียญ', sayEn: 'The shop is a mini mart now, with shelves, a drinks fridge and a cash register. Buy snacks with coins, or toys with banknotes, and get your change back.', say: 'ร้านค้ากลายเป็นมินิมาร์ทแล้ว มีชั้นวางของ ตู้น้ำเย็น และเครื่องคิดเงิน ซื้อขนมด้วยเหรียญ หรือซื้อของเล่นด้วยธนบัตร แล้วรับเงินทอน' },
   { em: '🕹️', b: 'เริ่มที่เกาะ เดินหาตู้เกม', t: 'เปิดมาเจอเกาะเลย · มีตู้เกม 3 ตู้ซ่อนอยู่ (สุ่มใหม่ทุกครั้ง) เดินไปหน้าตู้แล้วเล่นได้เลย · เก็บเหรียญเกม 🪙 ครบ 3 เหรียญ ลิฟต์ไปอาเขตถึงจะเปิด', sayEn: 'Now the adventure starts on the island! Three game cabinets are hidden around town, in new places every time. Find three game coins, and the lift to the arcade opens.', say: 'ตอนนี้เริ่มที่เกาะเลย มีตู้เกมสามตู้ซ่อนอยู่ในเมือง ที่ใหม่ทุกครั้ง เก็บเหรียญเกมให้ครบสามเหรียญ ลิฟต์ไปอาเขตจะเปิด' },
   { em: '🏝️', b: 'เกาะลอยฟ้า สวยขึ้น', t: 'หมุนลงไปดูใต้เกาะได้ มีหิน รากไม้ คริสตัลเรืองแสง หินลอยรอบเกาะ · พื้นเป็นสนามหญ้ากับทางเดิน ไม่รก · สายไฟน้อยลง', sayEn: 'The island floats in the sky now. Turn it to look underneath: rocks, roots and glowing crystals. The ground is tidy grass and paths, with fewer wires.', say: 'เกาะลอยฟ้าแล้ว หมุนลงไปดูใต้เกาะได้ มีหิน รากไม้ และคริสตัลเรืองแสง พื้นเป็นสนามหญ้ากับทางเดิน สายไฟน้อยลง' },
   { em: '🏙️', b: 'เกาะใหม่ เมืองจิ๋ว', t: 'ตึกแถวน่ารัก ป้ายร้าน กันสาด เสาไฟ สายไฟ ตุ๊กตุ๊กวิ่งรอบเกาะ · บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร', sayEn: 'The island is a tiny town now! Little shop houses, signs, power poles and a tuk-tuk driving around. Every roof has a giant thing that shows what the house is about.', say: 'เกาะของเรากลายเป็นเมืองจิ๋วแล้ว มีตึกแถว ป้ายร้าน เสาไฟ และตุ๊กตุ๊กวิ่งรอบเกาะ บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร' },
