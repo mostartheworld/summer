@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>🛒 จ่ายเงิน — Summer's World</title>
+<title>🛒 ร้านค้า — Summer's World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -13,18 +13,30 @@
 <style>
   .info { font-weight: 800; }
   .info b { color: var(--orange-dark); }
-  .coin-btn {
-    width: 72px; height: 72px; border-radius: 50%; border: 5px solid var(--rim); background: var(--face);
-    box-shadow: 0 6px 0 rgba(0,0,0,.2); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-family: 'Noto Sans Thai', sans-serif; font-weight: 900; font-size: 24px; color: var(--ink); line-height: 1;
+  /* money buttons show the real coin / note picture */
+  .money { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+  .mbtn {
+    border: 0; padding: 0; background: none; cursor: pointer; position: relative; line-height: 0;
+    filter: drop-shadow(0 4px 0 rgba(0,0,0,.22)); transition: transform .08s;
   }
-  .coin-btn small { font-size: 12px; font-weight: 700; }
-  .coin-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.2); }
-  .coin-btn:disabled { opacity: .5; }
+  .mbtn:active { transform: translateY(3px) scale(.96); }
+  .mbtn:disabled { opacity: .45; }
+  .mbtn img { display: block; }
+  .mbtn.coin img { height: 62px; width: 62px; border-radius: 50%; }
+  .mbtn.note img { height: 52px; border-radius: 4px; border: 2px solid #fff; }
+  .mbtn span {
+    position: absolute; left: 50%; bottom: -6px; transform: translateX(-50%); white-space: nowrap;
+    background: #fff; color: #3b2a1a; border-radius: 10px; padding: 1px 7px; line-height: 1.3;
+    font: 800 12px 'Noto Sans Thai', sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
   .total { font-weight: 800; font-size: 20px; }
   .total b { font-size: 26px; color: var(--orange-dark); }
   .big-em { font-size: 56px; text-align: center; }
-  @media (max-width: 480px) { .coin-btn { width: 64px; height: 64px; font-size: 20px; } }
+  @media (max-width: 480px) {
+    .mbtn.coin img { height: 50px; width: 50px; }
+    .mbtn.note img { height: 42px; }
+    .money { gap: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -33,7 +45,7 @@
 
 <div class="w-top">
   <a class="w-pill w-back" href="index.html" data-fade title="กลับเกาะ Back to island">🏝️ <span>กลับเกาะ</span></a>
-  <div class="w-pill w-title">🛒 จ่ายเงิน <span class="en">· PAY &amp; SHOP</span></div>
+  <div class="w-pill w-title">🛒 ร้านค้า <span class="en">· MINI MART</span></div>
   <div class="w-icons">
     <button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button>
   </div>
@@ -44,13 +56,18 @@
 <div class="w-dock">
   <div class="w-controls">
     <div class="w-pill info">⭐ <b id="score">0</b> · รอบ <b id="round">1</b>/5</div>
-    <div class="w-pill total">👛 <b id="total">0</b> บาท</div>
+    <div class="w-pill total">👛 จ่าย <b id="total">0</b> บาท</div>
   </div>
-  <div class="w-controls" id="coinBtns"></div>
+  <div class="money" id="noteBtns"></div>
+  <div class="money" id="coinBtns"></div>
   <div class="w-controls">
     <button class="w-btn white" id="clearBtn">🗑️ เอาออก</button>
     <button class="w-btn" id="payBtn">💳 จ่ายเงิน!</button>
     <button class="w-btn" id="nextBtn" style="display:none">ของชิ้นต่อไป ▶</button>
+  </div>
+  <div class="w-modes">
+    <button class="w-mode on" data-go="snack"><span class="em">🍭</span>ขนม · เหรียญ</button>
+    <button class="w-mode" data-go="toy"><span class="em">🧸</span>ของเล่น · ธนบัตร</button>
   </div>
 </div>
 
@@ -76,26 +93,31 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.9"></script>
+<script src="world-kit.js?v=3.1"></script>
+<script src="money-kit.js?v=3.2"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
 
 <script type="module">
 /* =========================================================
-   จ่ายเงิน (Pay at the shop) — 5 rounds
-   An item sits on the market stall with a price tag. Tap coin buttons → coins
-   drop onto the counter. Tap a coin on the counter to take it back.
-   Pay: exact → 🎯 / too much → the shopkeeper slides the change back / too little → how much more.
+   ร้านค้า (Mini mart) — 5 rounds
+   🍭 snack : things cost 2–10 baht, pay with coins
+   🧸 toy   : things cost 15–100 baht, pay with notes (20 50 100) and coins
+   Tap money buttons → real coins / notes land on the counter. Tap one on the counter to take it back.
+   Pay: exact → 🎯 / too much → the till opens and the change comes back (notes + coins) / too little → how much more.
+   Money models + pictures come from money-kit.js (money/ folder)
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const kit = WorldKit(THREE, OrbitControls);
+const M = MoneyKit(THREE, kit);
+M.preload();
 const { box } = kit;
 const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true });
 const { scene, camera, controls } = stage;
-controls.minDistance = 6; controls.maxDistance = 30;
+controls.minDistance = 6; controls.maxDistance = 32;
 controls.minPolarAngle = .4; controls.maxPolarAngle = 1.4;
 kit.bindSoundButton(document.getElementById('soundBtn'));
 kit.bindFadeLinks();
@@ -110,84 +132,166 @@ function caption(text, say = true, ms = 4500) {
   if (say) kit.speak(text.replace(/[^฀-๿0-9 ]/g, ' '));
 }
 
-const ITEMS = [
-  { emoji: '🍭', th: 'ลูกอม',      price: 3 },  { emoji: '🍪', th: 'คุกกี้',    price: 5 },
-  { emoji: '🧃', th: 'น้ำผลไม้',   price: 7 },  { emoji: '🍡', th: 'ขนมเสียบไม้', price: 2 },
-  { emoji: '🌭', th: 'ไส้กรอก',    price: 10 }, { emoji: '🍿', th: 'ป๊อปคอร์น', price: 8 },
-  { emoji: '🥤', th: 'น้ำเย็น',     price: 6 },  { emoji: '🍬', th: 'ขนมหวาน',  price: 4 },
-  { emoji: '🍦', th: 'ไอศกรีม',    price: 9 },  { emoji: '🧁', th: 'คัพเค้ก',   price: 6 },
-];
-const VALUES = [1, 2, 5, 10];
+const LEVELS = {
+  snack: {
+    money: [1, 2, 5, 10],
+    items: [
+      { emoji: '🍭', th: 'ลูกอม',      price: 3 },  { emoji: '🍪', th: 'คุกกี้',    price: 5 },
+      { emoji: '🧃', th: 'น้ำผลไม้',   price: 7 },  { emoji: '🍡', th: 'ขนมเสียบไม้', price: 2 },
+      { emoji: '🌭', th: 'ไส้กรอก',    price: 10 }, { emoji: '🍿', th: 'ป๊อปคอร์น', price: 8 },
+      { emoji: '🥤', th: 'น้ำเย็น',     price: 6 },  { emoji: '🍬', th: 'ขนมหวาน',  price: 4 },
+      { emoji: '🍦', th: 'ไอศกรีม',    price: 9 },  { emoji: '🧁', th: 'คัพเค้ก',   price: 6 },
+    ],
+  },
+  toy: {
+    money: [1, 2, 5, 10, 20, 50, 100],
+    items: [
+      { emoji: '🎈', th: 'ลูกโป่ง',     price: 15 }, { emoji: '🥛', th: 'นมกล่อง',   price: 17 },
+      { emoji: '🍞', th: 'ขนมปัง',      price: 22 }, { emoji: '📒', th: 'สมุด',      price: 25 },
+      { emoji: '🖍️', th: 'สีเทียน',     price: 35 }, { emoji: '🪁', th: 'ว่าว',      price: 45 },
+      { emoji: '📚', th: 'หนังสือนิทาน', price: 55 }, { emoji: '🚗', th: 'รถของเล่น',  price: 65 },
+      { emoji: '🧩', th: 'จิ๊กซอว์',     price: 79 }, { emoji: '🧸', th: 'ตุ๊กตาหมี',  price: 89 },
+      { emoji: '⚽', th: 'ลูกบอล',      price: 99 }, { emoji: '🍉', th: 'แตงโม',     price: 40 },
+    ],
+  },
+};
 const TOTAL_ROUNDS = 5;
+let level = 'snack';
 
 /* =========================================================
-   The market stall
+   The mini mart
    ========================================================= */
-box(scene, 16, .4, 11, '#8fd16a', 0, -.2, 0);
-kit.rock(scene, 16, 11, 0, -.4, 0);   // floating rock underneath
+box(scene, 16, .4, 11, '#e9e2d4', 0, -.2, 0);                                  // shop floor
+kit.rock(scene, 16, 11, 0, -.4, 0);                                             // floating rock underneath
+for (let i = -3; i <= 3; i++) box(scene, .04, .02, 10.6, '#d3c8b4', i * 2.2, .01, 0, false);
+box(scene, 15.4, 6.2, .4, '#fdf3e1', 0, 3.1, -4.6);                             // back wall
+box(scene, 15.4, .7, .5, '#2a9a86', 0, 6.3, -4.5);                              // green shop band
+const shopSign = kit.labelSprite('🛒 ร้านค้าซัมเมอร์', .85, { bg: '#2a9a86', fg: '#fff' });
+shopSign.position.set(0, 7.2, -4.3); scene.add(shopSign);
+// shelves full of things (seeded so it looks the same every visit)
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const GOODS = ['#e63946', '#f4a261', '#2a9d8f', '#457b9d', '#ffd166', '#ef476f', '#06d6a0', '#8d6cd9', '#ff9f1c', '#3a86ff'];
+[-4.6, 4.6].forEach(cx => {
+  box(scene, 4.6, 5, .9, '#c98a5a', cx, 2.5, -4.05);                           // shelf unit
+  for (let s = 0; s < 4; s++) {
+    const y = .55 + s * 1.2;
+    box(scene, 4.4, .1, .95, '#e7c39a', cx, y, -3.95, false);
+    let x = cx - 2.05;
+    while (x < cx + 1.9) {
+      const w = .28 + rnd() * .35, h = .45 + rnd() * .45, col = GOODS[Math.floor(rnd() * GOODS.length)];
+      if (rnd() < .3) {   // a bottle
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(w * .4, w * .45, h, 10), kit.mat(col));
+        b.position.set(x + w / 2, y + .05 + h / 2, -3.85); scene.add(b);
+        box(scene, w * .3, .12, w * .3, '#ffffff', x + w / 2, y + h + .1, -3.85, false);
+      } else {
+        box(scene, w, h, .5, col, x + w / 2, y + .05 + h / 2, -3.85, false);
+        box(scene, w * .7, h * .3, .02, '#ffffff', x + w / 2, y + .05 + h * .55, -3.59, false);   // label
+      }
+      x += w + .06;
+    }
+  }
+});
+// drinks fridge on the right
+box(scene, 2, 4.4, 1.4, '#e9eef2', 7, 2.2, -2.8);
+box(scene, 1.7, 3.6, .05, new THREE.MeshStandardMaterial({ color: '#cfefff', transparent: true, opacity: .35, roughness: .05 }), 7, 2.3, -2.08, false);
+for (let s = 0; s < 3; s++) for (let i = 0; i < 4; i++) {
+  const b = new THREE.Mesh(new THREE.CylinderGeometry(.14, .14, .7, 10), kit.mat(GOODS[(s * 4 + i) % GOODS.length]));
+  b.position.set(6.4 + i * .4, .95 + s * 1.15, -2.4); scene.add(b);
+}
+box(scene, 2, .5, 1.4, '#2a9a86', 7, 4.6, -2.8);
+const cold = kit.labelSprite('🧊 น้ำเย็น', .38); cold.position.set(7, 4.6, -2); scene.add(cold);
+
+// the counter
 const COUNTER_Y = 2;
-box(scene, 8, COUNTER_Y, 2.4, '#c98a5a', 0, COUNTER_Y / 2, 0);               // counter
-box(scene, 8.4, .25, 2.8, '#f2e6d0', 0, COUNTER_Y + .12, 0);
-for (let x = -3.5; x <= 3.6; x += 1) box(scene, .5, COUNTER_Y - .3, .06, '#b87e47', x, COUNTER_Y / 2, 1.22, false);
-[-3.9, 3.9].forEach(x => box(scene, .3, 5.4, .3, '#8b5a3c', x, 2.7, -1));      // posts
-for (let i = 0; i < 8; i++) box(scene, 1.05, .35, 3.4, i % 2 ? '#ffffff' : '#e63946', -3.7 + i * 1.06, 5.5, -.2);   // striped awning
-for (let i = 0; i < 8; i++) box(scene, 1.05, .5, .12, i % 2 ? '#ffffff' : '#e63946', -3.7 + i * 1.06, 5.2, 1.5);
-// shopkeeper (a friendly voxel cat) behind the counter
+box(scene, 9, COUNTER_Y, 2.6, '#2a9a86', 0, COUNTER_Y / 2, 0);
+box(scene, 9.4, .22, 3, '#f7f1e6', 0, COUNTER_Y + .11, 0);
+for (let x = -4; x <= 4.1; x += 1) box(scene, .5, COUNTER_Y - .4, .06, '#238271', x, COUNTER_Y / 2, 1.32, false);
+// cash register: a till with a little green screen
+const till = new THREE.Group(); till.position.set(3.25, COUNTER_Y + .22, -.5); scene.add(till);
+box(till, 1.7, .55, 1.3, '#3d4451', 0, .28, 0);
+const drawer = box(till, 1.5, .3, 1.1, '#2b313b', 0, .15, .12);
+box(till, 1.2, .25, .6, '#5b6472', 0, .62, -.2);
+for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) box(till, .2, .06, .14, '#e8ebef', -.36 + c * .24, .62 + .12, -.38 + r * .18, false);   // keys
+const screenC = document.createElement('canvas'); screenC.width = 256; screenC.height = 112;
+const screenTex = new THREE.CanvasTexture(screenC); screenTex.colorSpace = THREE.SRGBColorSpace;
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.4, .62), new THREE.MeshBasicMaterial({ map: screenTex }));
+screen.position.set(0, 1.45, -.45); screen.rotation.x = -.2; till.add(screen);
+box(till, .14, .5, .14, '#3d4451', 0, 1, -.5);
+box(till, 1.55, .72, .1, '#3d4451', 0, 1.45, -.52);
+function tillShow(top, big) {
+  const g = screenC.getContext('2d');
+  g.fillStyle = '#0d2b20'; g.fillRect(0, 0, 256, 112);
+  g.fillStyle = '#7dffb0'; g.textAlign = 'right'; g.textBaseline = 'middle';
+  g.font = '700 26px "Noto Sans Thai", sans-serif'; g.fillText(top, 240, 26);
+  g.font = '900 56px Fredoka, "Noto Sans Thai", sans-serif'; g.fillText(big, 240, 76);
+  screenTex.needsUpdate = true;
+}
+// shopkeeper (a friendly cat) behind the counter
 const keeper = new THREE.Group();
 box(keeper, 1.4, 1.6, 1, '#f4a261', 0, 2.6, 0);
 box(keeper, 1.2, 1, 1, '#f4a261', 0, 3.9, 0);
 [-.38, .38].forEach(x => box(keeper, .3, .35, .3, '#f4a261', x, 4.55, 0));
 [-.28, .28].forEach(x => box(keeper, .14, .14, .05, '#2b2118', x, 4, .52, false));
 box(keeper, .2, .1, .05, '#ff8fab', 0, 3.75, .52, false);
-box(keeper, 1.45, .4, 1.05, '#ffffff', 0, 2.2, 0);                              // apron
-keeper.position.set(0, 0, -1.9);
+box(keeper, 1.45, .9, 1.05, '#2a9a86', 0, 2.45, 0);                             // shop apron
+keeper.position.set(-1, 0, -2.1);
 scene.add(keeper);
 const summer = kit.makeSummer();
-summer.g.position.set(-2.4, 0, 3); summer.g.rotation.y = .3;
+summer.g.position.set(-3.6, 0, 3.3); summer.g.rotation.y = .3;
 scene.add(summer.g);
 
-// Item on a little plate + price tag
+// item on a plate + price tag
 let itemSprite = null, priceTag = null;
-box(scene, 1.6, .12, 1.6, '#ffffff', 2, COUNTER_Y + .3, -.2);
+const ITEM_X = 1.2;
+box(scene, 1.5, .1, 1.5, '#ffffff', ITEM_X, COUNTER_Y + .27, -.5);
 function showItem(item) {
   [itemSprite, priceTag].forEach(s => s && scene.remove(s));
   itemSprite = kit.emojiSprite(item.emoji, null, 2);
-  itemSprite.position.set(2, COUNTER_Y + 1.4, -.2);
+  itemSprite.position.set(ITEM_X, COUNTER_Y + 1.35, -.5);
   itemSprite.userData.pop = 0;
-  priceTag = kit.labelSprite(`${item.th} ${item.price} บาท`, .62);
-  priceTag.position.set(2, COUNTER_Y + 2.8, -.2);
+  priceTag = kit.labelSprite(`${item.th} ${item.price} บาท`, .6, { bg: '#fff36b' });
+  priceTag.position.set(ITEM_X, COUNTER_Y + 2.7, -.5);
   scene.add(itemSprite, priceTag);
+  tillShow(item.th, `฿ ${item.price}`);
 }
 
 /* =========================================================
-   Coins on the counter
+   Money on the counter: coins in a grid at the front, notes fanned out behind them
    ========================================================= */
-const PAY_AREA = { x: -2, z: .5 };
+const NOTE_W = 2.1, MAX_COINS = 10, MAX_NOTES = 6;
 let wallet = [];          // [{ v, m }]
-let moving = [];          // coins animating
-function coinSpot(i) {     // coins sit in a 4-wide grid on the counter
-  return new THREE.Vector3(PAY_AREA.x - 1.5 + (i % 4) * 1, COUNTER_Y + .32, PAY_AREA.z - .7 + Math.floor(i / 4) * .9);
+let moving = [];          // things animating
+const isNote = v => M.MONEY[v].kind === 'note';
+function spot(c) {
+  const list = wallet.filter(w => isNote(w.v) === isNote(c.v)), i = list.indexOf(c);
+  if (isNote(c.v)) return new THREE.Vector3(-3.3 + i * .62, COUNTER_Y + .24 + i * .012, -.6 + i * .1);   // fanned so every number shows
+  return new THREE.Vector3(-3.9 + (i % 5) * 1, COUNTER_Y + .28, .55 + Math.floor(i / 5) * .78);
 }
 function layout() {
-  wallet.forEach((c, i) => moving.push({ m: c.m, from: c.m.position.clone(), to: coinSpot(i), t: 0, arc: .3 }));
-  const total = sum();
-  document.getElementById('total').textContent = total;
+  wallet.forEach(c => moving.push({ m: c.m, from: c.m.position.clone(), to: spot(c), t: 0, arc: .3 }));
+  document.getElementById('total').textContent = sum();
 }
 const sum = () => wallet.reduce((s, c) => s + c.v, 0);
+function makeMoney(v) {
+  if (isNote(v)) { const m = M.note(v, NOTE_W); m.rotation.set(-Math.PI / 2, 0, (Math.random() - .5) * .12); return m; }
+  return M.coin(v, 1);
+}
 
 let item = null, round = 0, score = 0, paid = false, pool = [];
-function addCoin(v) {
-  if (paid || wallet.length >= 12) return;
-  const m = kit.makeCoin(v, 1);
-  const spot = coinSpot(wallet.length);
-  m.position.set(spot.x, spot.y + 4, spot.z);
+function addMoney(v) {
+  if (paid) return;
+  const n = wallet.filter(w => isNote(w.v) === isNote(v)).length;
+  if (n >= (isNote(v) ? MAX_NOTES : MAX_COINS)) { caption('วางเต็มแล้ว ลองจ่ายดูนะ 😊'); return; }
+  const m = makeMoney(v), c = { v, m };
+  wallet.push(c);
+  const to = spot(c);
+  m.position.set(to.x, to.y + 4, to.z);
   scene.add(m);
-  wallet.push({ v, m });
-  moving.push({ m, from: m.position.clone(), to: spot, t: 0, drop: true });
+  moving.push({ m, from: m.position.clone(), to, t: 0, drop: true, note: isNote(v) });
   document.getElementById('total').textContent = sum();
   kit.speak(`${v} บาท`);
 }
-function removeCoin(m) {
+function removeMoney(m) {
   if (paid) return;
   const i = wallet.findIndex(c => c.m === m);
   if (i < 0) return;
@@ -201,56 +305,62 @@ function clearWallet() {
   layout();
 }
 
+let drawerT = 0;
 function pay() {
   if (paid) return;
   const total = sum(), price = item.price;
-  if (!wallet.length) { caption('เลือกเหรียญก่อนนะ 😊'); return; }
+  if (!wallet.length) { caption('เลือกเงินก่อนนะ 😊'); return; }
   if (total < price) { caption(`ยังไม่พอ ขาดอีก ${price - total} บาท 😊`); keeperT = -1; return; }
   paid = true; score++;
   document.getElementById('score').textContent = score;
-  // coins slide across to the shopkeeper
-  wallet.forEach((c, i) => moving.push({ m: c.m, from: c.m.position.clone(), to: new THREE.Vector3(0, COUNTER_Y + .3, -1.3), t: -i * .08, arc: 1, vanish: true }));
+  // the money slides across into the till
+  const tillPos = new THREE.Vector3(3.25, COUNTER_Y + .5, -.3);
+  wallet.forEach((c, i) => moving.push({ m: c.m, from: c.m.position.clone(), to: tillPos, t: -i * .08, arc: 1, vanish: true }));
   wallet = [];
   document.getElementById('total').textContent = 0;
+  drawerT = 3.2;
+  kit.tones([1568, 2093], .07, 'square', .06);   // "ka-ching"
   if (total === price) {
     caption(`จ่ายพอดีเป๊ะ! เก่งมาก 🎯`);
+    tillShow(`รับ ${total} บาท`, 'พอดี!');
   } else {
     const change = total - price;
-    caption(`จ่าย ${total} บาท ได้เงินทอน ${change} บาท 😊`, true, 6000);
-    // the change comes back as coins (biggest first)
-    let left = change, k = 0;
-    [10, 5, 2, 1].forEach(v => { while (left >= v) { left -= v; const delay = .8 + k * .25, idx = k++; setTimeout(() => giveChange(v, idx), delay * 1000); } });
+    caption(`จ่าย ${total} บาท ได้เงินทอน ${change} บาท 😊`, true, 6500);
+    tillShow(`รับ ${total} บาท`, `ทอน ${change}`);
+    M.change(change, [100, 50, 20, 10, 5, 2, 1]).forEach((v, k) => setTimeout(() => giveChange(v, k), (900 + k * 280)));
   }
-  fx.burst(2, COUNTER_Y + 2, -.2); kit.cheer(); cheerT = 2.5; keeperT = 2;
-  // Summer gets the item: it floats over to him
-  moving.push({ sprite: itemSprite, from: itemSprite.position.clone(), to: new THREE.Vector3(-2.4, 3.2, 3), t: -.6 });
-  document.getElementById('payBtn').style.display = 'none';
-  document.getElementById('clearBtn').style.display = 'none';
+  fx.burst(ITEM_X, COUNTER_Y + 2, -.5); kit.cheer(); cheerT = 2.5; keeperT = 2;
+  // Summer gets the item: it floats over to her
+  moving.push({ sprite: itemSprite, from: itemSprite.position.clone(), to: new THREE.Vector3(-3.6, 3.2, 3.3), t: -.6 });
+  ['payBtn', 'clearBtn'].forEach(id => document.getElementById(id).style.display = 'none');
   document.getElementById('nextBtn').style.display = '';
   document.getElementById('nextBtn').textContent = round < TOTAL_ROUNDS ? 'ของชิ้นต่อไป ▶' : 'ดูผล 🏆';
 }
-let changeCoins = [];
-function giveChange(v, i) {
-  const m = kit.makeCoin(v, 1);
-  m.position.set(0, COUNTER_Y + .3, -1.3);
-  scene.add(m); changeCoins.push(m);
-  const to = new THREE.Vector3(.2 + i * 1.1, COUNTER_Y + .32, 1);   // change lands on the right, away from the item Summer is holding
+let changeBits = [], changeN = { note: 0, coin: 0 };
+function giveChange(v, k) {
+  const m = makeMoney(v), note = isNote(v);
+  m.position.set(3.25, COUNTER_Y + .5, -.1);
+  scene.add(m); changeBits.push(m);
+  const i = changeN[note ? 'note' : 'coin']++;
+  const to = note ? new THREE.Vector3(-.6 + i * .45, COUNTER_Y + .26 + i * .012, .15 + i * .05)
+                  : new THREE.Vector3(-.4 + i * 1, COUNTER_Y + .3, 1.05);
   moving.push({ m, from: m.position.clone(), to, t: 0, arc: 1 });
   kit.tones([1400, 1700], .05, 'sine', .1);
-  const l = kit.labelSprite('ทอน', .35); l.position.set(to.x, to.y + .6, to.z); scene.add(l); changeCoins.push(l);
+  if (k === 0) { const l = kit.labelSprite('เงินทอน', .4, { bg: '#9fe8da' }); l.position.set(.6, COUNTER_Y + 1.1, 1.1); scene.add(l); changeBits.push(l); }
 }
 
 function startGame() {
-  round = 0; score = 0; pool = [...ITEMS].sort(() => Math.random() - .5);
+  round = 0; score = 0; pool = [...LEVELS[level].items].sort(() => Math.random() - .5);
   document.getElementById('score').textContent = 0;
   document.getElementById('result').classList.remove('show');
+  buildButtons();
   nextRound();
 }
 function nextRound() {
   if (round >= TOTAL_ROUNDS) { showResult(); return; }
   paid = false;
   wallet.forEach(c => scene.remove(c.m)); wallet = [];
-  changeCoins.forEach(m => scene.remove(m)); changeCoins = [];
+  changeBits.forEach(m => scene.remove(m)); changeBits = []; changeN = { note: 0, coin: 0 };
   item = pool[round % pool.length]; round++;
   document.getElementById('round').textContent = round;
   document.getElementById('total').textContent = 0;
@@ -258,7 +368,7 @@ function nextRound() {
   document.getElementById('clearBtn').style.display = '';
   document.getElementById('nextBtn').style.display = 'none';
   showItem(item);
-  caption(`${item.th} ราคา ${item.price} บาท เลือกเหรียญจ่ายเลย 👇`);
+  caption(`${item.th} ราคา ${item.price} บาท ${level === 'toy' ? 'เลือกธนบัตรกับเหรียญ' : 'เลือกเหรียญ'}จ่ายเลย 👇`);
 }
 function showResult() {
   const [em, title] = score >= 5 ? ['🥇', 'นักช้อปตัวจริง!'] : score >= 3 ? ['⭐', 'เก่งขึ้นเยอะเลย!'] : ['😊', 'ฝึกอีกนิดนะ!'];
@@ -269,22 +379,30 @@ function showResult() {
   kit.speak(title);
 }
 
-// Coin buttons look like the real coins
-const coinBtns = document.getElementById('coinBtns');
-VALUES.forEach(v => {
-  const C = kit.COINS[v], b = document.createElement('button');
-  b.className = 'coin-btn'; b.title = `${v} บาท`;
-  b.style.setProperty('--face', C.face); b.style.setProperty('--rim', C.rim); b.style.setProperty('--ink', C.ink);
-  b.innerHTML = `${C.thai}<small>${v} บาท</small>`;
-  b.onclick = () => addCoin(v);
-  coinBtns.appendChild(b);
-});
+// money buttons = the real pictures
+function buildButtons() {
+  const notes = document.getElementById('noteBtns'), coins = document.getElementById('coinBtns');
+  notes.innerHTML = ''; coins.innerHTML = '';
+  LEVELS[level].money.forEach(v => {
+    const b = document.createElement('button'), I = M.MONEY[v];
+    b.className = 'mbtn ' + I.kind; b.title = I.th; b.dataset.v = v;
+    b.innerHTML = `<img src="${M.img(v)}" alt="${I.label}"><span>${I.label}</span>`;
+    b.onclick = () => addMoney(v);
+    (I.kind === 'note' ? notes : coins).appendChild(b);
+  });
+  notes.style.display = notes.children.length ? '' : 'none';
+}
 document.getElementById('clearBtn').onclick = clearWallet;
 document.getElementById('payBtn').onclick = pay;
 document.getElementById('nextBtn').onclick = nextRound;
 document.getElementById('retryBtn').onclick = startGame;
+document.querySelectorAll('.w-mode').forEach(b => b.onclick = () => {
+  level = b.dataset.go;
+  document.querySelectorAll('.w-mode').forEach(x => x.classList.toggle('on', x === b));
+  startGame();
+});
 
-// Tap a coin on the counter to take it back
+// tap money on the counter to take it back
 const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
 const canvas = stage.renderer.domElement;
 let press = null, cheerT = 0, keeperT = 0;
@@ -297,13 +415,15 @@ canvas.addEventListener('pointerup', e => {
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const hit = raycaster.intersectObjects(wallet.map(c => c.m))[0];
-  if (hit) removeCoin(hit.object);
+  if (hit) removeMoney(hit.object);
 });
 
 const portrait = innerWidth < innerHeight;
 camera.position.set(0, 10, 22); controls.target.set(0, 2.5, 0);
-kit.flyTo(stage, portrait ? new THREE.Vector3(0, 11, 22) : new THREE.Vector3(0, 7.5, 12.5), new THREE.Vector3(0, portrait ? 2.6 : 2.6, 0), 1000);
+// look a little below the counter so it sits above the money buttons
+kit.flyTo(stage, portrait ? new THREE.Vector3(-.6, 13.5, 21) : new THREE.Vector3(0, 9.5, 14.5), new THREE.Vector3(-.6, portrait ? -.6 : 1, 0), 1000);
 startGame();
+window.__shop = { add: addMoney, pay, next: nextRound, level: l => document.querySelector(`[data-go=${l}]`).click(), state: () => ({ level, round, score, paid, price: item && item.price, total: sum(), wallet: wallet.map(c => c.v), change: changeBits.length, moving: moving.length }) };
 
 stage.start((dt, time) => {
   for (let i = moving.length - 1; i >= 0; i--) {
@@ -312,17 +432,18 @@ stage.start((dt, time) => {
     if (a.t < 0) continue;
     const t = Math.min(1, a.t);
     const obj = a.m || a.sprite;
-    if (a.drop) {   // falling coin with a little bounce
+    if (a.drop) {   // falling money with a little bounce (notes float down)
       const e = t < .7 ? (t / .7) ** 2 : 1 - Math.sin((t - .7) / .3 * Math.PI) * .08;
       obj.position.lerpVectors(a.from, a.to, e);
-      obj.rotation.x = (1 - t) * 6;
+      if (a.note) obj.position.x += Math.sin(t * 9) * .15 * (1 - t);
+      else obj.rotation.x = (1 - t) * 6;
     } else {
       obj.position.lerpVectors(a.from, a.to, t);
       if (a.arc) obj.position.y += Math.sin(t * Math.PI) * a.arc;
       if (a.vanish) obj.scale.setScalar(1 - t * .9);
     }
     if (t >= 1) {
-      if (a.drop) { kit.tones([1300 + Math.random() * 300], .03, 'sine', .08); obj.rotation.x = 0; }
+      if (a.drop) { kit.tones(a.note ? [700] : [1300 + Math.random() * 300], .03, 'sine', .08); if (!a.note) obj.rotation.x = 0; }
       if (a.vanish) scene.remove(obj);
       moving.splice(i, 1);
     }
@@ -331,6 +452,9 @@ stage.start((dt, time) => {
     itemSprite.userData.pop = Math.min(1, itemSprite.userData.pop + dt * 3);
     itemSprite.scale.setScalar(2 * (itemSprite.userData.pop + Math.sin(itemSprite.userData.pop * Math.PI) * .2));
   }
+  // till drawer slides out after paying
+  drawerT = Math.max(0, drawerT - dt);
+  drawer.position.z = .12 + Math.min(1, drawerT, 3.2 - drawerT) * .6;
   // shopkeeper: happy hop after paying, head shake when it's not enough
   keeperT += keeperT > 0 ? -dt : dt;
   keeper.position.y = keeperT > 0 ? Math.abs(Math.sin(time * 8)) * .3 : 0;

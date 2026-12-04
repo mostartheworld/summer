@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>🪙 เหรียญไทย — Summer's World</title>
+<title>🏦 ธนาคารเงินไทย — Summer's World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -18,6 +18,23 @@
   .choice.wrong { background: #ef4444; box-shadow: 0 6px 0 #b91c1c; color: #fff; }
   #nextBtn { display: none; }
   .big-em { font-size: 56px; text-align: center; }
+  /* zoom card: the real picture of the money you tapped, front + back */
+  .zoom {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%) scale(.9); opacity: 0; pointer-events: none;
+    background: #fff; border-radius: 20px; padding: 10px 12px 8px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    transition: opacity .25s, transform .25s; z-index: 6; text-align: center; max-width: 94vw;
+    font-family: 'Noto Sans Thai', sans-serif;
+  }
+  .zoom.show { opacity: 1; transform: translateX(-50%) scale(1); pointer-events: auto; }
+  .zoom .pics { display: flex; gap: 10px; justify-content: center; align-items: center; }
+  .zoom figure { margin: 0; }
+  .zoom img { display: block; height: 104px; max-width: 44vw; object-fit: contain; border-radius: 6px; }
+  .zoom img.coin { height: 96px; border-radius: 50%; }
+  .zoom figcaption { font-size: 12px; color: #8a7a66; font-weight: 700; }
+  .zoom .name { font-weight: 900; font-size: 20px; color: #3b2a1a; }
+  .zoom .name small { font-weight: 700; color: #8a7a66; font-size: 14px; }
+  .zoom .x { position: absolute; top: 4px; right: 10px; font-size: 18px; color: #b0a090; cursor: pointer; }
+  @media (max-width: 480px) { .zoom img { height: 78px; } .zoom img.coin { height: 78px; } }
 </style>
 </head>
 <body>
@@ -26,28 +43,38 @@
 
 <div class="w-top">
   <a class="w-pill w-back" href="index.html" data-fade title="กลับเกาะ Back to island">🏝️ <span>กลับเกาะ</span></a>
-  <div class="w-pill w-title">🪙 เหรียญไทย <span class="en">· THAI COINS</span></div>
+  <div class="w-pill w-title">🏦 ธนาคารเงินไทย <span class="en">· THAI MONEY BANK</span></div>
   <div class="w-icons">
     <button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button>
+  </div>
+</div>
+
+<div class="zoom" id="zoom">
+  <span class="x">✕</span>
+  <div class="name" id="zName"></div>
+  <div class="pics">
+    <figure><img id="zF" alt=""><figcaption>ด้านหน้า</figcaption></figure>
+    <figure><img id="zB" alt=""><figcaption>ด้านหลัง</figcaption></figure>
   </div>
 </div>
 
 <div class="w-caption" id="caption"></div>
 
 <div class="w-dock">
-  <!-- Meet the coins -->
+  <!-- Meet the money -->
   <div class="w-controls" data-mode="meet">
-    <div class="w-pill">👆 แตะเหรียญเพื่อฟังชื่อ</div>
+    <div class="w-pill">👆 แตะเหรียญหรือธนบัตร เพื่อฟังชื่อ และพลิกดูด้านหลัง</div>
   </div>
-  <!-- Quiz -->
-  <div class="w-controls" data-mode="quiz">
-    <div class="w-pill info">⭐ <b id="score">0</b> · ข้อ <b id="qnum">1</b>/8</div>
+  <!-- Quiz + exchange share the score line and answer buttons -->
+  <div class="w-controls" data-mode="quiz swap">
+    <div class="w-pill info">⭐ <b id="score">0</b> · ข้อ <b id="qnum">1</b>/<span id="qtotal">8</span></div>
   </div>
-  <div class="w-controls" data-mode="quiz" id="choices"></div>
-  <div class="w-controls" data-mode="quiz"><button class="w-btn big" id="nextBtn">ข้อต่อไป ▶</button></div>
+  <div class="w-controls" data-mode="quiz swap" id="choices"></div>
+  <div class="w-controls" data-mode="quiz swap"><button class="w-btn big" id="nextBtn">ข้อต่อไป ▶</button></div>
   <div class="w-modes">
-    <button class="w-mode on" data-go="meet"><span class="em">🔍</span>รู้จักเหรียญ</button>
-    <button class="w-mode" data-go="quiz"><span class="em">🎮</span>ทายเหรียญ</button>
+    <button class="w-mode on" data-go="meet"><span class="em">🔍</span>รู้จักเงิน</button>
+    <button class="w-mode" data-go="quiz"><span class="em">🎮</span>ทายเงิน</button>
+    <button class="w-mode" data-go="swap"><span class="em">🔄</span>แลกเงิน</button>
   </div>
 </div>
 
@@ -61,7 +88,7 @@
 </div>
 
 <div class="w-fallback" id="fallback">
-  <div class="big">🪙</div>
+  <div class="big">🏦</div>
   <h2>โหลดฉาก 3D ไม่ได้</h2>
   <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
   <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
@@ -73,150 +100,250 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.9"></script>
+<script src="world-kit.js?v=3.1"></script>
+<script src="money-kit.js?v=3.2"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
 
 <script type="module">
 /* =========================================================
-   เหรียญไทย (Thai coins)
-   🔍 meet : 4 giant coins stand on pedestals — tap one to flip it and hear about it
-   🎮 quiz : a coin spins in the middle — tap how many baht it is (8 questions)
-   Coin models come from kit.makeCoin (world-kit.js)
+   ธนาคารเงินไทย (Thai money bank)
+   🔍 meet : the 5 banknotes hang in frames on the bank wall, the 6 coins stand on a velvet counter —
+             tap one to flip it over, hear its name and see its real picture (front + back) up top
+   🎮 quiz : a coin or note spins in front — tap how much it is (8 questions)
+   🔄 swap : the teller changes money — "a 20 baht note = how many 10 baht coins?" (6 questions)
+   Money models + pictures come from money-kit.js (money/ folder)
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 const kit = WorldKit(THREE, OrbitControls);
+const M = MoneyKit(THREE, kit);
+M.preload();
 const { box } = kit;
 const stage = kit.createStage({ canvas: document.getElementById('world'), dress: true });
 const { scene, camera, controls } = stage;
-controls.minDistance = 7; controls.maxDistance = 38;
+controls.minDistance = 7; controls.maxDistance = 40;
 controls.minPolarAngle = .4; controls.maxPolarAngle = 1.45;
 kit.bindSoundButton(document.getElementById('soundBtn'));
 kit.bindFadeLinks();
 const fx = kit.createConfetti(scene);
-const floaters = kit.createFloaters(scene, { count: 16, radius: 14, spread: 10, y0: -2 });
+const floaters = kit.createFloaters(scene, { count: 16, radius: 15, spread: 10, y0: -2 });
 
 const captionEl = document.getElementById('caption');
 let captionTimer = null;
-function caption(text, say = true, ms = 4500) {
-  captionEl.textContent = text; captionEl.classList.add('show');
+function caption(text, say = true, ms = 4500, quiet = false) {
+  captionEl.textContent = text; captionEl.classList.toggle('show', !quiet);
   clearTimeout(captionTimer); captionTimer = setTimeout(() => captionEl.classList.remove('show'), ms);
   if (say) kit.speak(text.replace(/[^฀-๿0-9 ]/g, ' '));
 }
+const baht = v => v < 1 ? `${v * 100} สตางค์` : `${v} บาท`;
 
-// ── Coin museum ──
-box(scene, 16, .4, 10, '#8fd16a', 0, -.2, 0);
-kit.rock(scene, 16, 10, 0, -.4, 0);   // floating rock underneath
-box(scene, 14, .12, 4, '#c0392b', 0, .06, .4, false);                         // red carpet
-const VALUES = [1, 2, 5, 10];
-const SCALE = 2.6;                                                              // giant coins
-const museum = VALUES.map((v, i) => {
-  const x = -5.1 + i * 3.4;
-  box(scene, 2, 1.2, 2, '#f2e6d0', x, .6, -1);
-  box(scene, 2.2, .2, 2.2, '#e3793a', x, 1.3, -1);
-  const coin = kit.makeCoin(v, SCALE);
-  coin.rotation.x = Math.PI / 2;                                                // stand up, face the camera
-  coin.position.set(x, 1.4 + kit.COINS[v].r * SCALE, -1);
-  scene.add(coin);
-  const l = kit.labelSprite(`${v} บาท`, .55); l.position.set(x, .7, .3); scene.add(l);
-  return { v, coin, flip: 0, spin: 0 };
+/* =========================================================
+   The bank hall
+   ========================================================= */
+box(scene, 18, .4, 12, '#efe6d6', 0, -.2, 0);                                  // marble floor
+kit.rock(scene, 18, 12, 0, -.4, 0);                                             // floating rock underneath
+for (let i = -4; i <= 4; i++) box(scene, .04, .02, 11.6, '#d9ccb6', i * 2, .01, 0, false);   // floor tile lines
+for (let j = -2; j <= 2; j++) box(scene, 17.6, .02, .04, '#d9ccb6', 0, .01, j * 2.4, false);
+// back wall with pillars, a sign and the note frames
+box(scene, 17.6, 6.4, .5, '#f6efe2', 0, 3.2, -4.2);
+box(scene, 17.6, .5, .7, '#c9a46a', 0, 6.5, -4.1);                              // cornice
+box(scene, 17.6, .5, .62, '#c9a46a', 0, .25, -4.05);                            // skirting
+[-8.4, 8.4].forEach(x => { box(scene, .9, 6.4, .9, '#fbf6ec', x, 3.2, -3.9); box(scene, 1.1, .3, 1.1, '#c9a46a', x, 6.3, -3.9); box(scene, 1.1, .3, 1.1, '#c9a46a', x, .15, -3.9); });
+const sign = kit.labelSprite('🏦 ธนาคารเงินไทย', .95, { bg: '#1f5f4a', fg: '#ffe9a8' });
+sign.position.set(0, 7.35, -3.9); scene.add(sign);
+
+const museum = new THREE.Group(); scene.add(museum);   // everything with a name on it (hidden during the quiz — no peeking!)
+const pieces = [];                                       // tappable money in the hall: { v, m, flip, side, base }
+const NOTE_W = 2.75;                                     // the 1000 note is this wide; smaller notes are shorter, like the real ones
+const noteW = v => NOTE_W * M.MONEY[v].mm / 162, GAP = .62;
+let nx = -(M.NOTE_VALUES.reduce((s, v) => s + noteW(v), 0) + GAP * 4) / 2;
+M.NOTE_VALUES.forEach((v, i) => {
+  const w = noteW(v), x = nx + w / 2, h = M.noteH(v, w); nx += w + GAP;
+  box(museum, w + .36, h + .36, .14, '#6b4423', x, 4.3, -3.88);               // wooden frame
+  box(museum, w + .16, h + .16, .16, '#fff8ea', x, 4.3, -3.86);
+  const m = M.note(v, w); m.position.set(x, 4.3, -3.62); museum.add(m);
+  const l = kit.labelSprite(M.MONEY[v].label, .5); l.position.set(x, 4.3 + h / 2 + .55, -3.5); museum.add(l);
+  pieces.push({ v, m, flip: 0, side: 0, base: m.position.clone(), note: true });
 });
+// velvet coin counter in front
+box(scene, 14.5, 1.1, 1.8, '#7a4a2a', 0, .55, .2);
+box(scene, 14.9, .16, 2.1, '#c9a46a', 0, 1.18, .2);
+box(scene, 14.2, .05, 1.6, '#8e1c2b', 0, 1.28, .2, false);                     // red velvet
+const COIN_SCALE = 1.45;
+M.COIN_VALUES.forEach((v, i) => {
+  const x = -5.75 + i * 2.3, r = M.coinR(v, COIN_SCALE);
+  box(museum, .9, .12, .5, '#d6b77a', x, 1.36, .25);                           // little coin stand
+  const m = M.coin(v, COIN_SCALE);
+  m.rotation.x = Math.PI / 2;                                                    // stand up, face the camera
+  m.position.set(x, 1.42 + r, .25); museum.add(m);
+  const l = kit.labelSprite(M.MONEY[v].label, .42); l.position.set(x, .62, 1.3); museum.add(l);
+  pieces.push({ v, m, flip: 0, side: 0, base: m.position.clone(), note: false });
+});
+// teller window on the right (only shown for 🔄 swap) + a potted plant on the left
+const teller = new THREE.Group(); scene.add(teller); teller.visible = false;
+box(teller, 2.6, 2.6, .12, new THREE.MeshStandardMaterial({ color: '#bfe3ef', transparent: true, opacity: .45, roughness: .1 }), 6.6, 2.6, -2.6, false);   // glass
+box(teller, 3, .3, 1.2, '#7a4a2a', 6.6, 1.3, -2.4);
+box(teller, 3, 1.15, 1, '#a0683f', 6.6, .58, -2.4);
+const tw = kit.labelSprite('🔄 แลกเงิน', .5, { bg: '#ffe9a8' }); tw.position.set(6.6, 4.3, -2.5); teller.add(tw);
+box(scene, .9, .9, .9, '#c97b4a', -7.4, .45, -2.6);
+kit.tree(scene, -7.4, .9, -2.6, .7);
+
 const summer = kit.makeSummer();
-summer.g.position.set(-6.4, 0, 2.2); summer.g.rotation.y = .5;
+summer.g.position.set(-6.6, 0, 3.2); summer.g.rotation.y = .5;
 scene.add(summer.g);
 
-// ── Quiz coin (shown in quiz mode, spins in front of the museum) ──
-let quizCoin = null;
-function showQuizCoin(v) {
-  if (quizCoin) scene.remove(quizCoin);
-  quizCoin = kit.makeCoin(v, 2.5);
-  quizCoin.rotation.x = Math.PI / 2;
-  quizCoin.position.set(0, 3.6, 2.6);
-  quizCoin.userData.pop = 0;
-  scene.add(quizCoin);
+/* =========================================================
+   Zoom card (real pictures)
+   ========================================================= */
+const zoom = document.getElementById('zoom');
+function showZoom(v) {
+  const I = M.MONEY[v];
+  document.getElementById('zName').innerHTML = `${I.th} <small>· ${I.color}</small>`;
+  ['zF', 'zB'].forEach((id, k) => { const im = document.getElementById(id); im.src = M.img(v, k ? 'b' : 'f'); im.className = I.kind; });
+  zoom.classList.add('show');
 }
+const hideZoom = () => zoom.classList.remove('show');
+zoom.onclick = hideZoom;
 
 function describe(v) {
-  const C = kit.COINS[v];
-  return `${C.th} ${C.color} ขนาด${C.size}`;
+  const I = M.MONEY[v];
+  return I.kind === 'note' ? `${I.th} ${I.color}` : `${I.th} ${I.color} ขนาด${I.size}`;
 }
 
 /* =========================================================
-   Quiz (same rules as before: each coin twice, 8 questions, 3 choices)
+   🎮 Quiz — 8 pieces of money, 3 choices
+   🔄 Swap — the teller changes one note/coin into smaller money
    ========================================================= */
-const TOTAL = 8;
+const QUIZ_VALUES = [1, 2, 5, 10, 20, 50, 100, 500, 1000];
+const SWAPS = [
+  [10, 5, 2], [10, 2, 5], [10, 1, 10], [5, 1, 5], [20, 10, 2], [20, 5, 4],
+  [50, 10, 5], [100, 50, 2], [100, 20, 5], [100, 10, 10], [500, 100, 5], [1000, 500, 2],
+];
 const shuffle = a => [...a].sort(() => Math.random() - .5);
-let questions = [], qi = 0, score = 0, answered = false;
+let mode = null, questions = [], qi = 0, score = 0, answered = false, total = 8;
 const choicesEl = document.getElementById('choices'), nextBtn = document.getElementById('nextBtn');
-function startQuiz() {
-  questions = shuffle([...VALUES, ...VALUES]); qi = 0; score = 0;
+let shown = [];          // 3D money placed for the current question
+let pop = [];            // pieces popping in: { m, t, to, delay }
+function clearShown() { shown.forEach(o => scene.remove(o)); shown = []; pop = []; }
+function place(v, pos, size, delay = 0) {
+  const m = M.MONEY[v].kind === 'note' ? M.note(v, size * 2) : M.coin(v, size);
+  if (M.MONEY[v].kind === 'coin') m.rotation.x = Math.PI / 2;
+  m.position.copy(pos); m.scale.setScalar(.001);
+  scene.add(m); shown.push(m);
+  pop.push({ m, t: -delay });
+  return m;
+}
+let quizPiece = null;
+
+function startRound() {
+  qi = 0; score = 0;
+  total = mode === 'quiz' ? 8 : 6;
+  questions = mode === 'quiz' ? shuffle(QUIZ_VALUES).slice(0, total) : shuffle(SWAPS).slice(0, total);
   document.getElementById('score').textContent = 0;
+  document.getElementById('qtotal').textContent = total;
   document.getElementById('result').classList.remove('show');
   ask();
 }
-function ask() {
-  answered = false; nextBtn.style.display = 'none';
-  const v = questions[qi];
-  document.getElementById('qnum').textContent = qi + 1;
-  showQuizCoin(v);
+function makeChoices(right, options, fmt) {
   choicesEl.innerHTML = '';
-  shuffle([v, ...shuffle(VALUES.filter(x => x !== v)).slice(0, 2)]).forEach(o => {
+  options.forEach(o => {
     const b = document.createElement('button');
-    b.className = 'w-btn white choice'; b.textContent = `${o} บาท`; b.dataset.v = o;
-    b.onclick = () => answer(b, o);
+    b.className = 'w-btn white choice'; b.textContent = fmt(o); b.dataset.v = o;
+    b.onclick = () => answer(b, o, right);
     choicesEl.appendChild(b);
   });
-  caption('เหรียญนี้กี่บาท? 🤔');
 }
-function answer(btn, o) {
+function ask() {
+  answered = false; nextBtn.style.display = 'none';
+  document.getElementById('qnum').textContent = qi + 1;
+  clearShown(); quizPiece = null;
+  const q = questions[qi];
+  if (mode === 'quiz') {
+    const v = q, isNote = M.MONEY[v].kind === 'note';
+    quizPiece = place(v, new THREE.Vector3(0, isNote ? 3.4 : 3.3, 2.8), isNote ? 2.2 : 2.3);
+    const near = shuffle(QUIZ_VALUES.filter(x => x !== v && M.MONEY[x].kind === M.MONEY[v].kind)).slice(0, 2);
+    makeChoices(v, shuffle([v, ...near]), o => `${o} บาท`);
+    caption(isNote ? 'ธนบัตรนี้กี่บาท? 🤔' : 'เหรียญนี้กี่บาท? 🤔');
+  } else {
+    const [from, to, n] = q;
+    // wide screen: big money ➡️ small money · phone (portrait): big money on top ⬇️ small money below
+    place(from, portrait ? new THREE.Vector3(0, 5.3, 1.6) : new THREE.Vector3(-3.4, 3.1, 1.6), M.MONEY[from].kind === 'note' ? 1.25 : 1.6);
+    const arrow = kit.emojiSprite(portrait ? '⬇️' : '➡️', null, 1); scene.add(arrow); shown.push(arrow);
+    if (portrait) arrow.position.set(0, 4.05, 1.8); else arrow.position.set(-1.05, 3.1, 1.8);
+    const opts = new Set([n]);
+    [n + 1, n - 1, n * 2, n + 2, Math.max(1, n - 2)].forEach(o => { if (opts.size < 3 && o > 0 && o !== n) opts.add(o); });
+    makeChoices(n, shuffle([...opts]), o => `${o} ${M.MONEY[to].kind === 'note' ? 'ใบ' : 'เหรียญ'}`);
+    const unit = M.MONEY[to].kind === 'note' ? 'ใบ' : 'เหรียญ';
+    caption(`${M.MONEY[from].th} แลกเป็น${M.MONEY[to].th} ได้กี่${unit}? 🤔`, true, 7000);
+  }
+}
+function answer(btn, o, right) {
   if (answered) return;
   answered = true;
-  const v = questions[qi];
-  [...choicesEl.children].forEach(b => { b.disabled = true; if (+b.dataset.v === v) b.classList.add('right'); });
-  if (o === v) {
-    score++; document.getElementById('score').textContent = score;
-    caption(`ถูกต้อง! ${describe(v)} 🎉`);
-    fx.burst(0, 4, 2.6, ['#f2cf63', '#d9dde3', '#ffffff']); cheerT = 2;
+  [...choicesEl.children].forEach(b => { b.disabled = true; if (+b.dataset.v === right) b.classList.add('right'); });
+  const ok = o === right;
+  if (ok) { score++; document.getElementById('score').textContent = score; cheerT = 2; kit.cheer(); }
+  else btn.classList.add('wrong');
+  const q = questions[qi];
+  if (mode === 'quiz') {
+    caption(ok ? `ถูกต้อง! ${describe(q)} 🎉` : `นี่คือ${describe(q)} นะ 💪`, true, 5500);
+    if (ok) fx.burst(0, 4, 2.8, ['#f2cf63', '#d9dde3', '#ffffff']); else quizPiece.userData.shake = .5;
+    quizPiece.userData.turn = 1;   // turn it over so the back shows too
   } else {
-    btn.classList.add('wrong');
-    caption(`นี่คือ${describe(v)} นะ 💪`, true, 5500);
-    quizCoin.userData.shake = .5;
+    // the teller counts the small money out onto the counter, one by one
+    const [from, to, n] = q, note = M.MONEY[to].kind === 'note', unit = note ? 'ใบ' : 'เหรียญ';
+    // size the pieces so the whole row fits: notes 3 across, coins 5 across (smaller on a phone)
+    const size = note ? (portrait ? .45 : .62) : (portrait ? .65 : .95);
+    const w = note ? size * 2 : M.coinR(to, size) * 2, h = note ? M.noteH(to, w) : w;
+    const cols = Math.min(n, note ? 3 : 5), gapX = w + .14, gapY = h + .14;
+    const rows = Math.ceil(n / cols);
+    for (let i = 0; i < n; i++) {
+      const c = i % cols, r = Math.floor(i / cols);
+      const cx = portrait ? 0 : 2.3, cy = (portrait ? 3.05 : 3.1) + (rows > 1 && !portrait ? gapY / 2 : 0);
+      const p = new THREE.Vector3(cx - ((cols - 1) * gapX) / 2 + c * gapX, cy - r * gapY, 1.8 + r * .02 + c * .01);
+      const m = place(to, p, size, .35 + i * .22);
+      if (note) m.rotation.z = (Math.random() - .5) * .1;
+      setTimeout(() => kit.tones([1300 + i * 60], .03, 'sine', .08), (350 + i * 220));
+    }
+    caption(ok ? `ถูกต้อง! ${baht(from)} แลกได้${M.MONEY[to].th} ${n} ${unit} 🎉` : `${baht(from)} แลกได้${M.MONEY[to].th} ${n} ${unit} นะ 💪`, true, 6500);
+    if (ok) setTimeout(() => fx.burst(portrait ? 0 : 2.3, 4, 1.8, ['#f2cf63', '#9fe8da', '#ffffff']), 350 + n * 220);
   }
   qi++;
-  if (qi >= TOTAL) setTimeout(showResult, 1800);
+  if (qi >= total) setTimeout(showResult, mode === 'swap' ? 3200 : 2200);
   else nextBtn.style.display = 'inline-flex';
 }
 function showResult() {
-  const [em, title] = score >= 7 ? ['🥇', 'เก่งมาก!'] : score >= 5 ? ['⭐', 'ดีมาก!'] : ['😊', 'ฝึกอีกนิดนะ!'];
+  const good = score >= total - 1, ok = score >= Math.ceil(total * .6);
+  const [em, title] = good ? ['🥇', 'เก่งมาก!'] : ok ? ['⭐', 'ดีมาก!'] : ['😊', 'ฝึกอีกนิดนะ!'];
   document.getElementById('rEm').textContent = em;
   document.getElementById('rTitle').textContent = title;
-  document.getElementById('rScore').textContent = `${score} / ${TOTAL}`;
+  document.getElementById('rScore').textContent = `${score} / ${total}`;
   document.getElementById('result').classList.add('show');
   kit.speak(`${title} ได้ ${score} ข้อ`);
-  if (score >= 5) kit.cheer();
+  if (ok) kit.cheer();
 }
-nextBtn.onclick = ask;
-document.getElementById('retryBtn').onclick = startQuiz;
+nextBtn.onclick = () => { hideZoom(); ask(); };
+document.getElementById('retryBtn').onclick = startRound;
 
 /* =========================================================
    Modes, taps, loop
    ========================================================= */
-let mode = null;
 const portrait = innerWidth < innerHeight;
 function setMode(m) {
-  mode = m;
+  mode = m; hideZoom();
   document.querySelectorAll('.w-mode').forEach(b => b.classList.toggle('on', b.dataset.go === m));
-  document.querySelectorAll('.w-controls').forEach(c => { c.style.display = c.dataset.mode === m ? '' : 'none'; });
-  museum.forEach(x => { x.coin.visible = m === 'meet'; });   // hide the labelled coins during the quiz (no peeking!)
-  if (m === 'quiz') { startQuiz(); kit.flyTo(stage, new THREE.Vector3(0, 5, portrait ? 19 : 13), new THREE.Vector3(0, portrait ? 2.6 : 2.4, 1)); }
+  document.querySelectorAll('.w-controls').forEach(c => { c.style.display = c.dataset.mode.split(' ').includes(m) ? '' : 'none'; });
+  museum.visible = m === 'meet'; teller.visible = m === 'swap';
+  clearShown(); quizPiece = null;
+  if (m === 'quiz') { startRound(); kit.flyTo(stage, new THREE.Vector3(0, 5.2, portrait ? 19 : 15), new THREE.Vector3(0, portrait ? 2.8 : 2.8, 1)); }
+  else if (m === 'swap') { startRound(); kit.flyTo(stage, new THREE.Vector3(0, 5.6, portrait ? 19 : 16.5), new THREE.Vector3(0, portrait ? 2.9 : 2.9, 1)); }
   else {
-    if (quizCoin) { scene.remove(quizCoin); quizCoin = null; }
     nextBtn.style.display = 'none';
-    kit.flyTo(stage, new THREE.Vector3(1, 7, portrait ? 37 : 15), new THREE.Vector3(0, portrait ? 2 : 2.4, 0));
-    caption('แตะเหรียญเพื่อฟังชื่อนะ 👆');
+    kit.flyTo(stage, new THREE.Vector3(0, 6.5, portrait ? 38 : 20), new THREE.Vector3(0, portrait ? 2.6 : 3, -1));
+    caption('แตะเหรียญหรือธนบัตรเพื่อฟังชื่อนะ 👆');
   }
 }
 document.querySelectorAll('.w-mode').forEach(b => b.onclick = () => setMode(b.dataset.go));
@@ -232,31 +359,46 @@ canvas.addEventListener('pointerup', e => {
   if (!tap || mode !== 'meet') return;
   ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const hit = raycaster.intersectObjects(museum.map(m => m.coin))[0];
+  const hit = raycaster.intersectObjects(pieces.map(p => p.m))[0];
   if (!hit) return;
-  const m = museum.find(x => x.coin === hit.object);
-  m.flip = 1;
-  kit.tones([1200 + m.v * 40, 1500 + m.v * 40], .05, 'sine', .1);   // "ting!"
-  caption(describe(m.v) + ' 🪙');
+  const p = pieces.find(x => x.m === hit.object);
+  p.flip = 1; p.side = 1 - p.side;
+  kit.tones(p.note ? [700, 900] : [1200 + p.v * 30, 1500 + p.v * 30], .05, 'sine', .1);   // paper "flip" / coin "ting!"
+  caption(describe(p.v) + (p.note ? ' 💵' : ' 🪙'), true, 4500, true);   // the zoom card shows the name, so no caption box on top of it
+  showZoom(p.v);
   cheerT = 1.2;
 });
 
-camera.position.set(0, 9, 26); controls.target.set(0, 2.4, 0);
+camera.position.set(0, 9, 28); controls.target.set(0, 2.8, -1);
 setMode('meet');
 
+window.__bank = { force: q => { questions[qi] = q; ask(); }, popped: () => pop.length > 0 && pop.every(a => a.t >= 1), screen: o => { const v = o.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }, pieces, setMode, answer: k => choicesEl.children[k] && choicesEl.children[k].click(), state: () => ({ mode, qi, score, total, q: questions[qi - (answered ? 1 : 0)] }) };
+
 stage.start((dt, time) => {
-  museum.forEach((m, i) => {
-    // tapped coins do a full flip; idle coins sway gently
-    if (m.flip > 0) { m.flip = Math.max(0, m.flip - dt * 1.2); m.coin.rotation.z = (1 - m.flip) * Math.PI * 2; m.coin.position.y = 1.4 + kit.COINS[m.v].r * SCALE + Math.sin((1 - m.flip) * Math.PI) * 1.2; }
-    else m.coin.rotation.z = Math.sin(time * 1.2 + i) * .35;
+  pieces.forEach((p, i) => {
+    // a tapped piece flips over (and stays on the side it landed on); idle coins sway gently
+    const target = p.side * Math.PI;
+    if (p.flip > 0) {
+      p.flip = Math.max(0, p.flip - dt * 1.4);
+      const k = 1 - p.flip, from = target - Math.PI * (p.side ? 1 : -1);
+      const a = from + (target - from) * (k * k * (3 - 2 * k));
+      if (p.note) { p.m.rotation.y = a; p.m.position.z = p.base.z + Math.sin(k * Math.PI) * 1.2; }
+      else { p.m.rotation.z = a; p.m.position.y = p.base.y + Math.sin(k * Math.PI) * 1.1; }
+    } else if (p.note) p.m.rotation.y = target + Math.sin(time * .8 + i) * .04;
+    else p.m.rotation.z = target + Math.sin(time * 1.2 + i) * .3;
   });
-  if (quizCoin) {
-    const u = quizCoin.userData;
-    u.pop = Math.min(1, u.pop + dt * 3);
-    quizCoin.scale.setScalar(u.pop + Math.sin(u.pop * Math.PI) * .2);
-    quizCoin.rotation.z = Math.sin(time * 1.5) * .6;
-    if (u.shake > 0) { u.shake -= dt; quizCoin.position.x = Math.sin(time * 50) * .15; } else quizCoin.position.x = 0;
-    quizCoin.position.y = 3.2 + Math.sin(time * 2) * .15;
+  for (const a of pop) {
+    a.t += dt * 3;
+    const t = Math.max(0, Math.min(1, a.t));
+    a.m.scale.setScalar(Math.max(.001, t + Math.sin(t * Math.PI) * .25));
+  }
+  if (quizPiece) {
+    const u = quizPiece.userData, isNote = M.MONEY[quizPiece.userData.money].kind === 'note';
+    if (u.turn > 0) u.turn = Math.max(0, u.turn - dt * .8);
+    const back = u.turn === undefined ? 0 : Math.PI * (1 - u.turn) * (1 - u.turn) * (3 - 2 * (1 - u.turn));
+    if (isNote) quizPiece.rotation.y = back + Math.sin(time * 1.2) * .35; else quizPiece.rotation.z = back + Math.sin(time * 1.5) * .6;
+    if (u.shake > 0) { u.shake -= dt; quizPiece.position.x = Math.sin(time * 50) * .15; } else quizPiece.position.x = 0;
+    quizPiece.position.y = 3.3 + Math.sin(time * 2) * .12;
   }
   cheerT -= dt;
   kit.poseSummer(summer, time, cheerT > 0 ? 'cheer' : 'idle');
