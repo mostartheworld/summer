@@ -75,8 +75,9 @@
     if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); }
     fk.utter = function (en, th) {          // a ready utterance in the chosen language (for chained talks)
       const u = new SpeechSynthesisUtterance(fk.voice() === 'th' ? th : en);
-      if (fk.voice() === 'th') { u.lang = 'th-TH'; u.rate = .9; u.pitch = 1.2; }
-      else { u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = .9; u.pitch = 1.15; }
+      if (window.SummerVoice) SummerVoice.tune(u, fk.voice());
+      else if (fk.voice() === 'th') { u.lang = 'th-TH'; u.rate = .9; }
+      else { u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = .9; }
       return u;
     };
     fk.say = function (en, th) {

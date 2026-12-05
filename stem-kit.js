@@ -60,8 +60,9 @@
     lastSay = text; lastAt = performance.now();
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    if (voice() === 'th') { u.lang = 'th-TH'; u.rate = .9; u.pitch = 1.2; }
-    else { u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = .92; u.pitch = 1.15; }
+    if (window.SummerVoice) SummerVoice.tune(u, voice());
+    else if (voice() === 'th') { u.lang = 'th-TH'; u.rate = .9; }
+    else { u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = .92; }
     speechSynthesis.speak(u);
   }
 

@@ -214,6 +214,12 @@
   .huntbar .sep { width: 2px; height: 18px; background: #eadfcb; margin: 0 6px; }
   .huntbar.pop { animation: huntPop .5s; }
   @keyframes huntPop { 40% { transform: scale(1.18); } }
+  /* v3.5 sky train: pick a station on the card */
+  .c-train { display: none; flex-direction: column; gap: 10px; }
+  .card.station .c-train { display: flex; }
+  .card.station #cGo { display: none; }
+  .c-train .btn { min-height: 54px; font-size: 19px; padding: 0 18px; width: 100%; background: #17a2a0; box-shadow: 0 6px 0 #0f7472; }
+  .c-train .btn:active { box-shadow: 0 2px 0 #0f7472; }
   .card a.locked, #cGo.locked { filter: grayscale(.6); opacity: .85; }
   .skybar { position: fixed; right: 14px; top: 84px; z-index: 5; display: flex; flex-direction: column; gap: 8px; }
   .skybar button {
@@ -289,6 +295,7 @@
   <div class="c-desc" id="cDesc"></div>
   <div class="c-star" id="cStar"></div>
   <a class="btn" id="cGo" href="#" title="เข้าไปเล่น Enter">เข้าไปเล่น ▶</a>
+  <div class="c-train" id="cTrain"></div>
 </div>
 
 <div class="dpad" id="dpad">
@@ -337,8 +344,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=3.3"></script>
+<script src="voice-kit.js?v=3.4"></script>
+<script src="world-kit.js?v=3.4"></script>
+<script src="floor-kit.js?v=3.4"></script>
 <script>
   // If the 3D engine hasn't started after 10s (offline / old device), offer the plain menu instead
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
@@ -366,48 +374,48 @@ const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds 
 const dio = Diorama(THREE, kit, look);  // miniature-street look: shophouses, rooftop mascots, poles, props (diorama-look.js)
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
-const MAP_W = 40, MAP_H = 33;
+const MAP_W = 56, MAP_H = 46;   // v3.5: bigger island (was 40×33) — more room between the houses
 const FLOOR_Y = [0, 4, 5.5];               // height of each floor: ground, upper deck, hill
-const PLAZA = { x: 18, y: 17, w: 5, h: 5 };
-const FOUNTAIN = { x: 20, y: 19 };
-const LAKE = { cx: 9.5, cy: 20.5, rx: 3, ry: 2 };
-const SPAWN = { x: 20.5, y: 22.5 };
+const PLAZA = { x: 26, y: 25, w: 5, h: 5 };
+const FOUNTAIN = { x: 28, y: 27 };
+const LAKE = { cx: 13.5, cy: 28.5, rx: 3.6, ry: 2.4 };
+const SPAWN = { x: 28.5, y: 30.5 };
 // Floor of each tile: 0 = ground (front), 1 = upper deck (back), 2 = hill (on top of the upper deck)
 function levelOf(x, y) {
-  if (x >= 14 && x <= 25 && y <= 6 && !((x === 14 || x === 25) && y === 6)) return 2;
-  return y <= (x < 6 || x > 33 ? 10 : 11) ? 1 : 0;
+  if (x >= 20 && x <= 35 && y <= 8 && !((x === 20 || x === 35) && y === 8)) return 2;
+  return y <= (x < 8 || x > 47 ? 14 : 15) ? 1 : 0;
 }
 // Stair tiles sit on the front edge of the upper floor and go down towards the front (+y) — hill ↔ upper deck
-const STAIRS = [[19, 6], [20, 6]];
+const STAIRS = [[27, 8], [28, 8]];
 // Glass lifts between the ground and the upper deck: the bottom tile [x, y]; the top landing is the tile behind it (y - 1)
-const LIFTS = [[8, 12], [19, 12], [30, 12]];
-// A waterfall pours off the upper deck into a little pool (tiles x..x+1, y 12..13)
-const FALLS = { x: 13 };
+const LIFTS = [[11, 16], [27, 16], [42, 16]];
+// A waterfall pours off the upper deck into a little pool (tiles x..x+1, y 16..17)
+const FALLS = { x: 18 };
 
 // Buildings are 3×2 tiles; the door is the tile just below the middle (x+1, y+2)
 // LOOKS (below) = how its shophouse looks: floors, colours, awning and the giant mascot on the roof
 const PLACES = [
-  { id: 'satit',   href: 'satit_exam.html',  emoji: '📝', th: 'โรงเรียนสาธิต', en: 'EXAM SCHOOL',   desc: 'ลุยโจทย์ฝึกสอบหลายหมวด',       x: 2,  y: 2,  style: 'school',    color: '#8ec5f5', roof: '#3f7cc9' },
-  { id: 'library', href: 'knowledge.html',   emoji: '📚', th: 'ห้องสมุด',      en: 'LIBRARY',       desc: 'คำศัพท์ไทย-อังกฤษ เก็บดาว',     x: 8,  y: 2,  style: 'dome',      color: '#d2b4f5', roof: '#8a5cc9' },
-  { id: 'sara',    href: 'sa_ra.html',       emoji: '🗣️', th: 'บ้านสระ',       en: 'VOWEL HOUSE',   desc: 'ฝึกอ่าน กา มา ตา',             x: 30, y: 7,  style: 'cottage',   color: '#ffc58f', roof: '#e3793a' },
-  { id: 'chinese', href: 'chinese.html',     emoji: '🏮', th: 'ศาลาจีน',       en: 'CHINESE',       desc: 'แตะโคมไฟ ฟังเสียงจีน',     x: 27, y: 2,  style: 'pagoda',    color: '#ffaaa2', roof: '#c9433a' },
-  { id: 'gravity', href: 'gravity.html',     emoji: '🚀', th: 'ฐานจรวด',       en: 'ROCKET BASE',   desc: 'จรวด ดูดาว ระบบสุริยะ',    x: 22, y: 2,  style: 'rocket',    color: '#b0b5f5', roof: '#4a4fa8' },
-  { id: 'clock',   href: 'clock_game.html',  emoji: '🕐', th: 'หอนาฬิกา',      en: 'CLOCK TOWER',   desc: 'อ่านเวลาจากเข็มนาฬิกา',        x: 15, y: 2,  style: 'tower',     color: '#c5b0f5', roof: '#6d4fc0' },
-  { id: 'math',    href: 'math_2digit.html', emoji: '🔢', th: 'บ้านตัวเลข',    en: 'NUMBER HOUSE',  desc: 'บวกลบเลขสองหลัก',             x: 33, y: 14, style: 'blocks',    color: '#ffe080', roof: '#d19a1a' },
-  { id: 'talk',    href: '24_question.html', emoji: '🎲', th: 'ลานปิกนิก',     en: 'PICNIC TALK',   desc: 'คุยเล่นกับพ่อแม่ 24 คำถาม',     x: 26, y: 15, style: 'tent',      color: '#ffbfd8', roof: '#d6538a' },
-  { id: 'coins',   href: 'thai_money.html',  emoji: '🏦', th: 'ธนาคารเงินไทย', en: 'MONEY BANK',    desc: 'รู้จักเหรียญ ธนบัตร แลกเงิน',    x: 3,  y: 14, style: 'bank',      color: '#ffdc96', roof: '#b8781a' },
-  { id: 'shop',    href: 'pay_money.html',   emoji: '🛒', th: 'ร้านค้า',        en: 'MINI MART',     desc: 'จ่ายด้วยเหรียญ ธนบัตร รับเงินทอน',    x: 5,  y: 25, style: 'shop',      color: '#9fe8da', roof: '#2a9a86' },
-  { id: 'farm',    href: 'farm_kid.html',    emoji: '🌾', th: 'ฟาร์มฝึกคิด',   en: 'FARM',          desc: 'โจทย์ฝึกคิดสนุกๆ',             x: 13, y: 26, style: 'barn',      color: '#f5dea8', roof: '#b5452e' },
-  { id: 'robot',   href: 'robot_game.html',  emoji: '🤖', th: 'โรงงานหุ่นยนต์', en: 'ROBOT FACTORY', desc: 'ประกอบหุ่น Noob ถึง God',       x: 24, y: 26, style: 'factory',   color: '#d2dbe6', roof: '#5a6b80' },
-  { id: 'homework', href: 'homework.html',  emoji: '📒', th: 'ห้องการบ้าน',   en: 'HOMEWORK',      desc: 'ฝึกพูดบนเวที เตรียม ป.1',       x: 4,  y: 7,  style: 'classroom', color: '#ffc2d1', roof: '#c9385f' },
-  { id: 'reward',  href: 'rewards.html',     emoji: '🏆', th: 'ห้องสมบัติ',    en: 'TREASURE ROOM', desc: 'เก็บดาวเด็กดี เปิดหีบรางวัล',     x: 33, y: 2,  style: 'castle',    color: '#e8d2ff', roof: '#d19a1a' },
-  { id: 'art',     href: 'color_mix.html',   emoji: '🎨', th: 'บ้านศิลปะ',     en: 'ART HOUSE',     desc: 'ผสมสี 4 โหมด',            x: 32, y: 24, style: 'studio',    color: '#ffbcc8', roof: '#d6456a' },
+  { id: 'satit',   href: 'satit_exam.html',  emoji: '📝', th: 'โรงเรียนสาธิต', en: 'EXAM SCHOOL',   desc: 'ลุยโจทย์ฝึกสอบหลายหมวด',       x: 3, y: 3,  style: 'school',    color: '#8ec5f5', roof: '#3f7cc9' },
+  { id: 'library', href: 'knowledge.html',   emoji: '📚', th: 'ห้องสมุด',      en: 'LIBRARY',       desc: 'คำศัพท์ไทย-อังกฤษ เก็บดาว',     x: 11, y: 3,  style: 'dome',      color: '#d2b4f5', roof: '#8a5cc9' },
+  { id: 'sara',    href: 'sa_ra.html',       emoji: '🗣️', th: 'บ้านสระ',       en: 'VOWEL HOUSE',   desc: 'ฝึกอ่าน กา มา ตา',             x: 42, y: 10,  style: 'cottage',   color: '#ffc58f', roof: '#e3793a' },
+  { id: 'chinese', href: 'chinese.html',     emoji: '🏮', th: 'ศาลาจีน',       en: 'CHINESE',       desc: 'แตะโคมไฟ ฟังเสียงจีน',     x: 38, y: 3,  style: 'pagoda',    color: '#ffaaa2', roof: '#c9433a' },
+  { id: 'gravity', href: 'gravity.html',     emoji: '🚀', th: 'ฐานจรวด',       en: 'ROCKET BASE',   desc: 'จรวด ดูดาว ระบบสุริยะ',    x: 31, y: 3,  style: 'rocket',    color: '#b0b5f5', roof: '#4a4fa8' },
+  { id: 'clock',   href: 'clock_game.html',  emoji: '🕐', th: 'หอนาฬิกา',      en: 'CLOCK TOWER',   desc: 'อ่านเวลาจากเข็มนาฬิกา',        x: 21, y: 3,  style: 'tower',     color: '#c5b0f5', roof: '#6d4fc0' },
+  { id: 'math',    href: 'math_2digit.html', emoji: '🔢', th: 'บ้านตัวเลข',    en: 'NUMBER HOUSE',  desc: 'บวกลบเลขสองหลัก',             x: 46, y: 20, style: 'blocks',    color: '#ffe080', roof: '#d19a1a' },
+  { id: 'talk',    href: '24_question.html', emoji: '🎲', th: 'ลานปิกนิก',     en: 'PICNIC TALK',   desc: 'คุยเล่นกับพ่อแม่ 24 คำถาม',     x: 36, y: 21, style: 'tent',      color: '#ffbfd8', roof: '#d6538a' },
+  { id: 'coins',   href: 'thai_money.html',  emoji: '🏦', th: 'ธนาคารเงินไทย', en: 'MONEY BANK',    desc: 'รู้จักเหรียญ ธนบัตร แลกเงิน',    x: 4, y: 20, style: 'bank',      color: '#ffdc96', roof: '#b8781a' },
+  { id: 'shop',    href: 'pay_money.html',   emoji: '🛒', th: 'ร้านค้า',        en: 'MINI MART',     desc: 'จ่ายด้วยเหรียญ ธนบัตร รับเงินทอน',    x: 7, y: 35, style: 'shop',      color: '#9fe8da', roof: '#2a9a86' },
+  { id: 'farm',    href: 'farm_kid.html',    emoji: '🌾', th: 'ฟาร์มฝึกคิด',   en: 'FARM',          desc: 'โจทย์ฝึกคิดสนุกๆ',             x: 18, y: 36, style: 'barn',      color: '#f5dea8', roof: '#b5452e' },
+  { id: 'robot',   href: 'robot_game.html',  emoji: '🤖', th: 'โรงงานหุ่นยนต์', en: 'ROBOT FACTORY', desc: 'ประกอบหุ่น Noob ถึง God',       x: 34, y: 36, style: 'factory',   color: '#d2dbe6', roof: '#5a6b80' },
+  { id: 'homework', href: 'homework.html',  emoji: '📒', th: 'ห้องการบ้าน',   en: 'HOMEWORK',      desc: 'ฝึกพูดบนเวที เตรียม ป.1',       x: 6, y: 10,  style: 'classroom', color: '#ffc2d1', roof: '#c9385f' },
+  { id: 'reward',  href: 'rewards.html',     emoji: '🏆', th: 'ห้องสมบัติ',    en: 'TREASURE ROOM', desc: 'เก็บดาวเด็กดี เปิดหีบรางวัล',     x: 46, y: 3,  style: 'castle',    color: '#e8d2ff', roof: '#d19a1a' },
+  { id: 'art',     href: 'color_mix.html',   emoji: '🎨', th: 'บ้านศิลปะ',     en: 'ART HOUSE',     desc: 'ผสมสี 4 โหมด',            x: 45, y: 34, style: 'studio',    color: '#ffbcc8', roof: '#d6456a' },
   // STEM street (v3.0): press, turn and see what happens — no scores, no losing
-  { id: 'electric', href: 'stem_electric.html', emoji: '💡', th: 'บ้านไฟฟ้า',  en: 'ELECTRIC HOUSE', desc: 'ต่อวงจร เปิดไฟ พัดลม กริ่ง',    x: 1,  y: 19, style: 'shop', color: '#fff0b3', roof: '#e09a00' },
-  { id: 'gears',   href: 'stem_gears.html',   emoji: '⚙️', th: 'โรงเฟือง',      en: 'GEAR WORKS',    desc: 'หมุนเฟือง รอก คานงัด',          x: 36, y: 19, style: 'shop', color: '#ffd9c2', roof: '#e8641e' },
-  { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 8,  y: 23, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
-  { id: 'weather', href: 'stem_weather.html', emoji: '🌦️', th: 'สถานีอากาศ',    en: 'WEATHER STATION', desc: 'แดด ลม ฝน รุ้ง หิมะ',         x: 36, y: 7,  style: 'shop', color: '#e0f2e9', roof: '#2f9e75' },
-  { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 27, y: 20, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
+  { id: 'electric', href: 'stem_electric.html', emoji: '💡', th: 'บ้านไฟฟ้า',  en: 'ELECTRIC HOUSE', desc: 'ต่อวงจร เปิดไฟ พัดลม กริ่ง',    x: 1, y: 27, style: 'shop', color: '#fff0b3', roof: '#e09a00' },
+  { id: 'gears',   href: 'stem_gears.html',   emoji: '⚙️', th: 'โรงเฟือง',      en: 'GEAR WORKS',    desc: 'หมุนเฟือง รอก คานงัด',          x: 50, y: 27, style: 'shop', color: '#ffd9c2', roof: '#e8641e' },
+  { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 11, y: 32, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
+  { id: 'weather', href: 'stem_weather.html', emoji: '🌦️', th: 'สถานีอากาศ',    en: 'WEATHER STATION', desc: 'แดด ลม ฝน รุ้ง หิมะ',         x: 50, y: 10,  style: 'shop', color: '#e0f2e9', roof: '#2f9e75' },
+  { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 38, y: 28, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
 ];
 // How each shophouse looks: floors, the giant mascot on its roof, awning stripes, tile colour
 const LOOKS = {
@@ -434,7 +442,7 @@ const LOOKS = {
   sound:    { floors: 2, mascot: 'speaker' },
 };
 // The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
-const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 14, y: 18, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
+const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 20, y: 25, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
 const SPOTS = [...PLACES, BIG_LIFT];
 SPOTS.forEach(p => { p.w = 3; p.h = 2; p.door = { x: p.x + 1, y: p.y + 2 }; p.level = levelOf(p.x, p.y); });
 
@@ -446,8 +454,9 @@ const BLOCKING = new Set([T.WATER, T.TREE, T.BUILDING, T.FOUNTAIN, T.EDGE, T.PRO
 const SAVE_KEY = 'summerWorld.v1';
 let save = { visited: [], sound: true, celebrated: false, pos: null };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
+if (save.map !== 2) save.pos = null;   // v3.5: the island got bigger — a spot saved on the old map means nothing now
 function persist() {
-  save.pos = { x: player.x, y: player.y };
+  save.pos = { x: player.x, y: player.y }; save.map = 2;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
 }
 
@@ -480,9 +489,22 @@ for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
 grid[FOUNTAIN.y][FOUNTAIN.x] = T.FOUNTAIN;
 STAIRS.forEach(([x, y]) => { grid[y][x] = T.STAIR; });
 LIFTS.forEach(([x, y]) => { grid[y][x] = T.LIFT; });
-for (let y = 9; y <= 13; y++) for (let x = FALLS.x; x <= FALLS.x + 1; x++) grid[y][x] = T.WATER;   // stream (deck) + pool (ground)
+for (let y = 13; y <= 17; y++) for (let x = FALLS.x; x <= FALLS.x + 1; x++) grid[y][x] = T.WATER;   // stream (deck) + pool (ground)
 PLACES.forEach(p => {
   for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y][x] = T.BUILDING;
+});
+// ── v3.5 Sky train stations round the rim. tower = the glass lift tile up to the platform, door = where you stand to ride,
+// out = which way the track is from the tower ([dx, dy] in tiles)
+const STATIONS = [
+  { id: 'st-lib',   th: 'สถานีห้องสมุด', en: 'LIBRARY STATION', emoji: '📚', tower: [16, 1],  out: [0, -1] },
+  { id: 'st-art',   th: 'สถานีศิลปะ',   en: 'ART STATION',     emoji: '🎨', tower: [54, 38], out: [1, 0] },
+  { id: 'st-robot', th: 'สถานีหุ่นยนต์', en: 'ROBOT STATION',   emoji: '🤖', tower: [28, 44], out: [0, 1] },
+  { id: 'st-shop',  th: 'สถานีร้านค้า',  en: 'SHOP STATION',    emoji: '🛒', tower: [1, 38],  out: [-1, 0] },
+].map(st => {
+  const [tx, ty] = st.tower, [ox, oy] = st.out;
+  grid[ty][tx] = T.BUILDING;
+  return Object.assign(st, { station: true, w: 1, h: 1, x: tx - 1, y: ty - 1, door: { x: tx - ox, y: ty - oy }, level: levelOf(tx, ty),
+    desc: 'นั่งรถไฟฟ้าลอยฟ้า รอบเกาะ เลือกสถานีที่อยากไปได้เลย' });
 });
 
 // Can you step from tile a to the next tile b? Same floor = yes.
@@ -528,7 +550,7 @@ function bfs(sx, sy, isGoal, isBlocked) {
 }
 
 // Dirt paths: from every door to the plaza, going around the lake and buildings and using the stairs
-SPOTS.forEach(p => {
+SPOTS.concat(STATIONS).forEach(p => {
   const route = bfs(p.door.x, p.door.y, inPlaza,
     (x, y, fx, fy) => isBorder(x, y) || grid[y][x] === T.WATER || grid[y][x] === T.BUILDING || !canStep(fx, fy, x, y));
   (route || []).forEach(c => { if (grid[c.y][c.x] === T.GRASS) grid[c.y][c.x] = T.PATH; });
@@ -558,7 +580,7 @@ const PROP_KINDS = ['cart', 'bench', 'vending', 'planter', 'tuktuk', 'postbox'];
 const props = [], poles = [];
 {
   const pr = mulberry32(404), N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  const nearDoor = (x, y) => SPOTS.some(p => Math.abs(p.door.x - x) <= 1 && Math.abs(p.door.y - y) <= 2);
+  const nearDoor = (x, y) => SPOTS.concat(STATIONS).some(p => Math.abs(p.door.x - x) <= 1 && Math.abs(p.door.y - y) <= 2);
   const roadSide = (x, y) => N4.find(([dx, dy]) => inMap(x + dx, y + dy) && grid[y + dy][x + dx] === T.PATH && lvl[y + dy][x + dx] === lvl[y][x]);
   const far = (list, x, y, d) => list.every(q => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) >= d);
   for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
@@ -582,7 +604,7 @@ const hunt = (() => {
   const games = window.GAMES || [];
   const free = (x, y) => inMap(x, y) && grid[y][x] === T.GRASS && !flowers[y][x] && !poles.some(q => q.x === x && q.y === y);
   const pathy = (x, y) => inMap(x, y) && (grid[y][x] === T.PATH || grid[y][x] === T.PLAZA);
-  const nearDoor = (x, y) => SPOTS.some(p => Math.abs(p.door.x - x) <= 1 && Math.abs(p.door.y - y) <= 1);
+  const nearDoor = (x, y) => SPOTS.concat(STATIONS).some(p => Math.abs(p.door.x - x) <= 1 && Math.abs(p.door.y - y) <= 1);
   // tiles Summer can walk to from the start
   const sx = Math.floor(SPAWN.x), sy = Math.floor(SPAWN.y), reach = new Set([sy * MAP_W + sx]), q = [[sx, sy]];
   while (q.length) {
@@ -670,14 +692,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 kit.skyEnv(renderer, scene, '#9fd0ff', '#fff4e0', '#6f7f55');   // soft sky reflections on glass, water and paint
-scene.fog = new THREE.Fog(0xf8dc95, 60, 130);
+scene.fog = new THREE.Fog(0xf8dc95, 75, 165);
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 300);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enablePan = false;
 controls.enableDamping = true; controls.dampingFactor = .05;   // low damping = the island keeps gliding after a swipe
 controls.rotateSpeed = .6;
-controls.minDistance = 9; controls.maxDistance = 52;
+controls.minDistance = 9; controls.maxDistance = 70;
 controls.minPolarAngle = .45; controls.maxPolarAngle = 2.55;   // past the side and under the island (v3.1)
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.autoRotate = true; controls.autoRotateSpeed = .8;   // slow spin behind the title screen
@@ -690,7 +712,14 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 1, far: 110 });
 sun.shadow.bias = -.0005; sun.shadow.normalBias = .03; sun.shadow.radius = 3;
-scene.add(sun);
+scene.add(sun, sun.target);
+// v3.5: the island is bigger, so the shadow box follows the camera (sharp shadows near Summer, the whole island when zoomed out)
+let shadowExt = 28;
+function followShadow() {
+  const t = controls.target, ext = THREE.MathUtils.clamp(Math.round(camera.position.distanceTo(t) * .9), 24, 42);
+  sun.position.x += t.x; sun.position.z += t.z; sun.target.position.set(t.x, 0, t.z); sun.target.updateMatrixWorld();
+  if (ext !== shadowExt) { shadowExt = ext; Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext }); sun.shadow.camera.updateProjectionMatrix(); }
+}
 
 // Shared voxel helpers and sprites come from world-kit.js
 const { UNIT, mat, box, labelSprite, emojiSprite, shade } = kit;
@@ -804,7 +833,7 @@ function paintFloor(L) {
     g.fillStyle = '#4d5057'; g.fillRect(x * PX, y * PX, PX, PX);
   }
   if (L === 0) {
-    const ring = [[.5, 11], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, 11]];
+    const ring = [[.5, 15], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, 15]];
     const line = (off, col, w, dash) => { g.setLineDash(dash); g.lineWidth = PX * w; g.strokeStyle = col; g.beginPath(); ring.forEach(([x, y], i) => { const px = (x + (x < 1 ? -off : x > MAP_W - 1 ? off : 0)) * PX, py = (y + (y > MAP_H - 1 ? off : 0)) * PX; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.setLineDash([]); };
     line(0, '#f2c230', .06, [PX * .35, PX * .25]);
     line(.38, '#f4f0e6', .05, []);
@@ -1089,12 +1118,12 @@ for (let i = 0; i < STAIRS.length; i += 2) {
 const fallBits = [];
 const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .6, transparent: true, opacity: .85 });
 {
-  const x0 = WX(FALLS.x + 1), z0 = WZ(12), top = FLOOR_Y[1];
+  const x0 = WX(FALLS.x + 1), z0 = WZ(16), top = FLOOR_Y[1];
   const sheet = part(island, new THREE.PlaneGeometry(1, 1), look.fallMat(), x0, (top + .04) / 2, z0 + .1, false);
   sheet.scale.set(1.9, top + .04, 1);
   for (let i = 0; i < 16; i++) fallBits.push({ m: box(island, .2, .45, .06, '#ffffff', x0 - .8 + (i % 8) * .23, 0, z0 + .16, false), ph: (i * .37) % 1, top, kind: 'drop' });
   for (let i = 0; i < 6; i++) fallBits.push({ m: part(island, FOAM, foamMat, x0 - .75 + i * .3, .06, z0 + .45, false), ph: i / 6, kind: 'foam' });
-  [[-.7, -.2], [.6, .1], [0, -.35]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.26, 0), kit.surface('rock', '#9aa0a6'), x0 + dx, top + .05, WZ(9) + .3 + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring rocks
+  [[-.7, -.2], [.6, .1], [0, -.35]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.26, 0), kit.surface('rock', '#9aa0a6'), x0 + dx, top + .05, WZ(13) + .3 + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring rocks
 }
 
 // ── Glass lifts between the ground and the upper deck ──
@@ -1246,9 +1275,263 @@ SPOTS.forEach(makeBuilding);
 const tuk = { m: dio.prop('tuktuk', 2), u: 0, dir: 1 };
 const RING = new THREE.CurvePath();
 {
-  const pts = [[.5, 11.6], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, 11.6]].map(([x, y]) => new THREE.Vector3(WX(x), 0, WZ(y)));
+  const pts = [[.5, 15.6], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, 15.6]].map(([x, y]) => new THREE.Vector3(WX(x), 0, WZ(y)));
   for (let i = 0; i < 3; i++) RING.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
   island.add(tuk.m);
+}
+// ── v3.5 Sky train: a monorail on tall pillars round the rim of the island, 4 stations with glass lifts ──
+// Low (5.4) over the front, climbing to 8.8 at the back so it clears the upper deck and the hill
+const trackH = ty => ty >= 34 ? 5.4 : ty <= 17 ? 8.8 : 8.8 - (ty - 17) / 17 * 3.4;
+const BEAM_TOP = .23, CAR_FLOOR = .42, CAR_LEN = 3, CAR_GAP = 3.25;
+const TRACK = (() => {
+  const a = -.1, R = 3, x0 = a, x1 = MAP_W - a, y0 = a, y1 = MAP_H - a, pts = [];
+  const corner = (cx, cy, a0) => { for (let k = 0; k <= 6; k++) { const t = a0 + k / 6 * Math.PI / 2; pts.push([cx + Math.cos(t) * R, cy + Math.sin(t) * R]); } };
+  const line = (ax, ay, bx, by) => { const n = Math.max(2, Math.round(Math.hypot(bx - ax, by - ay) / 2)); for (let k = 1; k < n; k++) pts.push([ax + (bx - ax) * k / n, ay + (by - ay) * k / n]); };
+  corner(x0 + R, y0 + R, Math.PI); line(x0 + R, y0, x1 - R, y0);
+  corner(x1 - R, y0 + R, -Math.PI / 2); line(x1, y0 + R, x1, y1 - R);
+  corner(x1 - R, y1 - R, 0); line(x1 - R, y1, x0 + R, y1);
+  corner(x0 + R, y1 - R, Math.PI / 2); line(x0, y1 - R, x0, y0 + R);
+  return new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(WX(x), trackH(y), WZ(y))), true, 'centripetal');
+})();
+const TRACK_LEN = TRACK.getLength();
+const trackPt = s => TRACK.getPointAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_LEN) / TRACK_LEN);
+const trackTan = s => TRACK.getTangentAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_LEN) / TRACK_LEN);
+{
+  // the guideway: short straight pieces of one instanced beam, with a pale running strip on top
+  const N = Math.round(TRACK_LEN / .5), beam = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#d7d3cb', [1, .3], { bump: .5 }), N);
+  const strip = new THREE.InstancedMesh(UNIT, mat('#9aa3ad'), N), side = new THREE.InstancedMesh(UNIT, mat('#17a2a0'), N * 2);
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), off = new THREE.Vector3();
+  for (let i = 0; i < N; i++) {
+    TRACK.getPointAt(i / N, p); TRACK.getPointAt((i + 1) / N, q);
+    const len = p.distanceTo(q) + .03;
+    dummy.position.copy(p).add(q).multiplyScalar(.5); dummy.lookAt(q);
+    dummy.scale.set(.74, .4, len); dummy.updateMatrix(); beam.setMatrixAt(i, dummy.matrix);
+    dummy.position.y += .21; dummy.scale.set(.5, .04, len); dummy.updateMatrix(); strip.setMatrixAt(i, dummy.matrix);
+    dummy.position.y -= .3;
+    [-1, 1].forEach((sd, k) => {
+      off.set(sd * .375, 0, 0).applyQuaternion(dummy.quaternion);
+      dummy.position.add(off); dummy.scale.set(.03, .07, len); dummy.updateMatrix(); side.setMatrixAt(i * 2 + k, dummy.matrix); dummy.position.sub(off);
+    });
+  }
+  dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1);
+  beam.castShadow = beam.receiveShadow = true;
+  island.add(beam, strip, side);
+  // pillars on the straight runs (just outside the edge, so the tuk-tuk road stays clear), standing on the rock's rim
+  const spots = [];
+  for (let s = 0; s < TRACK_LEN; s += 5.2) {
+    TRACK.getPointAt(s / TRACK_LEN, p);
+    const tx = p.x + MAP_W / 2, ty = p.z + MAP_H / 2;
+    if (tx > .5 && tx < MAP_W - .5 && ty > .5 && ty < MAP_H - .5) continue;   // a rounded corner over the island
+    if (Math.min(Math.abs(tx), Math.abs(tx - MAP_W), Math.abs(ty), Math.abs(ty - MAP_H)) > .4) continue;
+    spots.push(p.clone());
+  }
+  const col1 = new THREE.InstancedMesh(new THREE.CylinderGeometry(.14, .18, 1, 10), kit.surface('stone', '#cfcac0', [1, 1], { bump: .5 }), spots.length);
+  const cap = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#c4bfb5', [1, .3]), spots.length);
+  spots.forEach((v, i) => {
+    const bot = -.85, top = v.y - .2;
+    dummy.position.set(v.x, (bot + top) / 2, v.z); dummy.scale.set(1, top - bot, 1); dummy.updateMatrix(); col1.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = top - .05; dummy.scale.set(.6, .18, .6); dummy.updateMatrix(); cap.setMatrixAt(i, dummy.matrix);
+  });
+  dummy.scale.set(1, 1, 1);
+  col1.castShadow = cap.castShadow = true;
+  island.add(col1, cap);
+}
+// Stations: a platform beside the track with a canopy, a glass lift from the ground, and a sign
+const stationGroups = [];
+STATIONS.forEach(st => {
+  const [tx, ty] = st.tower, [ox, oy] = st.out;
+  // where the track passes the tower: search the curve for the closest point
+  const want = new THREE.Vector3(WX(tx + .5 + ox * 2), 0, WZ(ty + .5 + oy * 2)), p = new THREE.Vector3();
+  let best = 0, bd = 1e9;
+  for (let i = 0; i < 4000; i++) { TRACK.getPointAt(i / 4000, p); const d = Math.hypot(p.x - want.x, p.z - want.z); if (d < bd) { bd = d; best = i / 4000; } }
+  st.s = best * TRACK_LEN;
+  TRACK.getPointAt(best, p);
+  st.pTop = p.y + BEAM_TOP + CAR_FLOOR;                       // platform floor = the train's floor
+  st.floor = FLOOR_Y[st.level];
+  const inX = -ox, inZ = -oy;                                  // pointing from the track into the island
+  const g = new THREE.Group();
+  g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(-inZ, inX); island.add(g);
+  const towerX = Math.hypot(WX(tx + .5) - p.x, WZ(ty + .5) - p.z);   // tower centre, measured inward from the track
+  st.g = g; st.towerX = towerX;
+  const P = st.pTop, teal = '#17a2a0';
+  // platform slab with a yellow edge line
+  const pw = towerX + .5 - .72;
+  box(g, pw, .22, 4.6, kit.surface('stone', '#e7e1d5', [2, 1]), .72 + pw / 2, P - .11, 0);
+  box(g, .1, .015, 4.6, '#ffc531', .8, P + .005, 0, false);
+  box(g, pw, .12, 4.6, teal, .72 + pw / 2, P - .28, 0, false);
+  // glass back wall (the lift opening is in the middle) and a canopy over the platform and the train
+  [-1, 1].forEach(sd => part(g, UNIT, glassMat, towerX + .48, P + .55, sd * 1.55, false).scale.set(.04, 1.1, 1.5));
+  [-2.15, 2.15].forEach(z => box(g, .1, 2.5, .1, teal, towerX + .42, P + 1.25, z));
+  box(g, towerX + 1.6, .14, 5, kit.shiny(teal), (towerX - .9) / 2 + .1, P + 2.55, 0);
+  box(g, towerX + 1.7, .05, 5.1, kit.shiny('#ffc531'), (towerX - .9) / 2 + .1, P + 2.46, 0, false);
+  part(g, UNIT, cabinLightMat, towerX * .5, P + 2.48, 0, false).scale.set(.18, .03, 3.6);
+  // the glass lift shaft from the ground (tower tile) up to the platform
+  const H = P - st.floor;
+  [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]].forEach(([dx, dz]) => box(g, .08, H, .08, '#ffd23f', towerX + dx, st.floor + H / 2, dz));
+  [-.47, .47].forEach(dz => part(g, UNIT, glassMat, towerX, st.floor + H / 2, dz, false).scale.set(.9, H, .04));
+  part(g, UNIT, glassMat, towerX - .47, st.floor + (H - 1.1) / 2, 0, false).scale.set(.04, H - 1.1, .9);
+  const cabin = new THREE.Group(); cabin.position.set(towerX, st.floor, 0); g.add(cabin);
+  box(cabin, .86, .08, .86, '#4a4f63', 0, .04, 0);
+  part(cabin, UNIT, cabinLightMat, 0, 1.9, 0, false).scale.set(.5, .04, .5);
+  box(cabin, .86, .06, .86, '#4a4f63', 0, 1.95, 0, false);
+  st.cabin = cabin; st.cabinY = 0;
+  // sign + name above the canopy, a ring at the door
+  const sign = emojiSprite('🚝', teal, 1.0); sign.position.set(towerX * .5, P + 3.35, 0); g.add(sign);
+  const label = labelSprite(st.th, small ? .8 : .62); label.position.set(towerX * .5, P + 4.15, 0); g.add(label);
+  st.signY = P + 3.35;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.36, .06, 8, 28), new THREE.MeshBasicMaterial({ color: teal }));
+  ring.rotation.x = -Math.PI / 2; ring.position.set(towerX + 1, st.floor + .1, 0); g.add(ring);
+  const hit = new THREE.Mesh(new THREE.BoxGeometry(1.2, H + 3, 1.2), new THREE.MeshBasicMaterial({ visible: false }));
+  hit.position.set(towerX, st.floor + (H + 3) / 2, 0); g.add(hit);
+  g.traverse(o => { o.userData.place = st; if (o.isMesh && o !== hit && o !== ring) o.castShadow = true; });
+  look.bake(g, new Set([cabin, sign, label, ring, hit]));
+  Object.assign(g.userData, { ring, sign });
+  stationGroups.push(g);
+  // handy points (island coords): the door, the tower bottom / top, where you wait on the platform
+  const at = (x, y) => new THREE.Vector3(x, y, 0).applyMatrix4(g.matrix);
+  g.updateMatrix();
+  st.pts = { door: new THREE.Vector3(WX(st.door.x + .5), FLOOR_Y[lvl[st.door.y][st.door.x]], WZ(st.door.y + .5)),
+    low: at(towerX, st.floor), high: at(towerX, P), wait: at(towerX - .55, P) };
+});
+STATIONS.sort((a, b) => a.s - b.s);
+STATIONS.forEach(st => { st.stop = (st.s + CAR_GAP) % TRACK_LEN; });   // the middle car stops at the platform
+
+// The train: 3 white cars with a yellow + teal stripe (the "Summer Line"); the middle one is where Summer rides
+const trainCars = [];
+{
+  const W = 1.3, L = CAR_LEN, white = kit.shiny('#f6f7f9'), teal = '#17a2a0', yel = '#ffc531';
+  const nameMat = textMat('SUMMER LINE', teal);
+  const nose = (g, dir) => {
+    const z = dir * L / 2;
+    part(g, kit.roundGeo(W, .95, .8, .3), kit.shiny(yel), 0, CAR_FLOOR + .38, z + dir * .2);
+    part(g, kit.roundGeo(W - .1, .7, .5, .22), kit.shiny(yel), 0, CAR_FLOOR + 1.05, z + dir * .02).rotation.x = -dir * .35;
+    part(g, UNIT, new THREE.MeshStandardMaterial({ color: '#1d2a36', roughness: .1, metalness: .4 }), 0, CAR_FLOOR + 1.12, z + dir * .28, false).scale.set(W - .3, .42, .05);
+    [-.38, .38].forEach(x => part(g, UNIT, lampMat, x, CAR_FLOOR + .45, z + dir * .61, false).scale.set(.24, .12, .04));
+  };
+  for (let i = 0; i < 3; i++) {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.position.y = BEAM_TOP;
+    box(body, .9, .55, L * .8, '#3b4256', 0, -.12, 0);                     // the bogie hugging the beam
+    box(body, W, .12, L, '#2b2f36', 0, CAR_FLOOR - .06, 0);
+    [-1, 1].forEach(sd => {
+      box(body, .06, .62, L, white, sd * (W / 2 - .03), CAR_FLOOR + .25, 0);
+      box(body, .065, .1, L, kit.shiny(yel), sd * (W / 2 - .02), CAR_FLOOR + .5, 0, false);
+      box(body, .065, .06, L, kit.shiny(teal), sd * (W / 2 - .02), CAR_FLOOR + .38, 0, false);
+      part(body, UNIT, glassMat, sd * (W / 2 - .03), CAR_FLOOR + .95, 0, false).scale.set(.04, .75, L - .1);
+      [-1.2, -.42, .42, 1.2].forEach(z => box(body, .07, .76, .07, white, sd * (W / 2 - .03), CAR_FLOOR + .95, z, false));
+      const nm = new THREE.Mesh(new THREE.PlaneGeometry(1.5, .28), nameMat);
+      nm.position.set(sd * (W / 2 + .005), CAR_FLOOR + .2, 0); nm.rotation.y = sd * Math.PI / 2; body.add(nm);
+    });
+    // a see-through roof (a panorama car), so you can watch Summer ride from above
+    [-1, 1].forEach(sd => box(body, .18, .2, L, white, sd * (W / 2 - .09), CAR_FLOOR + 1.42, 0));
+    [-1.2, 0, 1.2].forEach(z => box(body, W, .12, .14, white, 0, CAR_FLOOR + 1.46, z, false));
+    part(body, UNIT, glassMat, 0, CAR_FLOOR + 1.46, 0, false).scale.set(W - .3, .04, L);
+    [-1, 1].forEach(dir => {
+      if ((i === 0 && dir === 1) || (i === 2 && dir === -1)) nose(body, dir);
+      else box(body, W - .1, 1.5, .06, white, 0, CAR_FLOOR + .72, dir * (L / 2 - .03));
+    });
+    g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+    island.add(g); trainCars.push(g);
+  }
+}
+const train = { s: STATIONS[0].stop, v: 0, next: 1, dwell: 2, hold: false, at: 0, vmax: 4.5, acc: 2.2 };
+const ahead = t => ((t - train.s) % TRACK_LEN + TRACK_LEN) % TRACK_LEN;
+const tp = new THREE.Vector3(), tt = new THREE.Vector3();
+function placeTrain() {
+  trainCars.forEach((g, i) => {
+    const s = train.s - i * CAR_GAP;
+    tp.copy(trackPt(s)); tt.copy(trackTan(s));
+    g.position.copy(tp); g.lookAt(tp.x + tt.x, tp.y + tt.y, tp.z + tt.z);
+  });
+}
+// Send the train to station i (fast when it's fetching Summer or carrying him)
+function trainTo(i, vmax, acc) {
+  if (train.at === i && train.v === 0) { train.hold = true; return; }
+  Object.assign(train, { next: i, vmax, acc, dwell: 0, hold: false });
+}
+function updateTrain(dt) {
+  if (train.hold || train.dwell > 0) { train.dwell -= dt; return; }
+  const st = STATIONS[train.next], d = ahead(st.stop);
+  const want = Math.min(train.vmax, Math.sqrt(2 * train.acc * d) + .08);
+  train.v = train.v < want ? Math.min(want, train.v + train.acc * dt) : want;
+  const step = Math.min(d, train.v * dt);
+  train.s = (train.s + step) % TRACK_LEN; train.at = -1;
+  if (d - step < .003) {
+    train.s = st.stop; train.v = 0; train.at = train.next; train.dwell = 2.5;
+    train.next = (train.next + 1) % STATIONS.length; Object.assign(train, { vmax: 4.5, acc: 2.2 });
+    if (Math.hypot(trainCars[1].position.x - camera.position.x, trainCars[1].position.z - camera.position.z) < 40) tones([784, 659], .12);   // ding-dong
+  }
+  placeTrain();
+}
+placeTrain();
+
+// A ride: walk into the station lift, up, wait for the train, ride round the island, and down again at the other end
+let trip = null;
+const v3a = new THREE.Vector3();
+function rideTrain(from, to) {
+  if (trip || from === to) return;
+  closeCard();
+  player.route = []; targetMarker.visible = false;
+  trip = { from, to, stage: '', a: new THREE.Vector3(), b: new THREE.Vector3(), t: 0, dur: 1, walk: true };
+  tripStep('in', from.pts.low, .7, true);
+  sayFor(player, `ไป${to.th} 🚝`, 2500); speak(`นั่งรถไฟฟ้า ไป${to.th}`); tones([659, 880], .08);
+}
+function tripStep(stage, to, dur, walk) {
+  Object.assign(trip, { stage, t: 0, dur, walk });
+  trip.a.copy(summer.g.position); trip.b.copy(to);
+}
+const carSpot = () => trainCars[1].localToWorld(v3a.set(0, BEAM_TOP + CAR_FLOOR, 0));
+function updateTrip(dt, time) {
+  const T = trip, from = T.from, to = T.to;
+  T.t += dt;
+  const k = Math.min(1, T.t / T.dur), e = k * k * (3 - 2 * k);
+  const done = k >= 1;
+  if (T.stage === 'wait') {
+    summer.g.position.copy(from.pts.wait);
+    if (train.at === STATIONS.indexOf(from) && train.v === 0) { train.hold = true; tones([784, 659], .12); tripStep('board', carSpot(), .7, true); }
+  } else if (T.stage === 'ride') {
+    summer.g.position.copy(carSpot());
+    if (train.at === STATIONS.indexOf(to) && train.v === 0) {
+      train.hold = true;
+      toast(`🚉 ถึง${to.th}แล้ว`); speak(`ถึง${to.th}แล้ว`); sayFor(player, 'ถึงแล้ว! 🎉', 2000);
+      tripStep('off', to.pts.wait, .7, true);
+    }
+  } else {
+    summer.g.position.lerpVectors(T.a, T.b, T.stage === 'up' || T.stage === 'down' ? e : k);
+    if (T.stage === 'board') T.b.copy(carSpot());
+    if (done) {
+      if (T.stage === 'in') tripStep('up', from.pts.high, 1.6, false);
+      else if (T.stage === 'up') { tripStep('out', from.pts.wait, .4, true); }
+      else if (T.stage === 'out') { T.stage = 'wait'; trainTo(STATIONS.indexOf(from), 16, 6); }
+      else if (T.stage === 'board') { T.stage = 'ride'; trainTo(STATIONS.indexOf(to), 9, 3); }
+      else if (T.stage === 'off') { train.hold = false; train.dwell = 1.5; tripStep('toLift', to.pts.high, .4, true); }
+      else if (T.stage === 'toLift') tripStep('down', to.pts.low, 1.6, false);
+      else if (T.stage === 'down') tripStep('exit', to.pts.door, .7, true);
+      else if (T.stage === 'exit') {
+        player.x = to.door.x + .5; player.y = to.door.y + .5; player.idle = 0;
+        trip = null; persist(); return;
+      }
+    }
+  }
+  // the lift cabin rides with Summer
+  const st = T.stage === 'up' || T.stage === 'in' ? from : T.stage === 'down' || T.stage === 'toLift' ? to : null;
+  if (st && (T.stage === 'up' || T.stage === 'down')) st.cabinY = summer.g.position.y - st.floor;
+  // face where he walks; in the train and the lift he turns to the camera
+  if (T.walk && (T.stage !== 'wait')) {
+    const dx = T.b.x - T.a.x, dz = T.b.z - T.a.z;
+    if (Math.hypot(dx, dz) > .05) player.yaw = lerpAngle(player.yaw, Math.atan2(dx, dz), Math.min(1, dt * 12));
+  } else player.yaw = lerpAngle(player.yaw, yawToCamera(summer.g.position.x, summer.g.position.z), Math.min(1, dt * 4));
+  summer.g.rotation.y = player.yaw;
+  kit.poseSummer(summer, time, T.walk && T.stage !== 'wait' && T.stage !== 'ride' ? 'walk' : 'idle');
+}
+function updateStations(dt, time) {
+  STATIONS.forEach((st, i) => {
+    const busy = trip && ((trip.from === st && (trip.stage === 'up')) || (trip.to === st && trip.stage === 'down'));
+    if (!busy) st.cabinY += (0 - st.cabinY) * Math.min(1, dt * 1.2);
+    st.cabin.position.y = st.floor + st.cabinY;
+    const u = st.g.userData;
+    u.sign.position.y = st.signY + Math.sin(time * 2 + i) * .1;
+    u.ring.scale.setScalar(1 + Math.sin(time * 4 + i) * .15);
+  });
 }
 glowMats.push(...dio.glow);   // shop signs, mascot lights and tuk-tuk lamps glow at night too
 
@@ -1418,11 +1701,11 @@ function makeCritter(kind) {
   return g;
 }
 const critters = [
-  { kind: 'dog',     sound: 'โฮ่ง โฮ่ง!', home: { x: 20.5, y: 23.5 } },
-  { kind: 'chicken', sound: 'กุ๊ก กุ๊ก!',  home: { x: 18.5, y: 29.5 } },
-  { kind: 'sheep',   sound: 'แบ๊ะ แบ๊ะ!',  home: { x: 21.5, y: 30.2 } },
-  { kind: 'duck',    sound: 'ก๊าบ ก๊าบ!',  home: { x: 9.5,  y: 23.2 } },
-  { kind: 'cat',     sound: 'เหมียว~',     home: { x: 11.5, y: 6.5  } },
+  { kind: 'dog',     sound: 'โฮ่ง โฮ่ง!', home: { x: 28.5, y: 31.5 } },
+  { kind: 'chicken', sound: 'กุ๊ก กุ๊ก!',  home: { x: 26.5, y: 41.5 } },
+  { kind: 'sheep',   sound: 'แบ๊ะ แบ๊ะ!',  home: { x: 30.5, y: 42.2 } },
+  { kind: 'duck',    sound: 'ก๊าบ ก๊าบ!',  home: { x: 13.5, y: 31.3 } },
+  { kind: 'cat',     sound: 'เหมียว~',     home: { x: 16.5, y: 9.5  } },
 ].map(c => {
   const g = makeCritter(c.kind);
   island.add(g);
@@ -1451,7 +1734,7 @@ const snowBall = new THREE.MeshStandardMaterial({ color: '#fbfdff', roughness: .
     }
     return null;
   };
-  const SPOTS = [[16, 16], [24, 16], [16, 23], [24, 23], [12, 9], [27, 9], [19, 2], [37, 20], [2, 21], [29, 30], [10, 29], [36, 7]];
+  const SPOTS = [[22, 22], [34, 22], [22, 32], [34, 32], [17, 12], [38, 12], [27, 3], [52, 28], [3, 30], [41, 42], [14, 41], [50, 10]];
   SPOTS.forEach(([sx, sy], i) => {
     const spot = freeSpot(sx, sy);
     if (!spot) return;
@@ -1568,6 +1851,7 @@ function visit(place) {
     } else sayFor(player, 'เล่นเกมกัน!');
     return;
   }
+  if (place.station) { sayFor(player, 'นั่งรถไฟฟ้ากัน! 🚝'); return; }
   if (place.gate) { sayFor(player, arcadeOpen() ? 'ลิฟต์เปิดแล้ว ไปอาเขตกัน!' : 'เก็บเหรียญเกมก่อนนะ 🪙'); return; }
   if (save.visited.includes(place.id)) { sayFor(player, 'ไปเล่นกัน!'); return; }
   save.visited.push(place.id);
@@ -1585,8 +1869,19 @@ function visit(place) {
 const card = document.getElementById('card'), cGo = document.getElementById('cGo');
 let currentPlace = null;
 const cGoText = cGo.textContent;
+const cTrain = document.getElementById('cTrain');
 function openCard(place) {
   currentPlace = place;
+  card.classList.toggle('station', !!place.station);
+  if (place.station) {
+    cTrain.innerHTML = '';
+    STATIONS.filter(s => s !== place).forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'btn'; b.textContent = `🚝 ${s.emoji} ${s.th}`;
+      b.onclick = () => rideTrain(place, s);
+      cTrain.appendChild(b);
+    });
+  }
   document.getElementById('cEn').textContent = place.en;
   document.getElementById('cEmoji').textContent = place.emoji;
   document.getElementById('cTh').textContent = place.th;
@@ -1605,6 +1900,7 @@ function closeCard() {
 }
 // Going in: remember where Summer stood, zoom the camera into the door, fade, then open the activity
 function enterPlace(place) {
+  if (place.station) return;   // the station card has its own buttons
   if (place.gate && !arcadeOpen()) { tones([330, 262], .1); sayFor(player, 'เก็บเหรียญเกมก่อนนะ 🪙'); speak('เก็บเหรียญเกมให้ครบสามเหรียญก่อนนะ'); return; }
   if (place.cab) try { sessionStorage.setItem('summerWorld.via', 'island'); } catch (e) {}   // the game's exit comes back here
   persist();
@@ -1743,6 +2039,7 @@ const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Arr
 addEventListener('keydown', e => {
   if (!started) { if (e.code === 'Enter' || e.code === 'Space') begin(); return; }
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; player.route = []; e.preventDefault(); }
+  if (trip) { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; return; }
   if ((e.code === 'Enter' || e.code === 'Space') && currentPlace) enterPlace(currentPlace);
 });
 addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
@@ -1758,6 +2055,7 @@ const targetMarker = new THREE.Mesh(new THREE.TorusGeometry(.3, .05, 8, 24), new
 targetMarker.rotation.x = -Math.PI / 2; targetMarker.visible = false;
 scene.add(targetMarker);
 function walkTo(tx, ty) {
+  if (trip) return false;
   const route = bfs(Math.floor(player.x), Math.floor(player.y), (x, y) => x === tx && y === ty,
     (x, y, fx, fy) => blocked(x, y) || !canStep(fx, fy, x, y));
   if (!route) return false;
@@ -1790,7 +2088,7 @@ function handleTap(sx, sy) {
   hint.classList.add('hidden');
   ndc.set(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const tappable = [summer.g, ...critters.map(c => c.g), ...snowmen.filter(s => s.g.visible).map(s => s.g), ...buildingGroups, ...cabGroups, ...lifts.map(l => l.g)];
+  const tappable = [summer.g, ...critters.map(c => c.g), ...snowmen.filter(s => s.g.visible).map(s => s.g), ...buildingGroups, ...cabGroups, ...stationGroups, ...trainCars, ...lifts.map(l => l.g)];
   const hits = raycaster.intersectObjects(tappable, true);
   if (hits.length) {
     const o = hits[0].object.userData;
@@ -1834,13 +2132,14 @@ const miniBase = document.createElement('canvas');
   SPOTS.forEach(p => { g.fillStyle = p.roof; g.fillRect(p.x * PX, p.y * PX, p.w * PX, p.h * PX); });
 }
 let miniHeading = 0, miniNext = 0;
+const MINI_TRACK = TRACK.getSpacedPoints(90);
 const miniPt = (x, z, c, s, sc) => [c + (x * Math.cos(-miniHeading) - z * Math.sin(-miniHeading)) * sc, c + (x * Math.sin(-miniHeading) + z * Math.cos(-miniHeading)) * sc];
 function drawMini(time) {
   const css = mini.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2), s = Math.round(css * dpr);
   if (!css) return;
   if (mini.width !== s) { mini.width = mini.height = s; }
   miniHeading = Math.atan2(controls.target.x - camera.position.x, -(controls.target.z - camera.position.z));
-  const c = s / 2, sc = s / 44;
+  const c = s / 2, sc = s / 60;   // v3.5: the whole (bigger) island fits in the circle
   mctx.setTransform(1, 0, 0, 1, 0, 0);
   mctx.clearRect(0, 0, s, s);
   mctx.save();
@@ -1850,17 +2149,23 @@ function drawMini(time) {
   mctx.imageSmoothingEnabled = false;
   mctx.drawImage(miniBase, -MAP_W / 2 * sc, -MAP_H / 2 * sc, MAP_W * sc, MAP_H * sc);
   mctx.restore();
-  mctx.font = `${Math.round(s * .1)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+  // the sky train's loop, its stations and the train itself
+  mctx.beginPath();
+  MINI_TRACK.forEach((v, i) => { const [x, y] = miniPt(v.x, v.z, c, s, sc); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
+  mctx.closePath(); mctx.lineWidth = s * .022; mctx.strokeStyle = '#17a2a0'; mctx.stroke();
+  STATIONS.forEach(st => { const [x, y] = miniPt(st.pts.high.x, st.pts.high.z, c, s, sc); mctx.beginPath(); mctx.arc(x, y, s * .03, 0, 7); mctx.fillStyle = '#fff'; mctx.fill(); mctx.lineWidth = s * .014; mctx.stroke(); });
+  { const [x, y] = miniPt(trainCars[1].position.x, trainCars[1].position.z, c, s, sc); mctx.beginPath(); mctx.arc(x, y, s * .028, 0, 7); mctx.fillStyle = '#ffc531'; mctx.fill(); }
+  mctx.font = `${Math.round(s * .085)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
   mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
   SPOTS.forEach(p => { const [x, y] = miniPt(WX(p.x + 1.5), WZ(p.y + 1), c, s, sc); mctx.fillText(p.emoji, x, y); });
-  const [px, py] = miniPt(WX(player.x), WZ(player.y), c, s, sc);
+  const [px, py] = trip ? miniPt(summer.g.position.x, summer.g.position.z, c, s, sc) : miniPt(WX(player.x), WZ(player.y), c, s, sc);
   mctx.beginPath(); mctx.arc(px, py, s * (.045 + Math.sin(time * 6) * .008), 0, Math.PI * 2);
   mctx.fillStyle = '#ffd23f'; mctx.fill(); mctx.lineWidth = s * .018; mctx.strokeStyle = '#3b2a1a'; mctx.stroke();
 }
 // Tap the mini-map = walk there
 mini.addEventListener('pointerup', e => {
   if (!started) return;
-  const r = mini.getBoundingClientRect(), sc = r.width / 44;
+  const r = mini.getBoundingClientRect(), sc = r.width / 60;
   const lx = (e.clientX - r.left - r.width / 2) / sc, ly = (e.clientY - r.top - r.height / 2) / sc;
   const x = lx * Math.cos(miniHeading) - ly * Math.sin(miniHeading), z = lx * Math.sin(miniHeading) + ly * Math.cos(miniHeading);
   const tx = Math.floor(x + MAP_W / 2), ty = Math.floor(z + MAP_H / 2);
@@ -1998,6 +2303,7 @@ let lastAz = 0, spin = 0, sway = 0;
 
 function update(dt, time) {
   updateLifts(dt);
+  updateTrain(dt); updateStations(dt, time);
   // How fast is the island being turned? (used to swing signs and make everyone look at the camera)
   const az = controls.getAzimuthalAngle();
   let dAz = az - lastAz; lastAz = az;
@@ -2032,7 +2338,7 @@ function update(dt, time) {
   // Keyboard/d-pad move relative to the camera: "up" = away from the camera
   const ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), iy = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
   let dx = 0, dy = 0, step = SPEED * dt;
-  if (player.ride && player.ride.stage === 'ride') { /* standing still in the moving cabin */ }
+  if (trip || (player.ride && player.ride.stage === 'ride')) { /* standing still in the moving cabin / riding the sky train */ }
   else if ((ix || iy) && !player.ride) {
     hint.classList.add('hidden'); targetMarker.visible = false;
     camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
@@ -2058,10 +2364,11 @@ function update(dt, time) {
   summer.g.rotation.y = player.yaw;
   kit.poseSummer(summer, time, player.moving ? 'walk' : 'idle');
   if (turning && !player.moving) { summer.armL.rotation.z = -2.5 + Math.sin(time * 12) * .4; summer.armL.rotation.x = 0; }
+  if (trip) updateTrip(dt, time);   // v3.5: on the sky train (overrides where Summer is drawn)
   if (umbrella.visible) { summer.armR.rotation.x = -1.3; summer.armR.rotation.z = 0; }
 
   // Standing at a door?
-  const here = SPOTS.concat(CABS).find(p => Math.hypot(player.x - (p.door.x + .5), player.y - (p.door.y + .5)) < .9);
+  const here = trip ? null : SPOTS.concat(CABS, STATIONS).find(p => Math.hypot(player.x - (p.door.x + .5), player.y - (p.door.y + .5)) < .9);
   if (here && here !== currentPlace) { openCard(here); visit(here); }
   else if (!here && currentPlace) closeCard();
 
@@ -2193,9 +2500,10 @@ function update(dt, time) {
 
   // Camera gently follows Summer (keeps whatever angle the user rotated to); idle for 30 s → slow auto-spin
   if (started) {
-    camTarget.set(WX(player.x), sy + .8, WZ(player.y)).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
+    if (trip) camTarget.copy(summer.g.position).setY(summer.g.position.y + .8).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
+    else camTarget.set(WX(player.x), sy + .8, WZ(player.y)).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
     controls.target.add(camTarget); camera.position.add(camTarget);
-    controls.autoRotate = !player.moving && performance.now() - lastInput > 30000;
+    controls.autoRotate = !player.moving && !trip && performance.now() - lastInput > 30000;
     controls.autoRotateSpeed = .35;
   }
   // From below the island the floating signs would show through the ground: hide them
@@ -2213,6 +2521,7 @@ function update(dt, time) {
     if (len < need) camera.position.copy(controls.target).addScaledVector(camOff.normalize(), len + (need - len) * Math.min(1, dt * 8));
   }
   controls.update();
+  followShadow();
   if (time > miniNext || turning) { miniNext = time + .08; drawMini(time); }
 }
 
@@ -2235,7 +2544,8 @@ function showBubble(who, x, y, z) {
 }
 const linkLine = document.getElementById('linkLine'), linkDot = document.getElementById('linkDot');
 function updateOverlays() {
-  showBubble(player, WX(player.x), groundY(player.x, player.y) + (umbrella.visible ? 2.8 : 2.1), WZ(player.y));
+  if (trip) showBubble(player, summer.g.position.x, summer.g.position.y + 2.1, summer.g.position.z);
+  else showBubble(player, WX(player.x), groundY(player.x, player.y) + (umbrella.visible ? 2.8 : 2.1), WZ(player.y));
   critters.forEach(c => showBubble(c, WX(c.x), groundY(c.x, c.y) + 1.1, WZ(c.y)));
   snowmen.forEach(s => showBubble(s, WX(s.x), groundY(s.x, s.y) + 2.1, WZ(s.y)));
   const show = !!currentPlace;
@@ -2244,7 +2554,7 @@ function updateOverlays() {
   const r = card.getBoundingClientRect();
   const wide = innerWidth > 720;
   const ax = wide ? r.right - 24 : r.left + r.width / 2, ay = wide ? r.top + 24 : r.top;
-  const s = toScreen(WX(currentPlace.x + 1.5), currentPlace.signY, WZ(currentPlace.y + 1));
+  const s = currentPlace.station ? toScreen(currentPlace.pts.high.x, currentPlace.signY, currentPlace.pts.high.z) : toScreen(WX(currentPlace.x + 1.5), currentPlace.signY, WZ(currentPlace.y + 1));
   linkLine.setAttribute('x1', ax); linkLine.setAttribute('y1', ay);
   linkLine.setAttribute('x2', s.x); linkLine.setAttribute('y2', s.y);
   linkDot.setAttribute('cx', s.x); linkDot.setAttribute('cy', s.y);
@@ -2285,6 +2595,11 @@ window.__island = {
   snap: () => { sky.hour = sky.target; Object.assign(amt, weatherGoal()); },
   calls: () => { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   state: () => ({ hour: sky.hour, weather: sky.weather, festival: sky.festival, amt: { ...amt }, player: { x: player.x, y: player.y, z: groundY(player.x, player.y), ride: player.ride && player.ride.stage, route: player.route.length }, umbrella: umbrella.visible, snowmen: snowmen.length }),
+  train: () => ({ s: train.s, v: train.v, at: train.at, next: train.next, hold: train.hold, trip: trip && trip.stage, len: TRACK_LEN,
+    stations: STATIONS.map(s => ({ id: s.id, door: s.door, s: s.s })), summer: summer.g.position.toArray() }),
+  fast: (n, dt = .05) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000 + i * dt); },   // run the world n steps without drawing
+  ride: (a, b) => rideTrain(STATIONS.find(s => s.id === a), STATIONS.find(s => s.id === b)),
+  grid: () => grid.map((row, y) => row.map((t, x) => STATIONS.some(s => s.door.x === x && s.door.y === y) ? 'S' : '.~#=T+F^LEP'[t] || '?').join('')).join('\n'),
   hunt: () => ({ hunt: JSON.parse(JSON.stringify(hunt)), open: arcadeOpen(), card: currentPlace && currentPlace.id }),
   orbit: (az, pol, dist) => { camera.position.setFromSpherical(new THREE.Spherical(dist, pol, az)).add(controls.target); controls.update(); },
   look: (x, y, dist = 16) => { controls.target.set(WX(x), groundY(x, y) + .8, WZ(y)); camera.position.set(WX(x) + dist * .55, groundY(x, y) + dist * .75, WZ(y) + dist * .8); player.x = x; player.y = y; },
