@@ -66,7 +66,7 @@
       if (!kit.soundOn() || !('speechSynthesis' in window)) return;
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'th-TH'; u.rate = .9; u.pitch = 1.2;
+      (window.SummerVoice ? SummerVoice.tune(u, 'th') : (u.lang = 'th-TH', u.rate = .9));
       speechSynthesis.speak(u);
     };
     let audioCtx = null;

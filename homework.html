@@ -111,7 +111,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.9"></script>
+<script src="voice-kit.js?v=3.4"></script>
+<script src="world-kit.js?v=3.4"></script>
 <script src="homework-data.js"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
@@ -306,7 +307,7 @@ function readLine(onEnd) {
     return;
   }
   const u = new SpeechSynthesisUtterance(L.tts);
-  u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = S.rate;
+  if (window.SummerVoice) SummerVoice.tune(u, 'en', S.rate); else { u.lang = 'en-US'; if (enVoice) u.voice = enVoice; u.rate = S.rate; }
   u.onstart = () => estimateHighlight(L, S.rate);
   u.onboundary = e => { if (e.name && e.name !== 'word') return; gotBoundary = true; highlightAt(e.charIndex); };
   const done = () => { if (utter !== u) return; utter = null; clearInterval(hlTimer); highlightAt(1e9); onEnd(); };

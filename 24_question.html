@@ -88,7 +88,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.9"></script>
+<script src="voice-kit.js?v=3.4"></script>
+<script src="world-kit.js?v=3.4"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -154,7 +155,7 @@ function say(text) {
   if (lang === 'th') { kit.speak(text.replace(/[^฀-๿0-9 ?]/g, ' ')); return; }
   if (!kit.soundOn() || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s',.?!-]/g, ' ')); u.lang = 'en-US'; u.rate = .9;
+  const u = new SpeechSynthesisUtterance(text.replace(/[^\w\s',.?!-]/g, ' ')); if (window.SummerVoice) SummerVoice.tune(u, 'en', .9); else { u.lang = 'en-US'; u.rate = .9; }
   speechSynthesis.speak(u);
 }
 const captionEl = document.getElementById('caption');

@@ -92,7 +92,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.3</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.5</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -114,8 +114,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=3.3"></script>
+<script src="voice-kit.js?v=3.4"></script>
+<script src="world-kit.js?v=3.4"></script>
+<script src="floor-kit.js?v=3.4"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -130,7 +131,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '3.3';                 // change this when there is something new → What's New pops up again
+const VERSION = '3.5';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -342,6 +343,8 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
+  { em: '🚝', b: 'เกาะใหญ่ขึ้น + รถไฟฟ้าลอยฟ้า', t: 'ขยายเกาะเกือบ 2 เท่า บ้านห่างกันขึ้น ไม่แออัด · มีรถไฟฟ้า SUMMER LINE วิ่งรอบเกาะบนรางสูง 4 สถานี (ห้องสมุด ศิลปะ หุ่นยนต์ ร้านค้า) · เดินไปที่สถานี เลือกปลายทาง ขึ้นลิฟต์แก้วไปรอรถ แล้วนั่งรถหลังคากระจกไปได้เลย', sayEn: 'The island is bigger now, with more room between the houses. And there is a sky train! Walk to a station, pick where to go, and ride the Summer Line around the island.', say: 'เกาะใหญ่ขึ้นแล้ว บ้านห่างกันขึ้น ไม่แออัด และมีรถไฟฟ้าลอยฟ้าวิ่งรอบเกาะ เดินไปที่สถานี เลือกที่อยากไป แล้วนั่งรถไฟฟ้าไปได้เลย' },
+  { em: '🗣️', b: 'เสียงพูดเป็นธรรมชาติขึ้น', t: 'เลือกเสียงที่ดีที่สุดในเครื่องให้เอง และเลิกตั้งเสียงแหลม เสียงไทยจะฟังเหมือนคนพูดมากขึ้น · บน iPhone โหลดเสียง Kanya (Enhanced) ได้ที่ ตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย', sayEn: 'The voice sounds more natural now. The game picks the best voice on this device.', say: 'เสียงพูดเป็นธรรมชาติขึ้นแล้ว เกมจะเลือกเสียงที่ดีที่สุดในเครื่องให้เอง' },
   { em: '🚀', b: 'นักบินเวหา: เลือกยานแบบตู้เกม', t: 'หน้า SELECT YOUR FIGHTER มียาน 9 ลำ มีความเร็ว พลัง และท่าพิเศษไม่เหมือนกัน (หรือแต่งยานเองได้) · เลือกแล้วยานขึ้นโชว์บนเวทีนีออน · ในเกมมีตัวเลขดาเมจ ดาวให้เก็บ แถบพลังบอส และปุ่มท่าพิเศษ 🔆 ลำแสงยักษ์ 🚀 จรวดตามเป้า 🛡️ โล่หมุน 💥 ระเบิดทั้งจอ', sayEn: 'Sky Ace has a new arcade screen: select your fighter! Nine ships, each with its own speed, power and special move. Fill the round button, then fire your special!', say: 'นักบินเวหามีหน้าเลือกยานแบบตู้เกมแล้ว มียานเก้าลำ แต่ละลำเร็ว แรง และมีท่าพิเศษไม่เหมือนกัน ชาร์จปุ่มกลมให้เต็ม แล้วปล่อยท่าพิเศษเลย' },
   { em: '🏦', b: 'ธนาคารเงินไทย ใช้เงินจริง', t: 'ธนบัตร 20 50 100 500 1000 ใส่กรอบบนผนัง · เหรียญ 25 สต. ถึง 10 บาท ภาพจริงทั้งหน้าและหลัง แตะแล้วพลิกดูได้ · โหมดใหม่ 🔄 แลกเงิน: แบงก์ 20 แลกเหรียญ 10 ได้กี่เหรียญ?', sayEn: 'The bank uses real Thai money now! Banknotes hang on the wall and real coins stand on the counter. Tap one to flip it over. New game: change money at the bank.', say: 'ธนาคารใช้เงินไทยของจริงแล้ว มีธนบัตรบนผนัง และเหรียญจริงบนเคาน์เตอร์ แตะแล้วพลิกดูด้านหลังได้ เกมใหม่ แลกเงินที่ธนาคาร' },
   { em: '🛒', b: 'ร้านค้ามินิมาร์ท', t: 'ชั้นวางของ ตู้น้ำเย็น เครื่องคิดเงินมีจอ · 🍭 ขนม จ่ายด้วยเหรียญ · 🧸 ของเล่น 15–99 บาท จ่ายด้วยธนบัตร แล้วรับเงินทอนเป็นแบงก์กับเหรียญ', sayEn: 'The shop is a mini mart now, with shelves, a drinks fridge and a cash register. Buy snacks with coins, or toys with banknotes, and get your change back.', say: 'ร้านค้ากลายเป็นมินิมาร์ทแล้ว มีชั้นวางของ ตู้น้ำเย็น และเครื่องคิดเงิน ซื้อขนมด้วยเหรียญ หรือซื้อของเล่นด้วยธนบัตร แล้วรับเงินทอน' },

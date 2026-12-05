@@ -104,7 +104,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="world-kit.js?v=2.9"></script>
+<script src="voice-kit.js?v=3.4"></script>
+<script src="world-kit.js?v=3.4"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -172,7 +173,7 @@ function spell(text) {
   if (!kit.soundOn() || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'th-TH'; u.rate = .7; u.pitch = 1.15;
+  (window.SummerVoice ? SummerVoice.tune(u, 'th', .7) : (u.lang = 'th-TH', u.rate = .7));
   speechSynthesis.speak(u);
 }
 const captionEl = document.getElementById('caption');

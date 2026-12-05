@@ -1034,8 +1034,7 @@ function speakStory(){
   }
   const story=document.getElementById('ttsStory').textContent;
   ttsUtter=new SpeechSynthesisUtterance(story);
-  ttsUtter.lang='th-TH';
-  ttsUtter.rate=0.85;
+  if (window.SummerVoice) SummerVoice.tune(ttsUtter, 'th', .85); else { ttsUtter.lang='th-TH'; ttsUtter.rate=0.85; }
   ttsUtter.onstart=()=>{btn.className='btn-tts speaking';btn.textContent='⏹ หยุดฟัง';};
   ttsUtter.onend=()=>{btn.className='btn-tts';btn.textContent='🔊 ฟังอีกครั้ง';};
   speechSynthesis.speak(ttsUtter);
@@ -1350,7 +1349,8 @@ showView('cat');
   }
 })();
 </script>
-<script src="world-kit.js?v=2.9"></script>
+<script src="voice-kit.js?v=3.4"></script>
+<script src="world-kit.js?v=3.4"></script>
 <!-- ══════════════════════════════════════════
      3D viewer for "มองรูปทรง" — blocks + cube nets
      Loads Three.js; if it can't (offline), the SVG drawings above are used instead.
