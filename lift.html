@@ -92,7 +92,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.2</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.3</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -115,7 +115,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=3.1"></script>
+<script src="floor-kit.js?v=3.3"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -130,7 +130,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '3.2';                 // change this when there is something new → What's New pops up again
+const VERSION = '3.3';                 // change this when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -342,6 +342,7 @@ addEventListener('keydown', e => {
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
 const UPDATES = [
+  { em: '🚀', b: 'นักบินเวหา: เลือกยานแบบตู้เกม', t: 'หน้า SELECT YOUR FIGHTER มียาน 9 ลำ มีความเร็ว พลัง และท่าพิเศษไม่เหมือนกัน (หรือแต่งยานเองได้) · เลือกแล้วยานขึ้นโชว์บนเวทีนีออน · ในเกมมีตัวเลขดาเมจ ดาวให้เก็บ แถบพลังบอส และปุ่มท่าพิเศษ 🔆 ลำแสงยักษ์ 🚀 จรวดตามเป้า 🛡️ โล่หมุน 💥 ระเบิดทั้งจอ', sayEn: 'Sky Ace has a new arcade screen: select your fighter! Nine ships, each with its own speed, power and special move. Fill the round button, then fire your special!', say: 'นักบินเวหามีหน้าเลือกยานแบบตู้เกมแล้ว มียานเก้าลำ แต่ละลำเร็ว แรง และมีท่าพิเศษไม่เหมือนกัน ชาร์จปุ่มกลมให้เต็ม แล้วปล่อยท่าพิเศษเลย' },
   { em: '🏦', b: 'ธนาคารเงินไทย ใช้เงินจริง', t: 'ธนบัตร 20 50 100 500 1000 ใส่กรอบบนผนัง · เหรียญ 25 สต. ถึง 10 บาท ภาพจริงทั้งหน้าและหลัง แตะแล้วพลิกดูได้ · โหมดใหม่ 🔄 แลกเงิน: แบงก์ 20 แลกเหรียญ 10 ได้กี่เหรียญ?', sayEn: 'The bank uses real Thai money now! Banknotes hang on the wall and real coins stand on the counter. Tap one to flip it over. New game: change money at the bank.', say: 'ธนาคารใช้เงินไทยของจริงแล้ว มีธนบัตรบนผนัง และเหรียญจริงบนเคาน์เตอร์ แตะแล้วพลิกดูด้านหลังได้ เกมใหม่ แลกเงินที่ธนาคาร' },
   { em: '🛒', b: 'ร้านค้ามินิมาร์ท', t: 'ชั้นวางของ ตู้น้ำเย็น เครื่องคิดเงินมีจอ · 🍭 ขนม จ่ายด้วยเหรียญ · 🧸 ของเล่น 15–99 บาท จ่ายด้วยธนบัตร แล้วรับเงินทอนเป็นแบงก์กับเหรียญ', sayEn: 'The shop is a mini mart now, with shelves, a drinks fridge and a cash register. Buy snacks with coins, or toys with banknotes, and get your change back.', say: 'ร้านค้ากลายเป็นมินิมาร์ทแล้ว มีชั้นวางของ ตู้น้ำเย็น และเครื่องคิดเงิน ซื้อขนมด้วยเหรียญ หรือซื้อของเล่นด้วยธนบัตร แล้วรับเงินทอน' },
   { em: '🕹️', b: 'เริ่มที่เกาะ เดินหาตู้เกม', t: 'เปิดมาเจอเกาะเลย · มีตู้เกม 3 ตู้ซ่อนอยู่ (สุ่มใหม่ทุกครั้ง) เดินไปหน้าตู้แล้วเล่นได้เลย · เก็บเหรียญเกม 🪙 ครบ 3 เหรียญ ลิฟต์ไปอาเขตถึงจะเปิด', sayEn: 'Now the adventure starts on the island! Three game cabinets are hidden around town, in new places every time. Find three game coins, and the lift to the arcade opens.', say: 'ตอนนี้เริ่มที่เกาะเลย มีตู้เกมสามตู้ซ่อนอยู่ในเมือง ที่ใหม่ทุกครั้ง เก็บเหรียญเกมให้ครบสามเหรียญ ลิฟต์ไปอาเขตจะเปิด' },
