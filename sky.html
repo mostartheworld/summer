@@ -8,7 +8,7 @@
 <title>✈️ นักบินเวหา — Summer's World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="world-theme.css">
 <link rel="stylesheet" href="floor-theme.css">
 <style>
@@ -16,6 +16,80 @@
   .f-pad.bomb { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
   .f-pad.bomb:disabled { opacity: .45; }
   @media (max-width: 480px) { .f-pad.bomb { min-width: 92px; font-size: 17px; } .w-title { white-space: nowrap; font-size: 16px; } .w-title .en { display: none; } }
+  /* ── SELECT YOUR FIGHTER: an arcade-style neon screen ── */
+  .sel { position: fixed; inset: 0; z-index: 4; display: none; flex-direction: column; align-items: center; color: #fff; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 0%, #1a1450 0%, #070818 55%, #03040a 100%); font-family: 'Noto Sans Thai', sans-serif; }
+  .sel.show { display: flex; }
+  .sel::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }   /* scanlines */
+  .sel .stars { position: absolute; inset: 0; pointer-events: none; opacity: .7;
+    background-image: radial-gradient(1px 1px at 12% 20%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 72% 12%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 40% 70%, #cfe 50%, transparent 51%), radial-gradient(1px 1px at 88% 60%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 25% 88%, #fff 50%, transparent 51%), radial-gradient(1.5px 1.5px at 60% 40%, #fff 50%, transparent 51%);
+    background-size: 220px 220px; animation: selStars 18s linear infinite; }
+  @keyframes selStars { to { background-position: 0 220px; } }
+  .sel .head { position: relative; z-index: 2; text-align: center; padding: calc(58px + env(safe-area-inset-top)) 8px 0; width: 100%; }
+  .sel .t1, .sel .t2 { font-family: 'Bungee', sans-serif; line-height: .95; letter-spacing: 1px; }
+  .sel .t1 { font-size: clamp(30px, 9vw, 54px); color: #5fd0ff; text-shadow: 0 0 6px #2fa8ff, 0 0 18px #1f6fff; }
+  .sel .t2 { font-size: clamp(34px, 11vw, 66px); background: linear-gradient(#ffe066 10%, #ff9a3d 55%, #ff3d5a 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 6px rgba(255,120,60,.8)); }
+  .sel .t1 { position: relative; display: inline-block; }
+  .sel .t1::before, .sel .t1::after { content: ''; position: absolute; top: 18%; width: 26vw; max-width: 160px; height: 60%;
+    background: repeating-linear-gradient(180deg, #ff5a3d 0 3px, transparent 3px 9px); filter: drop-shadow(0 0 4px #ff5a3d); }
+  .sel .t1::before { right: 105%; } .sel .t1::after { left: 105%; }
+  .sel .th { font-size: 15px; font-weight: 700; color: #ffd9a0; margin-top: 2px; }
+  .sel .time { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 4px 0 2px; font-family: 'Press Start 2P', monospace; color: #6dff8a; text-shadow: 0 0 8px #2fdc5a; }
+  .sel .time small { display: block; font-size: 11px; letter-spacing: 3px; }
+  .sel .time b { font-size: 30px; font-weight: 400; }
+  .sel .time i { font-style: normal; font-size: 22px; cursor: pointer; padding: 4px 8px; }
+  .sel .grid { position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; width: min(100%, 640px); padding: 6px 8px 10px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-content: start; }
+  .sel .card { position: relative; border: 2px dashed var(--c); border-radius: 4px; background: rgba(5,8,20,.75); cursor: pointer; padding: 4px 4px 6px;
+    display: flex; flex-direction: column; align-items: center; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; }
+  .sel .card img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  .sel .card .nm { width: 100%; border-top: 2px solid var(--c); padding-top: 4px; font-family: 'Bungee', sans-serif; font-size: clamp(10px, 3.2vw, 15px); color: var(--c); text-shadow: 0 0 6px var(--c); line-height: 1.05; text-align: center; }
+  .sel .card .nm span { display: block; font: 700 clamp(10px, 3vw, 13px) 'Noto Sans Thai', sans-serif; color: #fff; text-shadow: none; }
+  .sel .card.on { border-style: solid; box-shadow: 0 0 0 2px #7dfcff, 0 0 18px #2fc8ff; animation: selPulse .7s ease-in-out infinite alternate; }
+  .sel .card.on::after { content: '1P'; position: absolute; top: -12px; left: -6px; font-family: 'Press Start 2P', monospace; font-size: 13px; color: #7dfcff; text-shadow: 0 0 6px #2fc8ff; background: #070818; padding: 2px 3px; }
+  @keyframes selPulse { to { box-shadow: 0 0 0 2px #7dfcff, 0 0 28px #7dfcff; } }
+  .sel .card.custom { grid-column: 1 / -1; flex-direction: row; gap: 10px; justify-content: center; padding: 6px; }
+  .sel .card.custom img { width: 64px; }
+  .sel .card.custom .nm { width: auto; border: none; padding: 0; font-size: 16px; text-align: left; }
+  .sel .panel { position: relative; z-index: 2; width: min(100% - 16px, 624px); margin-bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 10px; align-items: center;
+    border: 2px solid #3f6fd8; background: rgba(8,14,40,.92); padding: 8px 10px; border-radius: 6px; }
+  .sel .panel img { width: 64px; height: 64px; object-fit: contain; }
+  .sel .stats { flex: 1; font-family: 'Press Start 2P', monospace; font-size: 10px; display: grid; grid-template-columns: auto 1fr; gap: 5px 8px; align-items: center; color: #9fc8ff; }
+  .sel .bar { display: flex; gap: 2px; } .sel .bar i { width: 10%; height: 10px; background: #1d2850; }
+  .sel .bar.sp i.on { background: #5fb8ff; box-shadow: 0 0 4px #5fb8ff; } .sel .bar.pw i.on { background: #ff5a5a; box-shadow: 0 0 4px #ff5a5a; }
+  .sel .stats .spc { grid-column: 1 / -1; font: 700 13px 'Noto Sans Thai', sans-serif; color: #ffe066; }
+  .sel .go { font: 700 20px 'Noto Sans Thai', sans-serif; color: #fff; background: linear-gradient(#ff9a3d, #e4572f); border: 2px solid #ffe066; border-radius: 10px; padding: 10px 14px; cursor: pointer; box-shadow: 0 0 14px rgba(255,140,60,.7); white-space: nowrap; }
+  @media (max-height: 700px) { .sel .t1 { font-size: 26px; } .sel .t2 { font-size: 32px; } .sel .th { display: none; } .sel .time b { font-size: 22px; } }
+  @media (min-aspect-ratio: 4/3) and (max-height: 560px) { .sel .grid { grid-template-columns: repeat(5, 1fr); } }
+  /* ── the showcase ("present") after picking ── */
+  .pres { position: fixed; left: 0; right: 0; top: 12%; z-index: 20; text-align: center; pointer-events: none; display: none; color: #fff; }
+  .pres.show { display: block; }
+  .pres .who { font-family: 'Bungee', sans-serif; font-size: clamp(34px, 10vw, 64px); color: var(--c); text-shadow: 0 0 10px var(--c), 0 0 26px var(--c); animation: presIn .5s ease-out both; }
+  .pres .sub { font: 700 20px 'Noto Sans Thai', sans-serif; margin-top: 2px; animation: presIn .5s .15s ease-out both; }
+  .pres .line { display: flex; justify-content: center; gap: 18px; margin-top: 10px; font: 700 15px 'Noto Sans Thai', sans-serif; animation: presIn .5s .3s ease-out both; }
+  .pres .line b { color: #ffe066; }
+  .pres .ready { position: fixed; left: 0; right: 0; bottom: 9%; font-family: 'Press Start 2P', monospace; font-size: clamp(22px, 6vw, 40px); color: #6dff8a; text-shadow: 0 0 10px #2fdc5a; animation: presBlink .5s steps(2) infinite; }
+  @keyframes presIn { from { opacity: 0; transform: translateY(-14px) scale(1.2); } }
+  @keyframes presBlink { 50% { opacity: .2; } }
+  /* ── in-game: special button, boss bar, damage numbers ── */
+  .f-pads .right { display: flex; flex-direction: column; align-items: flex-end; gap: 30px; }
+  .f-pad.spc { width: 84px; height: 84px; border-radius: 50%; padding: 0; font-size: 30px; color: #fff; position: relative; background: #13203f;
+    box-shadow: 0 0 0 4px #13203f, 0 6px 0 rgba(0,0,0,.2); }
+  .f-pad.spc::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; z-index: -1; background: conic-gradient(#7dfcff calc(var(--p) * 1%), #2a3a60 0); }
+  .f-pad.spc small { position: absolute; left: 50%; bottom: -20px; transform: translateX(-50%); font: 700 13px 'Fredoka', sans-serif; color: #fff; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+  .f-pad.spc.ready { animation: spReady .6s ease-in-out infinite alternate; }
+  @keyframes spReady { to { box-shadow: 0 0 0 4px #7dfcff, 0 0 22px #7dfcff; } }
+  @media (max-width: 480px) { .f-pad.spc { width: 72px; height: 72px; font-size: 26px; } }
+  .bossbar { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); width: min(78vw, 420px); z-index: 6; display: none; font: 700 13px 'Noto Sans Thai', sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+  .bossbar.show { display: block; }
+  .bossbar .bar { height: 12px; border-radius: 6px; background: rgba(0,0,0,.5); border: 2px solid #fff; overflow: hidden; margin-top: 2px; }
+  .bossbar .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff3d5a, #ffb13d); transition: width .15s; }
+  .dmg { position: fixed; z-index: 7; pointer-events: none; font: 400 22px 'Bungee', sans-serif; color: #ff8a3d; -webkit-text-stroke: 1px #5a1400; text-shadow: 0 0 6px rgba(255,160,60,.9);
+    transform: translate(-50%, -50%); animation: dmgUp .7s ease-out forwards; white-space: nowrap; }
+  .dmg.big { font-size: 30px; color: #ffe066; }
+  @keyframes dmgUp { from { opacity: 1; transform: translate(-50%, -50%) scale(1.3); } to { opacity: 0; transform: translate(-50%, -160%) scale(1); } }
 </style>
 </head>
 <body>
@@ -30,8 +104,33 @@
 <div class="w-banner" id="banner"></div>
 <div class="f-pads" id="pads">
   <div id="joy"></div>
-  <button class="f-pad go bomb" id="bombBtn" title="ระเบิดวงกว้าง Bomb">💣 ×2</button>
+  <div class="right">
+    <button class="f-pad spc" id="spBtn" title="ท่าพิเศษ Special" style="--p:0">🚀<small>0%</small></button>
+    <button class="f-pad go bomb" id="bombBtn" title="ระเบิดวงกว้าง Bomb">💣 ×2</button>
+  </div>
 </div>
+<div class="bossbar" id="bossbar"><span id="bossName">🐋 วาฬเหล็ก</span><div class="bar"><i id="bossHp"></i></div></div>
+
+<div class="sel" id="sel">
+  <div class="stars"></div>
+  <div class="head">
+    <div class="t1">SELECT</div>
+    <div class="t2">YOUR FIGHTER</div>
+    <div class="th">เลือกยานของเรา</div>
+    <div class="time"><i id="selPrev">◀</i><div><small>TIME</small><b id="selTime">15</b></div><i id="selNext">▶</i></div>
+  </div>
+  <div class="grid" id="selGrid"></div>
+  <div class="panel">
+    <img id="selImg" alt="">
+    <div class="stats">
+      <span>SPEED</span><div class="bar sp" id="selSp"></div>
+      <span>POWER</span><div class="bar pw" id="selPw"></div>
+      <div class="spc" id="selSpc"></div>
+    </div>
+    <button class="go" id="selGo">เลือก! ▶</button>
+  </div>
+</div>
+<div class="pres" id="pres"><div class="who" id="presWho"></div><div class="sub" id="presSub"></div><div class="line" id="presLine"></div><div class="ready" id="presReady">READY?</div></div>
 
 <div class="w-fallback" id="fallback">
   <div class="big">✈️</div>
@@ -47,7 +146,7 @@
 } }
 </script>
 <script src="world-kit.js?v=2.9"></script>
-<script src="floor-kit.js?v=3.1"></script>
+<script src="floor-kit.js?v=3.3"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -118,14 +217,32 @@ const PARTS = [
   { id: 'gun', th: 'ปืน', emoji: '🔫', options: GUNS.map(([id, th, emoji]) => ({ id, th, emoji })) },
   { id: 'color', th: 'สี', emoji: '🎨', options: fk.COLORS },
 ];
+// ── Ready-made fighters for the SELECT YOUR FIGHTER screen (our own designs, built from the parts above) ──
+// speed / power 1–5; sp = the special move on the round button
+const FIGHTERS = [
+  { id: 'shark', en: 'SKY SHARK', th: 'ฉลามฟ้า', c: '#5fd0ff', parts: { nose: 'shark', wing: 'swept', engine: 'blue', gun: 'blue', color: 'sky' }, speed: 5, power: 2, sp: 'missile' },
+  { id: 'dragon', en: 'FIRE DRAGON', th: 'มังกรไฟ', c: '#ff6a4a', parts: { nose: 'cone', wing: 'bat', engine: 'big', gun: 'fire', color: 'red' }, speed: 2, power: 5, sp: 'beam' },
+  { id: 'bee', en: 'GOLD BEE', th: 'ผึ้งทอง', c: '#ffd23f', parts: { nose: 'round', wing: 'star', engine: 'three', gun: 'star', color: 'yellow' }, speed: 4, power: 3, sp: 'orbit' },
+  { id: 'hawk', en: 'NIGHT HAWK', th: 'เหยี่ยวราตรี', c: '#b77dff', parts: { nose: 'needle', wing: 'wide', engine: 'four', gun: 'laser', color: 'black' }, speed: 3, power: 4, sp: 'beam' },
+  { id: 'kitty', en: 'PINK KITTY', th: 'แมวชมพู', c: '#ff8fbf', parts: { nose: 'cat', wing: 'butterfly', engine: 'pink', gun: 'heart', color: 'pink' }, speed: 4, power: 2, sp: 'orbit' },
+  { id: 'thunder', en: 'THUNDER', th: 'สายฟ้า', c: '#7dd8ff', parts: { nose: 'drill', wing: 'bolt', engine: 'turbo', gun: 'bolt', color: 'purple' }, speed: 5, power: 3, sp: 'nova' },
+  { id: 'frost', en: 'FROST', th: 'น้ำแข็ง', c: '#d8fbff', parts: { nose: 'crystal', wing: 'x', engine: 'ice', gun: 'ice', color: 'white' }, speed: 3, power: 3, sp: 'nova' },
+  { id: 'king', en: 'KING STAR', th: 'ราชาดาว', c: '#ffcc33', parts: { nose: 'crown', wing: 'double', engine: 'star', gun: 'rainbow', color: 'gold' }, speed: 2, power: 4, sp: 'missile' },
+  { id: 'jungle', en: 'JUNGLE', th: 'ใบไม้', c: '#6dff8a', parts: { nose: 'dome', wing: 'leaf', engine: 'green', gun: 'flower', color: 'green' }, speed: 4, power: 3, sp: 'missile' },
+];
+const CUSTOM = { id: 'custom', en: 'MY FIGHTER', th: 'ยานของฉัน', c: '#ffffff', speed: 3, power: 3, sp: 'beam', custom: true };
+const SPECIALS = {
+  beam: { e: '🔆', th: 'ลำแสงยักษ์', en: 'mega beam' }, missile: { e: '🚀', th: 'จรวดตามเป้า', en: 'homing missiles' },
+  orbit: { e: '🛡️', th: 'โล่หมุน', en: 'spinning shields' }, nova: { e: '💥', th: 'ระเบิดทั้งจอ', en: 'super blast' },
+};
 // craft = the plane, seen from above (it points up the screen, −z)
 const craft = new THREE.Group(); scene.add(craft);
 const ship = { g: new THREE.Group(), flames: [], spin: [] };
 craft.add(ship.g);
 const GEO = { sph: new THREE.SphereGeometry(1, 18, 12), cone4: new THREE.ConeGeometry(1, 1, 4), cone8: new THREE.ConeGeometry(1, 1, 8), cyl: new THREE.CylinderGeometry(1, 1, 1, 14), oct: new THREE.OctahedronGeometry(1), tor: new THREE.TorusGeometry(1, .09, 8, 36) };
 // The ship points to −z; parts not chosen yet are pale grey
-function buildShip(v) {
-  const b = ship.g; b.clear(); ship.flames = []; ship.spin = [];
+function buildShip(v, S = ship) {
+  const b = S.g; b.clear(); S.flames = []; S.spin = [];
   const C = v.color ? fk.colorOf(v.color) : '#b9c0cc', D = shade(C, .62), W = look.hull('#e3e7ee'), NO = '#8e96a3', P = look.hull(C), PD = look.hull(D), CH = look.metal('#9aa3b0');
   const add = (geo, m, x, y, z, sx = 1, sy = sx, sz = sx, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? look.hull(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; b.add(o); return o; };
   const bx = (w, h, d, m, x, y, z, ry = 0, rz = 0, rx = 0) => { const o = add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz); return o; };
@@ -141,7 +258,7 @@ function buildShip(v) {
   if (N === 'cone') { bx(.62, .46, .3, P, 0, 0, -1); add(GEO.cone4, W, 0, 0, -1.48, .3, .7, .3, -Math.PI / 2, Math.PI / 4); }
   if (N === 'round') add(GEO.sph, W, 0, 0, -.9, .42);
   if (N === 'shark') { bx(.66, .44, .6, PD, 0, .02, -1.1); bx(.6, .1, .5, '#fff', 0, -.24, -1.1); [-.2, 0, .2].forEach(x => bx(.1, .12, .06, '#fff', x, -.16, -1.42)); [-.34, .34].forEach(x => bx(.03, .14, .14, '#fff', x, .1, -1.2)); }
-  if (N === 'drill') ship.spin.push(add(GEO.cone8, CH, 0, 0, -1.3, .36, .9, .36, -Math.PI / 2));
+  if (N === 'drill') S.spin.push(add(GEO.cone8, CH, 0, 0, -1.3, .36, .9, .36, -Math.PI / 2));
   if (N === 'needle') { bx(.5, .36, .3, P, 0, 0, -.98); add(GEO.cone8, CH, 0, 0, -1.75, .12, 1.4, .12, -Math.PI / 2); }
   if (N === 'duck') { bx(.6, .44, .3, P, 0, 0, -.98); bx(.56, .1, .55, '#ffb13d', 0, -.05, -1.35); bx(.5, .08, .5, '#f28c38', 0, -.15, -1.33); }
   if (N === 'cat') { add(GEO.sph, P, 0, 0, -.95, .4); [-1, 1].forEach(s => { add(GEO.cone4, PD, s * .22, .36, -.95, .12, .26, .1); [0, 1].forEach(k => bx(.4, .02, .02, '#ffffff', s * .3, -.02 - k * .07, -1.28, 0, s * (k ? -.15 : .15))); }); bx(.1, .08, .04, '#ff8fbf', 0, .02, -1.35); }
@@ -180,22 +297,22 @@ function buildShip(v) {
     else { add(GEO.cyl, E.nozzle ? look.hull(E.nozzle) : look.metal('#3a404c'), x, y, 1, r * 1.15, .45, r * 1.4, Math.PI / 2); add(GEO.cyl, glowM(fc), x, y, 1.23, r * .8, .02, r * .8, Math.PI / 2); }
     const f = add(GEO.cone8, look.flame(fc, 5), x, y, 1.6, r, .9, r, Math.PI / 2); f.castShadow = false; f.userData.r = r;
     const gs = look.glowSprite(fc, r * 4, 1.2); gs.position.set(x, y, 1.35); b.add(gs);
-    ship.flames.push(f);
+    S.flames.push(f);
   });
 }
 
 // Guns hang under the wings; the shot comes out of their tips
 const shotLook = { laser: '#6dff8a' };
-function buildFighter(v) {
-  buildShip(v);
+function buildFighter(v, S = ship) {
+  buildShip(v, S);
   const g = GUN[v.gun], CH = look.metal('#7d8694');
-  Object.assign(shotLook, g ? { laser: g.laser, e: g.e } : { laser: '#6dff8a', e: null });
+  if (S === ship) Object.assign(shotLook, g ? { laser: g.laser, e: g.e } : { laser: '#6dff8a', e: null });
   if (!g) return;
   const tipC = g.laser && g.laser !== 'rainbow' ? g.laser : g.laser ? '#ffd23f' : '#ffffff';
   [-1, 1].forEach(k => {
-    const barrel = new THREE.Mesh(GEO.cyl, CH); barrel.scale.set(.09, .9, .09); barrel.rotation.x = Math.PI / 2; barrel.position.set(k * .62, -.3, -.35); barrel.castShadow = true; ship.g.add(barrel);
-    const tip = new THREE.Mesh(GEO.sph, look.glow(tipC, 3)); tip.scale.setScalar(.12); tip.position.set(k * .62, -.3, -.82); ship.g.add(tip);
-    if (g.e) { const s = new THREE.Sprite(emojiMat(g.e)); s.scale.setScalar(.36); s.position.set(k * .62, -.3, -.2); ship.g.add(s); }
+    const barrel = new THREE.Mesh(GEO.cyl, CH); barrel.scale.set(.09, .9, .09); barrel.rotation.x = Math.PI / 2; barrel.position.set(k * .62, -.3, -.35); barrel.castShadow = true; S.g.add(barrel);
+    const tip = new THREE.Mesh(GEO.sph, look.glow(tipC, 3)); tip.scale.setScalar(.12); tip.position.set(k * .62, -.3, -.82); S.g.add(tip);
+    if (g.e) { const s = new THREE.Sprite(emojiMat(g.e)); s.scale.setScalar(.36); s.position.set(k * .62, -.3, -.2); S.g.add(s); }
   });
 }
 // one cached sprite material per emoji
@@ -274,6 +391,13 @@ const clouds = [];
 for (let i = 0; i < 8; i++) { const g = new THREE.Group(); [[0, 0, 0, 1.2], [1, -.2, .2, .9], [-1, -.2, -.1, .8]].forEach(([x, y, z, r]) => { const m = new THREE.Mesh(GEO.sph, M('#ffffff')); m.position.set(x, y, z); m.scale.set(r, r * .6, r); g.add(m); }); g.position.set(rand(-14, 14), rand(-3, 4), rand(-14, -6)); pad.add(g); clouds.push(g); }
 const door = fk.liftDoor(1.35); pad.add(door);
 fk.tapDoor($('world'), camera, door, () => state === 'dress');
+// showcase ("present") stage: dark arcade floor with a neon grid and glowing rings
+const showcase = new THREE.Group(); showcase.visible = false; scene.add(showcase);
+{
+  const grid = new THREE.GridHelper(60, 40, '#ff3df0', '#3f2fd1'); grid.position.y = -1.1; showcase.add(grid);
+  [[2.2, '#7dfcff'], [2.8, '#ff3df0']].forEach(([r, c]) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, .04, 8, 64), look.glow(c, 3)); m.rotation.x = Math.PI / 2; m.position.y = -1; showcase.add(m); });
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(2.8, 48), new THREE.MeshBasicMaterial({ color: '#0d1030' })); floor.rotation.x = -Math.PI / 2; floor.position.y = -1.05; showcase.add(floor);
+}
 
 // ── View: the camera looks down; the plane flies in x (left / right) and z (up the screen = −z) ──
 const FOV = 50;
@@ -333,6 +457,7 @@ function addBoss() {
 let state = 'gate', score = 0, hearts = HEARTS, safe = 0, level = 1, bombs = BOMB0, stageT = 0, spawnIn = 1, fireIn = 0, kills = 0, bosses = 0, nextIn = 0;
 let skill = SKILL0, tier = tierOf(SKILL0), bestTier = tier, orbitT = 0, beamT = 0, chooser = null, startTimer = null;
 let sx = 0, sz = 4, bank = 0;
+let shipSpeed = SHIP_SPEED, dmg = 1, spc = 0, spcSaid = false, megaT = 0, megaPop = 0, fighter = CUSTOM;
 const keys = { x: 0, y: 0 };
 const hud = fk.hud('ด่าน');
 const hudLabel = t => { const e = document.querySelector('.f-hud .main span'); if (e) e.textContent = t; };
@@ -341,15 +466,39 @@ function showHud() {
   hud.set('❤️'.repeat(Math.max(0, hearts)) + '🤍'.repeat(HEARTS - Math.max(0, hearts)) + ` ⚡${level}` + (orbitT > 0 ? ' 🛡️' : '') + (beamT > 0 ? ' 🔦' : ''), boss ? Math.max(0, Math.ceil(boss.hp)) : stageI + 1, `${TIERS[tier][0]} ${TIERS[tier][1]} · ⭐ ${total()}`);
   hudLabel(boss ? 'บอส' : 'ด่าน');
   const t = `💣 ×${bombs}`; if ($('bombBtn').textContent !== t) $('bombBtn').textContent = t; $('bombBtn').disabled = !bombs;
+  $('bossbar').classList.toggle('show', !!boss && state === 'run');
+  if (boss) $('bossHp').style.width = Math.max(0, boss.hp / boss.max * 100) + '%';
+  const p = Math.floor(spc), b = $('spBtn');
+  b.style.setProperty('--p', p); b.classList.toggle('ready', p >= 100);
+  const st = SPECIALS[fighter.sp], txt = `${st.e}<small>${p >= 100 ? 'พร้อม!' : p + '%'}</small>`;
+  if (b.innerHTML !== txt) b.innerHTML = txt;
+}
+// floating damage numbers (HTML, so they stay sharp); at most a few dozen at once
+const dmgLayer = document.body, v3 = new THREE.Vector3();
+let dmgN = 0;
+function pop(x, z, n, big) {
+  if (dmgN > 26) return;
+  v3.set(x + rand(-.7, .7), .5, z + rand(-.5, .3)).project(camera);
+  const d = document.createElement('div'); d.className = 'dmg' + (big ? ' big' : '');
+  d.textContent = Math.round(n * rand(85, 115) * (big ? 3 : 1)).toLocaleString('en');
+  d.style.left = (v3.x + 1) / 2 * innerWidth + 'px'; d.style.top = (1 - v3.y) / 2 * innerHeight + 'px';
+  dmgLayer.appendChild(d); dmgN++;
+  setTimeout(() => { d.remove(); dmgN--; }, 700);
+}
+// special move charge: kills and time fill it
+function charge(n) {
+  if (state !== 'run') return;
+  const was = spc; spc = Math.min(100, spc + n);
+  if (was < 100 && spc >= 100 && !spcSaid) { spcSaid = true; const st = SPECIALS[fighter.sp]; fk.caption(`${st.e} ท่าพิเศษพร้อมแล้ว! กดปุ่มกลม`, 1800); kit.tones([660, 880, 1175], .06); }
 }
 // spinning shields, the long beam
 const orbs = [0, 1, 2].map(() => { const m = new THREE.Mesh(GEO.sph, new THREE.MeshBasicMaterial({ color: '#7dfcff' })); m.scale.setScalar(.38); m.visible = false; scene.add(m); return m; });
 const beam = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: '#fff3a0', transparent: true, opacity: .85 })); beam.visible = false; scene.add(beam);
-const beamGlow = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .35, depthWrite: false })); beamGlow.visible = false; scene.add(beamGlow);
+const beamGlow = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: .35, depthWrite: false, toneMapped: false })); beamGlow.visible = false; scene.add(beamGlow);
 function clearAll() {
   [foes, shots, zaps, pickups].forEach(a => a.splice(0).forEach(o => scene.remove(o.g || o.m || o)));
   if (boss) { scene.remove(boss.g); boss = null; }
-  orbitT = beamT = 0;
+  orbitT = beamT = megaT = 0;
 }
 // the skill level: it creeps up while you do well and drops when you get hit
 function setSkill(v) {
@@ -364,14 +513,14 @@ function setSkill(v) {
 function newRun() {
   clearAll(); clearInterval(startTimer);
   score = 0; hearts = HEARTS; safe = 0; level = 1; bombs = BOMB0; stageT = 0; spawnIn = 1.5; fireIn = 0; kills = 0; bosses = 0; nextIn = 0;
-  skill = SKILL0; tier = bestTier = tierOf(SKILL0); stageI = 0; sx = 0; sz = zMax - 2;
-  layGround(); pad.visible = false; haze.visible = true;
+  skill = SKILL0; tier = bestTier = tierOf(SKILL0); stageI = 0; sx = 0; sz = zMax - 2; spc = 50; spcSaid = false;
+  layGround(); pad.visible = false; showcase.visible = false; haze.visible = true; scene.background.set('#8fd3f5');
   state = 'ready'; hud.show(true); $('pads').classList.add('show'); showHud(); camReady = false;
   let n = 3;
   const tick = () => {
     if (fk.paused) return;
     if (n > 0) { fk.banner(n, 750); kit.tones([330], .1); n--; }
-    else { clearInterval(startTimer); state = 'run'; fk.banner('บินเลย! ✈️', 800); kit.tones([262, 392, 523, 784], .08); fk.caption('จอยสติ๊กบินไปมา ปืนยิงเอง เก็บ ⚡ 🛡️ 🔦 💣', 3200); fk.say('Fly with the joystick. Your gun shoots by itself!', 'บังคับด้วยจอยสติ๊ก ปืนยิงเองนะ'); }
+    else { clearInterval(startTimer); state = 'run'; fk.banner('บินเลย! ✈️', 800); kit.tones([262, 392, 523, 784], .08); fk.caption(`จอยสติ๊กบินไปมา ปืนยิงเอง · ปุ่มกลม = ${SPECIALS[fighter.sp].th}`, 3200); fk.say('Fly with the joystick. Your gun shoots by itself!', 'บังคับด้วยจอยสติ๊ก ปืนยิงเองนะ'); }
   };
   tick(); startTimer = setInterval(tick, 850);
 }
@@ -400,7 +549,7 @@ function shoot(x, z, vx = 0) {
     const edge = new THREE.Mesh(kit.UNIT, laserEdge); edge.scale.set(1.6, .5, 1.18); edge.position.y = -.6; m.add(edge);
     const core = new THREE.Mesh(kit.UNIT, laserCore); core.scale.set(.32, .5, .7); core.position.y = .3; m.add(core);
   }
-  m.position.set(x, .3, z); scene.add(m); shots.push({ m, vx });
+  m.position.set(x, .3, z); scene.add(m); shots.push({ m, vx, dmg });
 }
 function fire() {
   const z = sz - 1.1;
@@ -420,10 +569,13 @@ function zap(x, z, vx, vz) {
   }
   const m = new THREE.Sprite(zapMat); m.scale.setScalar(.78); m.position.set(x, .4, z); scene.add(m); zaps.push({ m, vx, vz, t: 0 });
 }
-const ICON = { power: '⚡', orbit: '🛡️', beam: '🔦', bomb: '💣', heart: '❤️', star: '⭐' };
-function drop(kind, x, z) { const m = new THREE.Sprite(emojiMat(ICON[kind])); m.scale.setScalar(kind === 'star' ? .9 : 1.15); m.position.set(x, .5, z); scene.add(m); pickups.push({ m, kind, t: 0 }); }
+const ICON = { power: '⚡', orbit: '🛡️', beam: '🔦', bomb: '💣', heart: '❤️', star: '⭐', mini: '⭐' };
+const PICK_SIZE = { star: .9, mini: .5 };
+function drop(kind, x, z) { const m = new THREE.Sprite(emojiMat(ICON[kind])); m.scale.setScalar(PICK_SIZE[kind] || 1.15); m.position.set(x, .5, z); scene.add(m); pickups.push({ m, kind, t: 0, vx: kind === 'mini' ? rand(-3, 3) : 0, vz: kind === 'mini' ? rand(-4, -1) : 0 }); }
 const randomPower = () => level < 3 && Math.random() < .5 ? 'power' : fk.pick(['power', 'orbit', 'beam']);
+let tinkT = 0;
 function getPick(kind) {
+  if (kind === 'mini') { score += 5; if (performance.now() - tinkT > 60) { tinkT = performance.now(); kit.tones([1320 + rand(0, 300)], .03, 'sine', .035); } return; }
   if (kind === 'power') { if (level < 3) { level++; fk.caption(level === 2 ? '⚡ ปืนคู่!' : '⚡ ปืนสามทาง!', 1300); } else { score += 50; fk.caption('⚡ ปืนเต็มแล้ว ⭐ +50', 1000); } }
   if (kind === 'orbit') { orbitT = ORBIT_TIME; fk.caption('🛡️ โล่หมุนรอบยาน! ชนศัตรูได้เลย', 1600); }
   if (kind === 'beam') { beamT = BEAM_TIME; fk.caption('🔦 ลำแสงยาว!', 1300); }
@@ -435,6 +587,8 @@ function getPick(kind) {
 function killFoe(o, quiet) {
   o.dead = true; scene.remove(o.g); kills++; score += o.pts; setSkill(skill + .012);
   look.boom(o.x, .4, o.z, o.r * 1.2, undefined, { debris: '#5b6472', ring: false }); kit.tones([520, 330], .04, 'square', .06);
+  charge(7);
+  for (let i = 0, n = 1 + (Math.random() < .5); i < n; i++) drop('mini', o.x + rand(-.4, .4), o.z + rand(-.3, .3));
   if (o.wave && waves[o.wave]) { const w = waves[o.wave]; if (++w.killed === w.left && !quiet) drop(randomPower(), o.x, o.z); }
   else if (o.type === 'ufo' && Math.random() < .25) drop(randomPower(), o.x, o.z);
   else if (o.type === 'rock') drop(hearts < HEARTS && Math.random() < .2 ? 'heart' : Math.random() < .14 ? 'bomb' : 'star', o.x, o.z);
@@ -447,14 +601,40 @@ function hurt() {
   else over();
   showHud();
 }
+function blast(radius, bossHit) {
+  foes.forEach(o => { if (!o.dead && Math.hypot(o.x - sx, o.z - sz) < radius) { pop(o.x, o.z, 3, true); killFoe(o, true); } });
+  zaps.splice(0).forEach(z => scene.remove(z.m));
+  if (boss) { boss.hp -= bossHit; pop(boss.g.position.x, boss.g.position.z, bossHit / 3, true); }
+}
 function bomb() {
   if (state !== 'run' || fk.paused || !bombs) return;
   bombs--; fk.banner('💣 ตูม!', 900); kit.tones([150, 120, 90], .1, 'sawtooth', .14);
-  foes.forEach(o => { if (!o.dead && Math.hypot(o.x - sx, o.z - sz) < 9) killFoe(o, true); });
-  zaps.splice(0).forEach(z => scene.remove(z.m));
-  if (boss) boss.hp -= 12;
+  blast(9, 12);
   for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; look.boom(sx + Math.cos(a) * 4, .5, sz + Math.sin(a) * 4, 1, undefined, { debris: false, ring: i % 3 === 0 }); }
   showHud();
+}
+// ── Special moves (the round button, when it is charged to 100%) ──
+function special() {
+  if (state !== 'run' || fk.paused || spc < 100) return;
+  spc = 0; spcSaid = false;
+  const st = SPECIALS[fighter.sp];
+  fk.banner(`${st.e} ${st.th}!`, 1200); kit.tones([392, 523, 659, 784, 1047], .06, 'square', .1);
+  if (fighter.sp === 'beam') megaT = 4.5;
+  if (fighter.sp === 'orbit') orbitT = Math.max(orbitT, 12);
+  if (fighter.sp === 'missile') for (let i = 0; i < 14; i++) setTimeout(() => { if (state === 'run') missile(i); }, i * 70);
+  if (fighter.sp === 'nova') {
+    blast(99, 25 * dmg);
+    for (let i = 0; i < 14; i++) setTimeout(() => look.boom(rand(-W + 1, W - 1), .6, rand(zMin, zMax), 1.4, ['#ffffff', '#9fe8ff', '#ffe066'], { debris: false, ring: i % 2 === 0 }), i * 50);
+  }
+  showHud();
+}
+const missileMat = new THREE.MeshBasicMaterial({ color: '#ff9a3d', toneMapped: false });
+function missile(i) {
+  const m = new THREE.Mesh(kit.UNIT, missileMat); m.scale.set(.2, .2, .7);
+  const tip = new THREE.Mesh(kit.UNIT, laserCore); tip.scale.set(.6, 1.1, .3); tip.position.z = -.45; m.add(tip);
+  const g = look.glowSprite('#ffb13d', 3.2, 1.6); g.position.z = .6; m.add(g);
+  m.position.set(sx + (i % 2 ? -.6 : .6), .4, sz); scene.add(m);
+  shots.push({ m, vx: (i % 2 ? -1 : 1) * rand(5, 9), vz: rand(-6, -2), dmg: dmg * 3, home: true, t: 0 });
 }
 function beatBoss() {
   const { x, z } = boss.g.position;
@@ -468,38 +648,145 @@ function beatBoss() {
   showHud();
 }
 function over() {
-  state = 'over'; hud.show(false); $('pads').classList.remove('show');
+  state = 'over'; hud.show(false); $('pads').classList.remove('show'); $('bossbar').classList.remove('show');
   const record = fk.saveBest('sky', total());
   fk.say(record ? 'New record! Amazing!' : 'Great flying!', record ? 'สถิติใหม่ เก่งมาก' : 'บินเก่งมาก');
   if (record) { kit.cheer(); fx.burst(sx, 1, sz, undefined, 36); }
   setTimeout(() => fk.result({
     emoji: record ? '🏆' : '✈️', title: record ? 'สถิติใหม่!' : 'บินเก่งมาก!',
     lines: [`🎯 ยิงได้ ${kills} ตัว · ชนะบอส ${bosses} ตัว`, `🗺️ บินถึงด่าน ${stageI + 1} (${biome().th})`, `${TIERS[bestTier][0]} เก่งสุดถึงระดับ "${TIERS[bestTier][1]}"`, `⭐ คะแนน ${total()} · 🏆 สูงสุด ${fk.best('sky')}`],
-    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งยาน', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
+    buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🚀 เลือกยาน', white: true, fn: showSelect }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1100);
 }
-function toBuild() { clearAll(); state = 'dress'; pad.visible = true; camReady = false; strips.forEach(s => { s.g.visible = false; }); haze.visible = false; chooser.show(true); }
 const saved = Object.assign({}, fk.load().sky || {});
-fk.mathGate(() => {
-  state = 'dress'; fk.caption('🛠️ สร้างเครื่องบินของเราเอง'); fk.say('Let\'s build your plane!', 'สร้างเครื่องบินเลย');
+const leaveGame = () => { clearAll(); camReady = false; strips.forEach(s => { s.g.visible = false; }); haze.visible = false; hud.show(false); $('pads').classList.remove('show'); };
+function toBuild() {
+  leaveGame(); state = 'dress'; pad.visible = true; showcase.visible = false; scene.background.set('#8fd3f5'); $('sel').classList.remove('show');
+  buildFighter(fk.load().sky || {});
+  fk.caption('🛠️ สร้างเครื่องบินของเราเอง'); fk.say('Let\'s build your plane!', 'สร้างเครื่องบินเลย');
+  if (chooser) { chooser.show(true); return; }
   chooser = fk.chooser({
-    cats: PARTS, value: saved, doneText: '✈️ Start!',
+    cats: PARTS, value: Object.assign({}, fk.load().sky || {}), doneText: '✈️ Start!',
     onPick: (c, id, v) => { buildFighter(v); fk.write({ sky: Object.assign({}, v) }); },
     onComplete: () => { fx.burst(0, .8, 0); kit.cheer(); fk.banner('✈️ พร้อมบิน!'); },
-    onDone: newRun,
+    onDone: v => { thumbs.custom = thumb(v); present(CUSTOM); },
   });
+}
+
+// ── Pictures of each fighter for the cards: drawn once with a small second renderer ──
+const thumbs = {};
+let thumbR = null;
+const thumbScene = new THREE.Scene(), thumbCam = new THREE.PerspectiveCamera(30, 1, .1, 200);
+thumbScene.add(new THREE.HemisphereLight('#ffffff', '#3a4060', 1.8));
+{ const l = new THREE.DirectionalLight('#ffffff', 2.4); l.position.set(3, 8, 5); thumbScene.add(l); }
+function thumb(parts) {
+  try {
+    if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(240, 240, false); thumbR.toneMapping = THREE.ACESFilmicToneMapping; thumbR.toneMappingExposure = 1.15; }
+    const S = { g: new THREE.Group(), flames: [], spin: [] };
+    buildFighter(parts || {}, S); thumbScene.add(S.g);
+    S.g.updateMatrixWorld(true);
+    const bb = new THREE.Box3(); S.g.traverse(o => { if (o.isMesh) bb.expandByObject(o); });
+    const c = bb.getCenter(new THREE.Vector3()), sz3 = bb.getSize(new THREE.Vector3());
+    const r = Math.max(sz3.x, sz3.z) * .5 + .1, dist = r / Math.tan(15 * Math.PI / 180);
+    thumbCam.position.set(c.x, c.y + dist * .93, c.z + dist * .36); thumbCam.lookAt(c);
+    thumbR.render(thumbScene, thumbCam);
+    const url = thumbR.domElement.toDataURL('image/png');
+    thumbScene.remove(S.g);
+    return url;
+  } catch (e) { return ''; }
+}
+function makeThumbs() {
+  FIGHTERS.forEach(f => { if (!thumbs[f.id]) thumbs[f.id] = thumb(f.parts); });
+  if (!thumbs.custom) thumbs.custom = thumb(fk.load().sky || {});
+  if (thumbR) { thumbR.dispose(); thumbR.forceContextLoss(); thumbR = null; }
+}
+
+// ── SELECT YOUR FIGHTER ──
+const SEL_TIME = 15;
+const ALL = () => FIGHTERS.concat([CUSTOM]);
+let pickId = fk.load().skyPick || 'shark', selLeft = SEL_TIME, selTimer = null;
+const fighterById = id => ALL().find(f => f.id === id) || FIGHTERS[0];
+function drawSel() {
+  const grid = $('selGrid'); grid.innerHTML = '';
+  ALL().forEach(f => {
+    const b = document.createElement('button'); b.className = 'card' + (f.custom ? ' custom' : ''); b.style.setProperty('--c', f.c); b.dataset.id = f.id;
+    b.innerHTML = `<img src="${thumbs[f.id] || ''}" alt=""><div class="nm">${f.custom ? '🛠️ ' : ''}${f.en}<span>${f.custom ? 'สร้างยานเอง' : f.th}</span></div>`;
+    b.onclick = () => { if (pickId === f.id) choose(); else cursor(f.id, true); };
+    grid.appendChild(b);
+  });
+}
+const bars = n => Array.from({ length: 10 }, (_, i) => `<i class="${i < n * 2 ? 'on' : ''}"></i>`).join('');
+function cursor(id, sayIt) {
+  pickId = id; const f = fighterById(id), st = SPECIALS[f.sp];
+  document.querySelectorAll('#selGrid .card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
+  const on = document.querySelector('#selGrid .card.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  $('selImg').src = thumbs[id] || ''; $('selSp').innerHTML = bars(f.speed); $('selPw').innerHTML = bars(f.power);
+  $('selSpc').textContent = f.custom ? '🛠️ แต่งยานเองได้ทุกชิ้น · ' + st.e + ' ' + st.th : `ท่าพิเศษ ${st.e} ${st.th}`;
+  if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(f.custom ? 'Build your own!' : f.en, f.custom ? 'สร้างยานเอง' : f.th); selLeft = SEL_TIME; $('selTime').textContent = selLeft; }
+}
+function moveCursor(d) { const list = ALL(), i = list.findIndex(f => f.id === pickId); cursor(list[(i + d + list.length) % list.length].id, true); }
+function showSelect() {
+  leaveGame(); state = 'select'; pad.visible = false; showcase.visible = false; if (chooser) chooser.show(false);
+  makeThumbs(); drawSel(); $('sel').classList.add('show'); cursor(pickId);
+  fk.say('Select your fighter!', 'เลือกยานของเราเลย'); kit.tones([392, 523, 659], .07, 'square', .07);
+  selLeft = SEL_TIME; $('selTime').textContent = selLeft; clearInterval(selTimer);
+  selTimer = setInterval(() => {
+    if (fk.paused || state !== 'select') return;
+    selLeft--; $('selTime').textContent = String(Math.max(0, selLeft)).padStart(2, '0');
+    if (selLeft <= 5 && selLeft > 0) kit.tones([440], .05, 'square', .05);
+    if (selLeft <= 0) choose();
+  }, 1000);
+}
+function choose() {
+  if (state !== 'select') return;
+  clearInterval(selTimer); $('sel').classList.remove('show'); kit.tones([523, 784, 1047], .07, 'square', .08);
+  const f = fighterById(pickId); fk.write({ skyPick: f.id });
+  if (f.custom) toBuild(); else present(f);
+}
+$('selPrev').onclick = () => moveCursor(-1); $('selNext').onclick = () => moveCursor(1); $('selGo').onclick = choose;
+addEventListener('keydown', e => {
+  if (state !== 'select') return;
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 }[e.key];
+  if (d) { e.preventDefault(); moveCursor(d); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); }
 });
+
+// ── The showcase: the chosen fighter spins on a neon stage with its name, then takes off ──
+let presT = 0, launchAt = 0;
+function setFighter(f) {
+  fighter = f;
+  buildFighter(f.custom ? (fk.load().sky || {}) : f.parts);
+  shipSpeed = 6.6 + f.speed * .9;        // speed 1 → 7.5, 5 → 11.1
+  dmg = .8 + f.power * .2;               // power 1 → 1.0, 5 → 1.8
+}
+function present(f) {
+  setFighter(f);
+  state = 'present'; presT = 0; launchAt = 0; camReady = false;
+  pad.visible = false; showcase.visible = true; scene.background.set('#05060f');
+  const st = SPECIALS[f.sp];
+  $('pres').style.setProperty('--c', f.c === '#ffffff' ? '#7dfcff' : f.c);
+  $('presWho').textContent = f.en; $('presSub').textContent = f.th;
+  $('presLine').innerHTML = `<span>⚡ ความเร็ว <b>${f.speed}</b></span><span>💪 พลัง <b>${f.power}</b></span><span>${st.e} <b>${st.th}</b></span>`;
+  $('pres').classList.remove('show'); void $('pres').offsetWidth; $('pres').classList.add('show');
+  kit.tones([392, 523, 659, 784, 659, 784, 1047], .09, 'square', .09);
+  fk.say(`${f.en}! Special move: ${st.en}. Ready?`, `${f.th} ท่าพิเศษ ${st.th} พร้อมไหม`);
+}
+function launch() { if (state === 'present' && !launchAt) { launchAt = presT; $('pres').classList.remove('show'); kit.tones([200, 300, 450, 700, 1000], .05, 'sawtooth', .08); } }
+$('world').addEventListener('pointerdown', () => { if (state === 'present' && presT > .6) launch(); });
+fk.mathGate(showSelect);
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 // ── Controls: joystick (analog), arrows / WASD, 💣 (Space or B) ──
 const joy = fk.joystick($('joy'));
 fk.hold($('bombBtn'), bomb);
+fk.hold($('spBtn'), special);
 const KX = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }, KY = { ArrowUp: 1, w: 1, ArrowDown: -1, s: -1 };
 addEventListener('keydown', e => {
   if (!['run', 'ready'].includes(state)) return;
   if (KX[e.key]) { keys.x = KX[e.key]; e.preventDefault(); }
   if (KY[e.key]) { keys.y = KY[e.key]; e.preventDefault(); }
   if ((e.key === ' ' || e.key === 'b') && !e.repeat) { e.preventDefault(); bomb(); }
+  if ((e.key === 'v' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); special(); }
 });
 addEventListener('keyup', e => { if (KX[e.key] === keys.x) keys.x = 0; if (KY[e.key] === keys.y) keys.y = 0; });
 addEventListener('blur', () => { keys.x = keys.y = 0; });
@@ -512,7 +799,8 @@ function setCam(dt) {
   const inGame = ['ready', 'run', 'over'].includes(state);
   if (!inGame) {
     door.position.set(portrait() ? -1 : -1.7, -.9, portrait() ? -2 : -1.4); door.scale.setScalar(portrait() ? .95 : 1);
-    if (fk.sideTray()) { want.set(1.9, 3, 6.4); tgt.set(1.9, 0, 0); }
+    if (state === 'present') { want.set(0, portrait() ? 3.6 : 2.8, portrait() ? 12.5 : 10); tgt.set(0, portrait() ? -.4 : 0, 0); }
+    else if (fk.sideTray()) { want.set(1.9, 3, 6.4); tgt.set(1.9, 0, 0); }
     else { want.set(0, 3.2, portrait() ? 9.5 : 8); tgt.set(0, portrait() ? -1.6 : -1.1, 0); }
   } else { want.set(0, D, D * .18); tgt.set(0, 0, 0); }
   if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; }
@@ -525,7 +813,7 @@ function game(dt) {
   const run = state === 'run', live = run || state === 'ready';
   if (live) {
     const ix = clamp(joy.x + keys.x, -1, 1), iy = clamp(joy.y + keys.y, -1, 1);
-    sx = clamp(sx + ix * SHIP_SPEED * dt, -W + 1, W - 1); sz = clamp(sz - iy * SHIP_SPEED * dt, zMin, zMax);
+    sx = clamp(sx + ix * shipSpeed * dt, -W + 1, W - 1); sz = clamp(sz - iy * shipSpeed * dt, zMin, zMax);
     bank += (ix * .5 - bank) * (1 - Math.exp(-dt * 8));
     scrollGround(dt);
   }
@@ -538,12 +826,26 @@ function game(dt) {
   if (!boss && stageT < STAGE_LEN) { spawnIn -= dt; if (spawnIn <= 0) { spawnWave(); spawnIn = (2.4 + rand(0, .8)) / (.55 + .45 * skill); } }
   else if (!boss && stageT >= STAGE_LEN && !foes.some(o => !o.dead)) { addBoss(); stageT = -999; }
   fireIn -= dt; if (fireIn <= 0) { fire(); fireIn = FIRE_GAP; }
-  shots.forEach(s => { s.m.position.z -= 24 * dt; s.m.position.x += s.vx * dt; });
+  shots.forEach(s => {
+    if (!s.home) { s.m.position.z -= 24 * dt; s.m.position.x += s.vx * dt; return; }
+    s.t += dt; if (s.t > 3) s.used = true;
+    let tx = null, tz = 0, best = 1e9;
+    if (boss) { tx = boss.g.position.x; tz = boss.g.position.z; }
+    else foes.forEach(o => { if (o.dead) return; const d = Math.hypot(o.x - s.m.position.x, o.z - s.m.position.z); if (d < best) { best = d; tx = o.x; tz = o.z; } });
+    const v = 16, k = 1 - Math.exp(-dt * 6);
+    const [dx, dz] = tx === null ? [0, -1] : [tx - s.m.position.x, tz - s.m.position.z], len = Math.hypot(dx, dz) || 1;
+    s.vx += (dx / len * v - s.vx) * k; s.vz += (dz / len * v - s.vz) * k;
+    s.m.position.x += s.vx * dt; s.m.position.z += s.vz * dt; s.m.rotation.y = Math.atan2(-s.vx, -s.vz);
+  });
   // shields and beam
-  const orbOn = orbitT > 0, beamOn = beamT > 0;
+  megaT = Math.max(0, megaT - dt); charge(dt * 1.5);
+  const orbOn = orbitT > 0, mega = megaT > 0, beamOn = beamT > 0 || mega, bw = mega ? 1.4 : .4;
   orbs.forEach((m, i) => { m.visible = orbOn; if (orbOn) { const a = performance.now() / 1000 * 5 + i * Math.PI * 2 / 3; m.position.set(sx + Math.cos(a) * 1.7, .3, sz + Math.sin(a) * 1.7); } });
   const bTop = zTop(), bLen = Math.max(.1, sz - 1 - bTop);
-  [beam, beamGlow].forEach((m, i) => { m.visible = beamOn; if (beamOn) { m.position.set(sx, .25, sz - 1 - bLen / 2); m.scale.set(i ? 1.2 : .45, .1, bLen); } });
+  [beam, beamGlow].forEach((m, i) => { m.visible = beamOn; if (beamOn) { m.position.set(sx, .25, sz - 1 - bLen / 2); m.scale.set((i ? 1.2 : .45) * (mega ? 2.6 + Math.sin(performance.now() / 40) * .2 : 1), .1, bLen); } });
+  beam.material.color.set(mega ? '#fffbe6' : '#fff3a0'); beamGlow.material.color.set(mega ? '#ff5a1f' : '#ffd23f'); beamGlow.material.opacity = mega ? .6 : .35;
+  if (mega) zaps.forEach(z => { if (Math.abs(z.m.position.x - sx) < bw + .3 && z.m.position.z < sz) z.used = true; });
+  megaPop -= dt;
   // critters
   foes.forEach(o => {
     if (o.dead) return;
@@ -554,8 +856,8 @@ function game(dt) {
     if (o.type === 'jelly') { o.z += o.vz * dt; o.x = o.x0 + Math.sin(o.t * 1.4) * 1.6; }
     if (o.type === 'dart') { if (o.wait > 0) { o.wait -= dt; o.z = zMin - 1 + Math.min(1.5, o.t * 2); if (o.wait <= 0) { const a = Math.atan2(sz - o.z, sx - o.x), v = 8 * sp(); o.vx = Math.cos(a) * v; o.vz = Math.sin(a) * v; o.g.rotation.y = -a + Math.PI / 2; } } else { o.x += o.vx * dt; o.z += o.vz * dt; } }
     o.g.position.set(o.x, 0, o.z);
-    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - o.x) < o.r + .2 && Math.abs(s.m.position.z - o.z) < o.r + .3) { s.used = true; if (--o.hp <= 0) { killFoe(o); break; } else { kit.tones([300], .03, 'square', .05); o.g.scale.setScalar(1.15); } }
-    if (!o.dead && beamOn && Math.abs(o.x - sx) < o.r + .4 && o.z < sz) { o.hp -= 8 * dt; if (o.hp <= 0) killFoe(o); }
+    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - o.x) < o.r + .2 && Math.abs(s.m.position.z - o.z) < o.r + .3) { s.used = true; o.hp -= s.dmg; pop(o.x, o.z, s.dmg, s.home); if (o.hp <= 0) { killFoe(o); break; } else { kit.tones([300], .03, 'square', .05); o.g.scale.setScalar(1.15); } }
+    if (!o.dead && beamOn && Math.abs(o.x - sx) < o.r + bw && o.z < sz) { o.hp -= (mega ? 30 : 8) * dmg * dt; if (o.hp <= 0) { if (mega) pop(o.x, o.z, dmg * 2, true); killFoe(o); } }
     if (!o.dead && orbOn && orbs.some(m => Math.hypot(m.position.x - o.x, m.position.z - o.z) < o.r + .4)) killFoe(o);
     if (!o.dead) { o.g.scale.lerp(new THREE.Vector3(1, 1, 1), .2); if (Math.hypot(o.x - sx, o.z - sz) < o.r + .5) { hurt(); killFoe(o, true); } }
     if (!o.dead && (o.z > HZ + 3 || Math.abs(o.x) > W + 4)) { o.dead = true; scene.remove(o.g); if (o.wave && waves[o.wave]) waves[o.wave].killed = -99; }
@@ -577,8 +879,8 @@ function game(dt) {
       else b.guns.forEach(t => zapAt(bx + t.position.x * b.s, bz + .6, sx, sz, v));
       kit.tones([240, 200], .05, 'square', .06);
     }
-    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - bx) < 2.6 * b.s && Math.abs(s.m.position.z - bz) < 1.5 * b.s) { s.used = true; b.hp--; score += 2; }
-    if (beamOn && Math.abs(bx - sx) < 2.6 * b.s) b.hp -= 6 * dt;
+    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - bx) < 2.6 * b.s && Math.abs(s.m.position.z - bz) < 1.5 * b.s) { s.used = true; b.hp -= s.dmg; score += 2; charge(.4); pop(s.m.position.x, bz + .6, s.dmg, s.home); }
+    if (beamOn && Math.abs(bx - sx) < 2.6 * b.s + (mega ? 1 : 0)) { b.hp -= (mega ? 20 : 6) * dmg * dt; if (megaPop <= 0) { megaPop = .12; pop(sx, bz + .6, dmg * (mega ? 2 : .6), mega); } }
     if (orbOn && orbs.some(m => Math.abs(m.position.x - bx) < 2.6 * b.s && Math.abs(m.position.z - bz) < 1.5 * b.s)) b.hp -= 3 * dt;
     if (Math.abs(sx - bx) < 2.6 * b.s && Math.abs(sz - bz) < 1.4 * b.s) hurt();
     if (b.hp <= 0) beatBoss();
@@ -590,10 +892,16 @@ function game(dt) {
     else if (!z.used && Math.hypot(z.m.position.x - sx, z.m.position.z - sz) < .5) { z.used = true; hurt(); }
   });
   // pick-ups float down
-  pickups.forEach(p => { p.t += dt; p.m.position.z += 2.6 * dt; p.m.scale.setScalar((p.kind === 'star' ? .9 : 1.15) * (1 + Math.sin(p.t * 6) * .08));
+  pickups.forEach(p => {
+    p.t += dt;
+    if (p.kind === 'mini') {
+      if (p.t < .4) { p.m.position.x += p.vx * dt; p.m.position.z += p.vz * dt; p.vx *= .9; p.vz *= .9; }
+      else { const dx = sx - p.m.position.x, dz = sz - p.m.position.z, d = Math.hypot(dx, dz) || 1, v = 6 + p.t * 14; p.m.position.x += dx / d * v * dt; p.m.position.z += dz / d * v * dt; }
+    } else p.m.position.z += 2.6 * dt;
+    p.m.scale.setScalar((PICK_SIZE[p.kind] || 1.15) * (1 + Math.sin(p.t * 6) * .08));
     if (!p.used && Math.hypot(p.m.position.x - sx, p.m.position.z - sz) < 1.1) { p.used = true; getPick(p.kind); } });
   const gone = (arr, test) => { for (let i = arr.length - 1; i >= 0; i--) if (test(arr[i])) { const o = arr.splice(i, 1)[0]; scene.remove(o.g || o.m); } };
-  gone(foes, o => o.dead); gone(shots, s => s.used || s.m.position.z < zTop() - 2);
+  gone(foes, o => o.dead); gone(shots, s => s.used || s.m.position.z < zTop() - 2 || s.m.position.z > HZ + 3 || Math.abs(s.m.position.x) > W + 4);
   gone(zaps, z => z.used || Math.abs(z.m.position.z) > HZ + 4 || Math.abs(z.m.position.x) > W + 4);
   gone(pickups, p => p.used || p.m.position.z > HZ + 3);
   showHud();
@@ -604,13 +912,24 @@ function update(dt, time) {
   if (inGame) {
     craft.scale.setScalar(CRAFT_SCALE); craft.position.set(sx, .2 + Math.sin(time * 3) * .05, sz);
     craft.rotation.set(0, 0, -bank); ship.g.rotation.set(0, 0, 0);
+  } else if (state === 'present') {
+    presT += dt;
+    if (presT > 3.4) launch();
+    craft.scale.setScalar(1);
+    if (!launchAt) { const k = Math.min(1, presT / .6); craft.position.set(0, (1 - k) * 5 + Math.sin(time * 2) * .08, 0); craft.rotation.set(Math.sin(time * 1.4) * .12, presT * 1.4, Math.sin(time * 1.1) * .1); }
+    else {
+      const u = presT - launchAt;                      // turn to face away, then rocket off up and away
+      craft.rotation.set(-.35, Math.PI, 0); craft.position.set(0, u * u * 6, -u * u * 30);
+      if (u > .9) newRun();
+    }
   } else {
     craft.scale.setScalar(1); craft.position.set(0, Math.sin(time * 2) * .08, 0); craft.rotation.set(0, time * .6, 0); ship.g.rotation.set(0, 0, 0);
     clouds.forEach((c, i) => { c.position.x += dt * (.3 + i * .05); if (c.position.x > 16) c.position.x = -16; });
   }
   craft.visible = state !== 'over' || hearts > 0;
   ship.g.visible = !(safe > 0 && Math.sin(time * 26) > .35);
-  ship.flames.forEach((f, i) => { const r = f.userData.r; f.scale.set(r, .9 * ((inGame ? 1 : .5) + Math.sin(time * 34 + i) * .22), r); });
+  const boost = inGame ? 1 : state === 'present' ? (launchAt ? 2.2 : .8) : .5;
+  ship.flames.forEach((f, i) => { const r = f.userData.r; f.scale.set(r, .9 * (boost + Math.sin(time * 34 + i) * .22), r); });
   ship.spin.forEach(m => m.rotateY(dt * 8));
   if (inGame) { sun.position.set(sx + 6, 30, sz + 10); sun.target.position.set(sx, 0, sz); }
   else { sun.position.set(6, 14, 10); sun.target.position.set(0, 0, 0); }
@@ -618,12 +937,13 @@ function update(dt, time) {
   haze.material.opacity = look.quality === 'high' ? .12 : .38;
   fx.update(dt); look.update(dt); setCam(dt);
 }
-buildFighter(saved);
+buildFighter(fighterById(pickId).parts || saved);
 stage.start(update);
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');
 // For tests: run(sec, auto) plays without drawing; auto = slide away from the nearest danger, stay low
-window.__sky = { fk, look, state: () => state, chooser: () => chooser, bomb, foes, zaps, getPick,
+window.__sky = { fk, look, state: () => state, chooser: () => chooser, bomb, foes, zaps, getPick, special, showSelect, cursor, choose, launch, thumbs,
+  charge: n => { spc = n; }, fighter: () => ({ id: fighter.id, speed: shipSpeed, dmg, spc: Math.floor(spc), mega: +megaT.toFixed(1) }),
   info: () => ({ score: total(), hearts, level, bombs, kills, bosses, stage: stageI + 1, boss: boss ? Math.ceil(boss.hp) : 0, skill: +skill.toFixed(2), tier: TIERS[tier][2], bestTier: TIERS[bestTier][2], orbit: +orbitT.toFixed(1), beam: +beamT.toFixed(1) }),
   run(sec, auto, dt = 1 / 60) {
     for (let t = 0; t < sec && state === 'run'; t += dt) {
