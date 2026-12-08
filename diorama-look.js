@@ -408,6 +408,19 @@ export function Diorama(THREE, kit, look) {
         const fil = mesh(g, G('fil', () => new THREE.TorusGeometry(.09, .015, 6, 16, Math.PI)), glowMat('#ff9a3c', '#ff7a1a'), 0, .78, 0, false); void fil;
         h = 1.3; break;
       }
+      case 'puzzle': {           // 🧩 two giant jigsaw pieces clicked together + a question mark
+        const piece = (x, col, knobSide) => {
+          box(g, .5, .5, .16, col, x, .55, 0);
+          ball(g, .1, shiny(col), x + knobSide * .27, .55, 0, 12);     // the knob that sticks out
+          ball(g, .1, shiny(col), x, .82, 0, 12);
+        };
+        piece(-.27, '#3b7dd8', 1); piece(.27, '#f6c445', 0);
+        const q = mesh(g, G('qhook', () => new THREE.TorusGeometry(.13, .045, 8, 18, Math.PI * 1.4)), shiny('#e8553e'), 0, 1.22, .02, false);
+        q.rotation.z = -Math.PI * .45;
+        box(g, .07, .12, .07, '#e8553e', .0, 1.03, .02, false);
+        ball(g, .05, shiny('#e8553e'), 0, .9, .1, 10);
+        h = 1.45; break;
+      }
       case 'gear': {             // ⚙️ two big interlocking gears that turn
         const mk = (r, teeth, col, x, y, sp) => {
           const gr = new THREE.Group(); gr.position.set(x, y, 0); g.add(gr);

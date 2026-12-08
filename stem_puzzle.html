@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧩 บ้านปริศนา — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.0">
+<style>
+  .wrap { max-width: 860px; margin: 0 auto; }
+  /* start: pick a level */
+  .levels { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+  .lv { border: none; background: var(--card); border-radius: 28px; padding: 18px 14px; cursor: pointer; font-family: inherit; color: var(--ink);
+    box-shadow: 0 8px 0 #e6dcc9, 0 14px 22px rgba(46,58,89,.08); text-align: center; animation: s-pop .45s cubic-bezier(.3,1.6,.6,1) both; }
+  .lv:active { transform: translateY(5px); box-shadow: 0 3px 0 #e6dcc9; }
+  .lv .em { font-size: 64px; line-height: 1.1; }
+  .lv b { display: block; font-size: 26px; font-weight: 900; }
+  .lv small { display: block; font-size: 16px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+  .lv .best { margin-top: 8px; font-size: 22px; min-height: 28px; }
+  .intro { text-align: center; margin: 4px 0 18px; }
+  .intro h1 { font-size: clamp(26px, 6vw, 38px); font-weight: 900; }
+  .intro p { color: var(--muted); font-size: 17px; font-weight: 600; }
+
+  /* a question */
+  .q { background: var(--card); border-radius: 28px; padding: 14px 14px 18px; box-shadow: 0 8px 0 #e6dcc9, 0 14px 22px rgba(46,58,89,.08); }
+  .bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .dots { display: flex; gap: 5px; flex: 1; flex-wrap: wrap; }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: #ebe3d3; transition: background .3s, transform .3s; }
+  .dot.now { background: var(--ink); transform: scale(1.25); }
+  .dot.ok { background: var(--green); } .dot.try { background: var(--yellow); }
+  .num { font-weight: 900; font-size: 18px; color: var(--muted); white-space: nowrap; }
+  .hear { border: none; background: #fff; border-radius: 999px; width: 52px; height: 52px; font-size: 24px; cursor: pointer; box-shadow: 0 4px 0 #e6dcc9; }
+  .ask { text-align: center; font-size: clamp(22px, 5vw, 30px); font-weight: 900; line-height: 1.25; margin: 4px 0; }
+  .ask .en { display: block; color: var(--muted); font-size: 16px; font-weight: 600; }
+  .stage { display: block; width: 100%; height: auto; max-height: 38vh; margin: 6px 0 10px; }
+  .stage text, .ch text { font-family: 'Fredoka', 'Noto Sans Thai', sans-serif; font-weight: 700; }
+  .choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 560px) { .choices { grid-template-columns: repeat(2, 1fr); gap: 10px; } .ch svg { aspect-ratio: auto; height: 17vh; }
+    .dot { width: 13px; height: 13px; } .dots { gap: 4px; } .stage { max-height: 44vh; } }
+  .ch { position: relative; border: 4px solid transparent; background: #fff; border-radius: 22px; padding: 6px; cursor: pointer;
+    box-shadow: 0 6px 0 #e6dcc9; transition: transform .12s, border-color .2s, opacity .3s; }
+  .ch:active { transform: translateY(4px); box-shadow: 0 2px 0 #e6dcc9; }
+  .ch svg { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+  .ch .tag { position: absolute; top: 6px; left: 10px; font-weight: 900; color: var(--muted); font-size: 16px; }
+  .ch.no { opacity: .35; animation: shake .12s linear 3; }
+  .ch.yes { border-color: var(--green); background: #eaf7ec; animation: s-pop .4s cubic-bezier(.3,1.6,.6,1); }
+  .ch.hint { border-color: var(--yellow); }
+  .why { text-align: center; min-height: 52px; margin-top: 12px; font-size: 19px; font-weight: 700; }
+  .why .en { display: block; color: var(--muted); font-size: 15px; font-weight: 600; }
+  .next { display: none; margin: 10px auto 0; border: none; background: var(--green); color: #fff; font: 900 22px 'Fredoka','Noto Sans Thai',sans-serif;
+    border-radius: 999px; padding: 14px 38px; box-shadow: 0 6px 0 #3f8a4c; cursor: pointer; }
+  .next.show { display: block; animation: s-pop .4s cubic-bezier(.3,1.6,.6,1); }
+  .next:active { transform: translateY(4px); box-shadow: 0 2px 0 #3f8a4c; }
+
+  /* result */
+  .res { text-align: center; }
+  .res .big { font-size: 72px; letter-spacing: 6px; margin: 6px 0; }
+  .res h2 { font-size: clamp(28px, 7vw, 42px); font-weight: 900; }
+  .res .score { font-size: 22px; font-weight: 700; color: var(--muted); margin: 4px 0 12px; }
+  .res .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 14px 0; text-align: left; }
+  .res .kinds div { background: #fff; border-radius: 16px; padding: 8px 12px; font-weight: 700; font-size: 16px; }
+  .res .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .res .btns button { border: none; border-radius: 999px; padding: 14px 26px; font: 900 20px 'Fredoka','Noto Sans Thai',sans-serif; cursor: pointer; color: #fff; }
+  .again { background: var(--blue); box-shadow: 0 6px 0 #2a5ea8; } .levelsBtn { background: var(--orange); box-shadow: 0 6px 0 #b8662a; }
+  .hide { display: none !important; }
+</style>
+</head>
+<body>
+<script src="voice-kit.js?v=3.4"></script>
+<script src="stem-kit.js?v=3.4"></script>
+<div class="wrap">
+  <section id="start">
+    <div class="intro"><h1>🧩 ปริศนาฝึกสมอง</h1><p>15 ข้อ · ดูให้ดี คิดให้ไว · Brain puzzles</p></div>
+    <div class="levels" id="levels"></div>
+  </section>
+  <section id="play" class="q hide">
+    <div class="bar"><div class="dots" id="dots"></div><span class="num" id="num"></span><button class="hear" id="hear" title="ฟังอีกครั้ง">🔁</button></div>
+    <div class="ask" id="ask"></div>
+    <svg class="stage" id="stage"></svg>
+    <div class="choices" id="choices"></div>
+    <div class="why" id="why"></div>
+    <button class="next" id="next">ข้อต่อไป ➜</button>
+  </section>
+  <section id="result" class="q res hide"></section>
+</div>
+<script>
+/* =========================================================
+   🧩 Puzzle House — IQ-style thinking puzzles (our own, made up fresh every round)
+   A round = 15 questions mixed from 8 kinds:
+     pattern (what comes next) · odd one out · number train · 3×3 grid · counting
+     turning arrow · mirror · balance scale
+   3 levels: 🐣 easy (Grade 1) · 🦊 medium · 🦁 hard (like the Grade 3–6 test the user showed).
+   No losing: a wrong tap fades that card and you try again; after 2 misses the answer glows.
+   ⭐ = right on the first try. Best score per level is saved in summerWorld.v1 → puzzleBest.
+   Test hook: window.__puzzle
+   ========================================================= */
+const { svg, say, el } = Stem;
+Stem.top('🧩', 'บ้านปริศนา', 'PUZZLE HOUSE');
+
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+const COL = { red: '#e8553e', blue: '#3b7dd8', yellow: '#f6c445', green: '#5bb36a', purple: '#8c6bd6', orange: '#f08a3c' };
+const CTH = { red: 'แดง', blue: 'น้ำเงิน', yellow: 'เหลือง', green: 'เขียว', purple: 'ม่วง', orange: 'ส้ม' };
+const SHAPES = ['circle', 'square', 'triangle', 'star', 'heart', 'diamond'];
+const STH = { circle: 'วงกลม', square: 'สี่เหลี่ยม', triangle: 'สามเหลี่ยม', star: 'ดาว', heart: 'หัวใจ', diamond: 'ข้าวหลามตัด' };
+const SEN = { circle: 'circles', square: 'squares', triangle: 'triangles', star: 'stars', heart: 'hearts', diamond: 'diamonds' };
+const colors = Object.keys(COL);
+
+// ── drawing ──
+function shapeAt(p, it, x, y, r) {
+  const fill = COL[it.c] || it.c, k = it.z || 1; r *= k;
+  const g = svg('g', { transform: `translate(${x} ${y}) rotate(${it.rot || 0})` }, p);
+  const A = { fill, stroke: 'rgba(0,0,0,.18)', 'stroke-width': r * .08, 'stroke-linejoin': 'round' };
+  const poly = pts => svg('polygon', Object.assign({ points: pts.map(q => q.map(v => v.toFixed(1)).join(',')).join(' ') }, A), g);
+  switch (it.s) {
+    case 'circle': svg('circle', Object.assign({ r: r * .9 }, A), g); break;
+    case 'square': svg('rect', Object.assign({ x: -r * .8, y: -r * .8, width: r * 1.6, height: r * 1.6, rx: r * .18 }, A), g); break;
+    case 'triangle': poly([[0, -r * .95], [r * .95, r * .75], [-r * .95, r * .75]]); break;
+    case 'diamond': poly([[0, -r], [r * .7, 0], [0, r], [-r * .7, 0]]); break;
+    case 'star': poly([...Array(10)].map((_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .42 : r; return [Math.cos(a) * rr, Math.sin(a) * rr]; })); break;
+    case 'heart': svg('path', Object.assign({ d: `M0 ${r * .85} C ${-r * 1.3} ${-r * .1} ${-r * .6} ${-r * 1.1} 0 ${-r * .4} C ${r * .6} ${-r * 1.1} ${r * 1.3} ${-r * .1} 0 ${r * .85}Z` }, A), g); break;
+    case 'arrow': poly([[0, -r], [r * .75, -r * .1], [r * .3, -r * .1], [r * .3, r * .9], [-r * .3, r * .9], [-r * .3, -r * .1], [-r * .75, -r * .1]]); break;
+  }
+  return g;
+}
+function textAt(p, t, x, y, size, fill = '#2e3a59') {
+  const e = svg('text', { x, y, 'font-size': size, fill, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, p); e.textContent = t; return e;
+}
+function gridAt(p, cells, x, y, w, n = 3) {      // a small n×n board, cells = colour names or null
+  const c = w / n;
+  svg('rect', { x: x - 3, y: y - 3, width: w + 6, height: w + 6, rx: 8, fill: '#2e3a59' }, p);
+  cells.forEach((v, i) => svg('rect', { x: x + (i % n) * c + 2, y: y + Math.floor(i / n) * c + 2, width: c - 4, height: c - 4, rx: 4, fill: v ? COL[v] : '#fff' }, p));
+}
+// any answer item in a 100×100 box
+function drawItem(p, it, cx = 50, cy = 50, r = 34) {
+  if (it.t === 'num') textAt(p, it.v, cx, cy + 2, r * 1.5);
+  else if (it.t === 'grid') gridAt(p, it.cells, cx - r * 1.2, cy - r * 1.2, r * 2.4, it.n);
+  else if (it.t === 'dots') {     // a dot card (hard "odd one out")
+    svg('rect', { x: cx - r * 1.1, y: cy - r * 1.1, width: r * 2.2, height: r * 2.2, rx: r * .3, fill: '#fff', stroke: COL[it.c], 'stroke-width': 4 }, p);
+    [[-1, -1], [1, 1], [1, -1], [-1, 1], [0, 0], [-1, 0], [1, 0]].slice(0, it.n)
+      .forEach(([dx, dy]) => svg('circle', { cx: cx + dx * r * .62, cy: cy + dy * r * .62, r: r * .2, fill: COL[it.c] }, p));
+  }
+  else shapeAt(p, it, cx, cy, r);
+}
+function box(p, x, y, w, h, dashed) {
+  return svg('rect', { x, y, width: w, height: h, rx: 14, fill: dashed ? '#fff7e0' : '#fff', stroke: dashed ? '#f0b429' : '#e6dcc9', 'stroke-width': 3, 'stroke-dasharray': dashed ? '8 6' : '' }, p);
+}
+function qmark(p, x, y, s = 44) { textAt(p, '?', x, y + 2, s, '#f08a3c'); }
+// a row of items with a "?" at the end — fits any length into the stage width
+function rowStage(items, size = 90) {
+  const n = items.length + 1, gap = 10, W = n * (size + gap) + gap, H = size + 20;
+  return st => {
+    st.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    items.forEach((it, i) => { const x = gap + i * (size + gap); box(st, x, 10, size, size); drawItem(st, it, x + size / 2, 10 + size / 2, size * .34); });
+    const x = gap + items.length * (size + gap); box(st, x, 10, size, size, true); qmark(st, x + size / 2, 10 + size / 2);
+  };
+}
+// fill choices up to 4 different items, then shuffle
+function withChoices(answer, wrongs, make) {
+  const list = [answer];
+  for (const w of wrongs) if (list.length < 4 && !list.some(o => same(o, w))) list.push(w);
+  let guard = 0;
+  while (list.length < 4 && guard++ < 200) { const w = make(); if (!list.some(o => same(o, w))) list.push(w); }
+  const order = shuffle(list);
+  return { choices: order, answer: order.findIndex(o => same(o, answer)) };
+}
+const sh = (s, c, more) => Object.assign({ t: 'shape', s, c }, more);
+const num = v => ({ t: 'num', v });
+
+// ── the 8 kinds of puzzle (lv: 0 easy, 1 medium, 2 hard) ──
+const KINDS = {
+  pattern: { th: 'อะไรต่อไป', emoji: '🔮', make(lv) {
+    let unit;
+    const cs = shuffle(colors), ss = shuffle(SHAPES);
+    if (lv === 0) unit = pick([[sh(ss[0], cs[0]), sh(ss[0], cs[1])], [sh(ss[0], cs[0]), sh(ss[1], cs[0])], [sh(ss[0], cs[0]), sh(ss[1], cs[1])]]);
+    else if (lv === 1) unit = pick([[sh(ss[0], cs[0]), sh(ss[1], cs[1]), sh(ss[2], cs[2])], [sh(ss[0], cs[0]), sh(ss[0], cs[0]), sh(ss[1], cs[1])], [sh(ss[0], cs[0]), sh(ss[1], cs[1]), sh(ss[1], cs[1])]]);
+    else unit = pick([
+      [sh(ss[0], cs[0], { z: .55 }), sh(ss[0], cs[0], { z: .8 }), sh(ss[0], cs[0], { z: 1.05 })],
+      [sh(ss[0], cs[0]), sh(ss[1], cs[1]), sh(ss[0], cs[1]), sh(ss[1], cs[0])],
+      [sh(ss[0], cs[0], { rot: 0 }), sh(ss[1], cs[1], { rot: 0 }), sh(ss[0], cs[0], { rot: 0 }), sh(ss[2], cs[2], { rot: 0 })]]);
+    const len = lv === 0 ? 5 : lv === 1 ? 6 : 7, start = rnd(unit.length);
+    const seq = [...Array(len + 1)].map((_, i) => unit[(start + i) % unit.length]);
+    const answer = seq[len];
+    const c = withChoices(answer, unit.concat([sh(answer.s, cs[3], answer.z ? { z: answer.z } : undefined), sh(ss[3], answer.c, answer.z ? { z: answer.z } : undefined)]), () => sh(pick(SHAPES), pick(colors)));
+    return Object.assign(c, { th: 'รูปต่อไปคืออะไร?', en: 'What comes next?', stage: rowStage(seq.slice(0, len)),
+      why: ['ลวดลายซ้ำกันเป็นชุด ๆ ', 'The pattern repeats.'] });
+  } },
+
+  odd: { th: 'ตัวไหนไม่เข้าพวก', emoji: '🙈', make(lv) {
+    const cs = shuffle(colors), ss = shuffle(SHAPES);
+    let group, oddOne, why;
+    if (lv === 0) {
+      if (Math.random() < .5) { group = [0, 1, 2].map(() => sh(ss[0], cs[0])); oddOne = sh(ss[0], cs[1]); why = ['ตัวอื่นเป็นสี' + CTH[cs[0]] + ' หมด', 'The others are all ' + cs[0] + '.']; }
+      else { group = [0, 1, 2].map(() => sh(ss[0], cs[0])); oddOne = sh(ss[1], cs[0]); why = ['ตัวอื่นเป็น' + STH[ss[0]] + ' หมด', 'The others are all ' + SEN[ss[0]] + '.']; }
+    } else if (lv === 1) {
+      // same shape, different colours — one is a different shape
+      group = [0, 1, 2].map(i => sh(ss[0], cs[i])); oddOne = sh(ss[1], cs[rnd(3)]);   // its colour is one the others have — only the shape gives it away
+      why = ['สีไม่สำคัญ ดูที่รูปร่าง: ตัวอื่นเป็น' + STH[ss[0]], 'Colour does not matter — the others are ' + SEN[ss[0]] + '.'];
+    } else if (Math.random() < .5) {
+      // arrows: three point the same way
+      const r0 = pick([0, 90, 180, 270]);
+      group = [0, 1, 2].map(i => sh('arrow', cs[i], { rot: r0 })); oddOne = sh('arrow', cs[rnd(3)], { rot: r0 + pick([90, 180, 270]) });
+      why = ['ลูกศรตัวอื่นชี้ไปทางเดียวกันหมด', 'The other arrows all point the same way.'];
+    } else {
+      // dot cards: three have the same number of dots
+      const n = 3 + rnd(3), m = n + pick([-1, 1]);
+      group = [0, 1, 2].map(i => ({ t: 'dots', n, c: cs[i], seed: i })); oddOne = { t: 'dots', n: m, c: cs[rnd(3)], seed: 9 };
+      why = [`ตัวอื่นมี ${n} จุดเท่ากัน`, `The others all have ${n} dots.`];
+    }
+    const order = shuffle(group.map((g, i) => Object.assign({}, g, { k: i })).concat([Object.assign({}, oddOne, { k: 9 })]));
+    return { th: 'ตัวไหนไม่เหมือนเพื่อน?', en: 'Which one is different?', stage: null, choices: order, answer: order.findIndex(o => o.k === 9), why };
+  } },
+
+  numbers: { th: 'ขบวนตัวเลข', emoji: '🚂', make(lv) {
+    let seq, why;
+    if (lv === 0) {
+      const step = pick([1, 1, 2, -1]), a = step < 0 ? 8 + rnd(10) : 1 + rnd(9);
+      seq = [0, 1, 2, 3, 4].map(i => a + i * step);
+      why = step > 0 ? [`เพิ่มทีละ ${step}`, `It goes up by ${step}.`] : ['ลดทีละ 1', 'It goes down by 1.'];
+    } else if (lv === 1) {
+      const step = pick([2, 5, 10, 3, -2]), a = step < 0 ? 20 + rnd(10) : step * rnd(3);
+      seq = [0, 1, 2, 3, 4].map(i => a + i * step);
+      why = step > 0 ? [`เพิ่มทีละ ${step}`, `It goes up by ${step}.`] : ['ลดทีละ 2', 'It goes down by 2.'];
+    } else {
+      const k = rnd(3);
+      if (k === 0) { const a = 1 + rnd(3); seq = [a]; for (let i = 1; i < 5; i++) seq.push(seq[i - 1] + i); why = ['เพิ่ม 1, 2, 3, 4 … ทีละมากขึ้น', 'It adds 1, then 2, then 3, then 4…']; }
+      else if (k === 1) { const a = pick([1, 2, 3]); seq = [0, 1, 2, 3, 4].map(i => a * 2 ** i); why = ['คูณสองทุกครั้ง (เพิ่มเท่าตัว)', 'It doubles each time.']; }
+      else { const a = 2 + rnd(5), u = pick([3, 4]); seq = [a, a + u, a + u - 1, a + 2 * u - 1, a + 2 * u - 2]; why = [`บวก ${u} ลบ 1 สลับกัน`, `Add ${u}, take away 1, again and again.`]; }
+    }
+    const answer = seq.pop();
+    const c = withChoices(num(answer), [num(answer + 1), num(answer - 1), num(answer + 2), num(seq[seq.length - 1])].filter(x => x.v >= 0), () => num(Math.max(0, answer + rnd(9) - 4)));
+    return Object.assign(c, { th: 'ตัวเลขต่อไปคืออะไร?', en: 'Which number comes next?', why,
+      stage: st => {
+        const n = seq.length + 1, W = n * 110 + 20; st.setAttribute('viewBox', `0 0 ${W} 130`);
+        svg('rect', { x: 10, y: 104, width: W - 20, height: 8, rx: 4, fill: '#c9b99c' }, st);
+        seq.concat(['?']).forEach((v, i) => {
+          const x = 20 + i * 110, last = v === '?';
+          svg('rect', { x, y: 18, width: 96, height: 80, rx: 18, fill: last ? '#fff7e0' : COL[colors[i % 6]], stroke: last ? '#f0b429' : 'none', 'stroke-width': 3, 'stroke-dasharray': last ? '8 6' : '' }, st);
+          [x + 22, x + 74].forEach(wx => svg('circle', { cx: wx, cy: 104, r: 11, fill: '#2e3a59' }, st));
+          textAt(st, v, x + 48, 60, 44, last ? '#f08a3c' : '#fff');
+        });
+      } });
+  } },
+
+  grid: { th: 'ตาราง 3×3', emoji: '🔲', make(lv) {
+    const cs = shuffle(colors).slice(0, 3), ss = shuffle(SHAPES).slice(0, 3);
+    let cell, why;
+    if (lv === 0) { cell = (r, c) => sh(ss[r], cs[r]); why = ['แต่ละแถวเหมือนกันทั้งแถว', 'Each row is all the same.']; }
+    else if (lv === 1) { cell = (r, c) => sh(ss[r], cs[c]); why = ['แถวเดียวกันรูปเดียวกัน · หลักเดียวกันสีเดียวกัน', 'Same row = same shape, same column = same colour.']; }
+    else { cell = (r, c) => sh(ss[(r + c) % 3], cs[(2 * r + c) % 3]); why = ['ทุกแถวและทุกหลักมีรูปละ 1 ครั้ง สีละ 1 ครั้ง', 'Every row and column has each shape once and each colour once.']; }
+    const miss = lv === 0 ? 8 : rnd(9), mr = Math.floor(miss / 3), mc = miss % 3, answer = cell(mr, mc);
+    const c = withChoices(answer, [sh(answer.s, cs.find(x => x !== answer.c)), sh(ss.find(x => x !== answer.s), answer.c), cell((mr + 1) % 3, mc), cell(mr, (mc + 1) % 3)], () => sh(pick(ss), pick(cs)));
+    return Object.assign(c, { th: 'ช่องว่างควรเป็นรูปไหน?', en: 'Which one fills the empty box?', why,
+      stage: st => {
+        st.setAttribute('viewBox', '0 0 300 300');
+        svg('rect', { x: 4, y: 4, width: 292, height: 292, rx: 22, fill: '#efe6d4' }, st);
+        for (let i = 0; i < 9; i++) {
+          const r = Math.floor(i / 3), cc = i % 3, x = 14 + cc * 92, y = 14 + r * 92;
+          box(st, x, y, 84, 84, i === miss);
+          if (i === miss) qmark(st, x + 42, y + 42); else shapeAt(st, cell(r, cc), x + 42, y + 42, 28);
+        }
+      } });
+  } },
+
+  count: { th: 'นับให้ดี', emoji: '🔍', make(lv) {
+    const [t1, t2] = shuffle(SHAPES), tc = pick(colors);
+    const total = lv === 0 ? 10 : lv === 1 ? 14 : 16, n = lv === 0 ? 2 + rnd(4) : 3 + rnd(5);
+    let isHit, hit, ask;
+    if (lv === 0) { isHit = it => it.s === t1; hit = () => sh(t1, pick(colors)); ask = [`มี${STH[t1]}กี่รูป?`, `How many ${SEN[t1]}?`]; }
+    else if (lv === 1) { isHit = it => it.s === t1 && it.c === tc; hit = () => sh(t1, tc); ask = [`มี${STH[t1]}สี${CTH[tc]}กี่รูป?`, `How many ${tc} ${SEN[t1]}?`]; }
+    else { isHit = it => it.s === t1 || it.s === t2; hit = () => sh(pick([t1, t2]), pick(colors)); ask = [`${STH[t1]} กับ ${STH[t2]} รวมกันกี่รูป?`, `${SEN[t1]} and ${SEN[t2]} — how many altogether?`]; }
+    const items = [...Array(n)].map(hit);
+    while (items.length < total) {
+      // medium: some traps with the right shape in another colour
+      const it = lv === 1 && Math.random() < .3 ? sh(t1, pick(colors.filter(c => c !== tc))) : sh(pick(SHAPES), pick(colors));
+      if (!isHit(it)) items.push(it);
+    }
+    const placed = shuffle(items).map(it => Object.assign(it, { rot: rnd(3) * 15 - 15, jx: rnd(13) - 6, jy: rnd(13) - 6 }));
+    const c = withChoices(num(n), [num(n + 1), num(n - 1), num(n + 2)].filter(x => x.v > 0), () => num(1 + rnd(n + 3)));
+    return Object.assign(c, { th: ask[0], en: ask[1], why: [`นับได้ ${n} รูป`, `There are ${n}.`], hits: placed.filter(isHit).length,
+      stage: st => {
+        const cols = lv === 0 ? 5 : 7, rows = Math.ceil(placed.length / cols), W = cols * 80, H = rows * 80;
+        st.setAttribute('viewBox', `-10 -10 ${W + 20} ${H + 20}`);
+        svg('rect', { x: -10, y: -10, width: W + 20, height: H + 20, rx: 22, fill: '#fff' }, st);
+        placed.forEach((it, i) => shapeAt(st, it, (i % cols) * 80 + 40 + it.jx, Math.floor(i / cols) * 80 + 40 + it.jy, 26));
+      } });
+  } },
+
+  turn: { th: 'ลูกศรหมุน', emoji: '🧭', make(lv) {
+    const step = lv === 0 ? 90 : lv === 1 ? pick([45, -90]) : pick([45, 135, -45]);
+    const r0 = rnd(4) * 90, c0 = pick(colors), c1 = pick(colors.filter(c => c !== c0));
+    const col = i => lv === 2 ? (i % 2 ? c1 : c0) : c0;
+    const seq = [0, 1, 2, 3].map(i => sh('arrow', col(i), { rot: (r0 + i * step) % 360 }));
+    const ar = (r0 + 4 * step) % 360, answer = sh('arrow', col(4), { rot: (ar + 360) % 360 });
+    seq.forEach(s => { s.rot = (s.rot + 360) % 360; });
+    const c = withChoices(answer, [sh('arrow', col(4), { rot: (ar + 360 + 90) % 360 }), sh('arrow', col(4), { rot: (ar + 360 + 180) % 360 }), sh('arrow', col(4), { rot: (ar + 360 + 45) % 360 }), sh('arrow', col(3), { rot: (ar + 360) % 360 })],
+      () => sh('arrow', pick([c0, c1]), { rot: rnd(8) * 45 }));
+    const dir = step > 0 ? ['ตามเข็มนาฬิกา', 'clockwise'] : ['ทวนเข็มนาฬิกา', 'anticlockwise'];
+    return Object.assign(c, { th: 'ลูกศรหมุนไปทางไหนต่อ?', en: 'Where does the arrow point next?', stage: rowStage(seq),
+      why: [`หมุน${dir[0]}ทีละ ${Math.abs(step)} องศา` + (lv === 2 ? ' และสลับสี' : ''), `It turns ${Math.abs(step)}° ${dir[1]} each time` + (lv === 2 ? ' and swaps colour.' : '.')] });
+  } },
+
+  mirror: { th: 'ภาพในกระจก', emoji: '🪞', make(lv) {
+    const n = lv === 2 ? 4 : 3, k = lv === 0 ? 3 : lv === 1 ? 4 : 6;
+    const flipH = g => g.map((_, i) => g[Math.floor(i / n) * n + (n - 1 - i % n)]);
+    const flipV = g => g.map((_, i) => g[(n - 1 - Math.floor(i / n)) * n + i % n]);
+    let cells, guard = 0;
+    do {
+      cells = Array(n * n).fill(null); const cs = shuffle(colors).slice(0, lv === 0 ? 1 : 2);
+      shuffle([...Array(n * n).keys()]).slice(0, k).forEach((i, j) => { cells[i] = cs[j % cs.length]; });
+    } while (guard++ < 50 && (same(cells, flipH(cells)) || same(flipH(cells), flipV(cells)) || same(cells, flipV(cells))));
+    const g = cells => ({ t: 'grid', cells, n });
+    const answer = g(flipH(cells));
+    const nudge = () => { const a = flipH(cells).slice(), i = a.findIndex(Boolean), j = a.findIndex(v => !v); a[j] = a[i]; a[i] = null; return a; };
+    const c = withChoices(answer, [g(cells), g(flipV(cells)), g(flipV(flipH(cells))), g(nudge())], () => g(shuffle(cells)));
+    return Object.assign(c, { th: 'ถ้าส่องกระจก จะเห็นภาพไหน?', en: 'What do you see in the mirror?',
+      why: ['ในกระจก ซ้ายกลายเป็นขวา ขวากลายเป็นซ้าย', 'In a mirror, left and right swap.'],
+      stage: st => {
+        st.setAttribute('viewBox', '0 0 420 200');
+        gridAt(st, cells, 30, 20, 160, n);
+        svg('rect', { x: 205, y: 6, width: 14, height: 188, rx: 7, fill: '#9fd6f5' }, st);
+        svg('rect', { x: 208, y: 12, width: 4, height: 176, rx: 2, fill: '#fff', opacity: .8 }, st);
+        svg('rect', { x: 236, y: 20, width: 160, height: 160, rx: 10, fill: '#fff7e0', stroke: '#f0b429', 'stroke-width': 3, 'stroke-dasharray': '8 6' }, st);
+        qmark(st, 316, 100, 70);
+      } });
+  } },
+
+  balance: { th: 'ตาชั่งสมดุล', emoji: '⚖️', make(lv) {
+    const F = shuffle(['🍎', '🍌', '🍓', '🍊', '🍇', '🍐']);
+    const [A, B, C] = F;
+    let scales, ask, ans, why;
+    if (lv === 0) {
+      const k = pick([2, 3]); scales = [[[A], Array(k).fill(B)]];
+      ask = [[A, A], B]; ans = 2 * k; why = [`${A} 1 ลูก = ${B} ${k} ลูก ดังนั้น ${A} 2 ลูก = ${B} ${ans} ลูก`, `One ${A} = ${k} ${B}, so two ${A} = ${ans} ${B}.`];
+    } else if (lv === 1) {
+      const k = 2, m = pick([2, 3]); scales = [[[A], [B, B]], [[B], Array(m).fill(C)]];
+      ask = [[A], C]; ans = k * m; why = [`${A} = ${B}${B} และ ${B} 1 ลูก = ${C} ${m} ลูก → ${A} = ${C} ${ans} ลูก`, `${A} = 2 ${B}, and each ${B} = ${m} ${C}, so ${A} = ${ans} ${C}.`];
+    } else {
+      const b = pick([2, 3]), a = pick([1, 2, 3]); scales = [[[A, B], Array(a + b).fill(C)], [[B], Array(b).fill(C)]];
+      ask = [[A], C]; ans = a; why = [`${A}${B} = ${C} ${a + b} ลูก เอา ${B} ออก (= ${C} ${b}) เหลือ ${A} = ${C} ${a}`, `Take ${B} (= ${b} ${C}) away from ${a + b} ${C}: ${A} = ${a} ${C}.`];
+    }
+    const c = withChoices(num(ans), [num(ans + 1), num(ans - 1), num(ans + 2)].filter(x => x.v > 0), () => num(1 + rnd(ans + 4)));
+    const drawScale = (st, x, y, left, right) => {      // beam at y, pans hang below it
+      svg('rect', { x: x - 6, y, width: 12, height: 70, rx: 6, fill: '#8a6d4b' }, st);
+      svg('rect', { x: x - 34, y: y + 66, width: 68, height: 12, rx: 6, fill: '#8a6d4b' }, st);
+      svg('rect', { x: x - 170, y: y - 5, width: 340, height: 10, rx: 5, fill: '#c9a26b' }, st);
+      svg('circle', { cx: x, cy: y, r: 10, fill: '#f6c445' }, st);
+      [[-120, left], [120, right]].forEach(([dx, fruit]) => {
+        const px = x + dx;
+        svg('line', { x1: px, y1: y, x2: px - 70, y2: y + 40, stroke: '#a88c62', 'stroke-width': 3 }, st);
+        svg('line', { x1: px, y1: y, x2: px + 70, y2: y + 40, stroke: '#a88c62', 'stroke-width': 3 }, st);
+        svg('path', { d: `M${px - 80} ${y + 40} Q${px} ${y + 76} ${px + 80} ${y + 40} Z`, fill: '#e2d3b5' }, st);
+        if (fruit === '?') { qmark(st, px, y + 22, 44); return; }
+        const rows = fruit.length > 4 ? [fruit.slice(0, Math.ceil(fruit.length / 2)), fruit.slice(Math.ceil(fruit.length / 2))] : [fruit];
+        rows.forEach((row, ri) => row.forEach((f, i) => textAt(st, f, px + (i - (row.length - 1) / 2) * 34, y + 28 - (rows.length - 1 - ri) * 30, 32)));
+      });
+    };
+    return Object.assign(c, { th: `${ask[0].join('')} หนักเท่ากับ ${ask[1]} กี่ลูก?`, en: `${ask[0].length > 1 ? 'Two ' : 'One '}${ask[0][0]} weighs the same as how many ${ask[1]}?`, why,
+      stage: st => {
+        const all = scales.concat([[ask[0], '?']]), H = 112;
+        st.setAttribute('viewBox', `0 0 420 ${all.length * H + 4}`);
+        all.forEach((sc, i) => {
+          if (i === all.length - 1 && i) svg('line', { x1: 30, y1: i * H, x2: 390, y2: i * H, stroke: '#e6dcc9', 'stroke-width': 3, 'stroke-dasharray': '6 8' }, st);
+          drawScale(st, 210, i * H + 30, sc[0], sc[1]);
+        });
+      } });
+  } },
+};
+// ── a round ──
+const LEVELS = [
+  { em: '🐣', th: 'ง่าย', en: 'Easy · ป.1' },
+  { em: '🦊', th: 'กลาง', en: 'Medium · ป.2–3' },
+  { em: '🦁', th: 'ยาก', en: 'Hard · ป.4–6' },
+];
+const N = 15;
+let round = null;
+const $ = id => document.getElementById(id);
+
+function makeRound(lv) {
+  const names = Object.keys(KINDS);
+  let order = [];
+  while (order.length < N) order = order.concat(shuffle(names));
+  order = order.slice(0, N);
+  for (let i = 1; i < N; i++) if (order[i] === order[i - 1]) { const j = (i + 2) % N; [order[i], order[j]] = [order[j], order[i]]; }
+  return { lv, i: 0, qs: order.map(k => Object.assign({ kind: k }, KINDS[k].make(lv))), first: [], miss: 0, done: false };
+}
+
+function showStart() {
+  $('start').classList.remove('hide'); $('play').classList.add('hide'); $('result').classList.add('hide');
+  const best = Stem.load().puzzleBest || {};
+  const box_ = $('levels'); box_.innerHTML = '';
+  LEVELS.forEach((L, i) => {
+    const b = el('button', 'lv', box_, `<div class="em">${L.em}</div><b>${L.th}</b><small>${L.en}</small><div class="best">${best[i] != null ? '🏅 ' + best[i] + '/' + N : ''}</div>`);
+    b.style.animationDelay = i * .07 + 's';
+    b.onclick = () => { Stem.pop(); start(i); };
+  });
+  say('Brain puzzles! Pick a level.', 'ปริศนาฝึกสมอง เลือกระดับได้เลย');
+}
+
+function start(lv) {
+  round = makeRound(lv);
+  $('start').classList.add('hide'); $('result').classList.add('hide'); $('play').classList.remove('hide');
+  const d = $('dots'); d.innerHTML = '';
+  for (let i = 0; i < N; i++) el('div', 'dot', d);
+  showQ();
+}
+
+function showQ() {
+  const q = round.qs[round.i];
+  round.miss = 0; round.locked = false;
+  [...$('dots').children].forEach((d, i) => d.classList.toggle('now', i === round.i));
+  $('num').textContent = `${KINDS[q.kind].emoji} ข้อ ${round.i + 1}/${N}`;
+  $('ask').innerHTML = `${q.th}<span class="en">${q.en}</span>`;
+  const st = $('stage'); st.innerHTML = '';
+  st.classList.toggle('hide', !q.stage);
+  if (q.stage) q.stage(st);
+  const ch = $('choices'); ch.innerHTML = '';
+  q.choices.forEach((it, i) => {
+    const b = el('button', 'ch', ch, `<span class="tag">${'กขคง'[i]}</span>`);
+    const s = svg('svg', { viewBox: '0 0 100 100' }, b);
+    drawItem(s, it, 50, 52, 32);
+    b.onclick = () => answer(i, b);
+  });
+  $('why').innerHTML = ''; $('next').classList.remove('show');
+  say(q.en, q.th);
+}
+
+function answer(i, b) {
+  const q = round.qs[round.i];
+  if (round.locked || b.classList.contains('no')) return;
+  const btns = [...$('choices').children];
+  if (i === q.answer) {
+    round.locked = true;
+    b.classList.add('yes');
+    btns.forEach(x => { if (x !== b) x.style.opacity = .35; });
+    const ok = round.miss === 0;
+    round.first[round.i] = ok;
+    $('dots').children[round.i].classList.add(ok ? 'ok' : 'try');
+    $('why').innerHTML = `${ok ? '🎉 ถูกต้อง! ' : '👍 ใช่แล้ว! '}${q.why[0]}<span class="en">${q.why[1]}</span>`;
+    Stem.cheer();
+    say((ok ? 'Correct! ' : 'Yes! ') + q.why[1], (ok ? 'ถูกต้อง! ' : 'ใช่แล้ว! ') + q.why[0]);
+    $('next').textContent = round.i === N - 1 ? 'ดูผล 🏆' : 'ข้อต่อไป ➜';
+    $('next').classList.add('show');
+  } else {
+    round.miss++;
+    b.classList.add('no');
+    Stem.tone([300, 240], .08, 'sine', .15, .2);
+    if (round.miss >= 2) { btns[q.answer].classList.add('hint'); say('Look at the yellow one.', 'ลองดูช่องสีเหลืองนะ'); }
+    else say('Try again!', 'ลองใหม่อีกทีนะ');
+  }
+}
+$('next').onclick = () => { Stem.click(); if (round.i < N - 1) { round.i++; showQ(); } else showResult(); };
+$('hear').onclick = () => { const q = round && round.qs[round.i]; if (q) { Stem.click(); say(q.en, q.th); } };
+
+function showResult() {
+  round.done = true;
+  const score = round.first.filter(Boolean).length;
+  const stars = score >= 13 ? 3 : score >= 9 ? 2 : 1;
+  const save = Stem.load(), best = save.puzzleBest || {};
+  const isBest = best[round.lv] == null || score > best[round.lv];
+  if (isBest) { best[round.lv] = score; Stem.write({ puzzleBest: best }); }
+  const title = stars === 3 ? ['สมองไวสุด ๆ!', 'Super brain!'] : stars === 2 ? ['เก่งมาก!', 'Great thinking!'] : ['ฝึกต่อไปนะ!', 'Keep practising!'];
+  // which kinds went well
+  const by = {};
+  round.qs.forEach((q, i) => { by[q.kind] = by[q.kind] || [0, 0]; by[q.kind][1]++; if (round.first[i]) by[q.kind][0]++; });
+  const r = $('result'); r.innerHTML = '';
+  el('div', 'big', r, '⭐'.repeat(stars) + '<span style="opacity:.25">' + '⭐'.repeat(3 - stars) + '</span>');
+  el('h2', '', r, title[0]);
+  el('div', 'score', r, `ถูกตั้งแต่ครั้งแรก ${score} จาก ${N} ข้อ · ${LEVELS[round.lv].em} ${LEVELS[round.lv].th}${isBest ? ' · 🏅 สถิติใหม่!' : ''}`);
+  const k = el('div', 'kinds', r);
+  Object.keys(by).forEach(n => el('div', '', k, `${KINDS[n].emoji} ${KINDS[n].th} ${'🟢'.repeat(by[n][0])}${'🟡'.repeat(by[n][1] - by[n][0])}`));
+  const bt = el('div', 'btns', r);
+  const again = el('button', 'again', bt, '🔄 เล่นอีกรอบ'); again.onclick = () => { Stem.pop(); start(round.lv); };
+  if (round.lv < 2 && stars === 3) { const up = el('button', 'levelsBtn', bt, `${LEVELS[round.lv + 1].em} ลองระดับ${LEVELS[round.lv + 1].th}`); up.onclick = () => { Stem.pop(); start(round.lv + 1); }; }
+  const lv = el('button', 'levelsBtn', bt, '🧩 เลือกระดับ'); lv.onclick = () => { Stem.click(); showStart(); };
+  $('play').classList.add('hide'); r.classList.remove('hide');
+  Stem.cheer();
+  say(`${title[1]} You got ${score} out of ${N} on the first try.`, `${title[0]} ถูกตั้งแต่ครั้งแรก ${score} จาก ${N} ข้อ`);
+}
+
+window.__puzzle = {
+  start, state: () => round && { lv: round.lv, i: round.i, kind: round.qs[round.i].kind, answer: round.qs[round.i].answer, n: round.qs[round.i].choices.length, done: round.done, first: round.first.slice() },
+  make: (kind, lv) => KINDS[kind].make(lv), tap: i => $('choices').children[i].click(), next: () => $('next').click(),
+};
+showStart();
+</script>
+</body>
+</html>
