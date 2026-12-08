@@ -367,7 +367,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
-import { Diorama } from './diorama-look.js?v=3.1';
+import { Diorama } from './diorama-look.js?v=3.6';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
@@ -416,6 +416,8 @@ const PLACES = [
   { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 11, y: 32, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
   { id: 'weather', href: 'stem_weather.html', emoji: '🌦️', th: 'สถานีอากาศ',    en: 'WEATHER STATION', desc: 'แดด ลม ฝน รุ้ง หิมะ',         x: 50, y: 10,  style: 'shop', color: '#e0f2e9', roof: '#2f9e75' },
   { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 38, y: 28, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
+  // v3.6: IQ-style thinking puzzles (from a "ทดสอบ IQ 15 ข้อ" video the user showed) — has a score, unlike the STEM toys
+  { id: 'puzzle',  href: 'stem_puzzle.html',  emoji: '🧩', th: 'บ้านปริศนา',    en: 'PUZZLE HOUSE',  desc: 'ปริศนาฝึกสมอง 15 ข้อ 3 ระดับ',   x: 21, y: 32, style: 'shop', color: '#d7f0ff', roof: '#1f8fbf' },
 ];
 // How each shophouse looks: floors, the giant mascot on its roof, awning stripes, tile colour
 const LOOKS = {
@@ -440,6 +442,7 @@ const LOOKS = {
   water:    { floors: 2, mascot: 'drop' },
   weather:  { floors: 3, mascot: 'weather' },
   sound:    { floors: 2, mascot: 'speaker' },
+  puzzle:   { floors: 2, mascot: 'puzzle', awning: ['#1f8fbf', '#ffd23f'] },
 };
 // The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
 const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 20, y: 25, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
