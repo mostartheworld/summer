@@ -92,7 +92,7 @@
 
 <div class="w-modal-bg news" id="news">
   <div class="w-card">
-    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver">v3.6.2</span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
+    <div class="head"><h2>🎉 มีอะไรใหม่!</h2><span class="ver" id="newsVer"></span><button class="x" id="newsX" aria-label="ปิด Close">✕</button></div>
     <div id="newsList"></div>
     <div class="btns">
       <button class="w-btn white" id="newsMute">🔇 หยุดเสียง</button>
@@ -115,6 +115,7 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.6.2"></script>
+<script src="news-kit.js?v=3.7"></script>
 <script src="world-kit.js?v=3.4"></script>
 <script src="floor-kit.js?v=3.4"></script>
 <script>
@@ -131,7 +132,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const VERSION = '3.6.2';                 // change this when there is something new → What's New pops up again
+const VERSION = SummerNews.VERSION;     // news-kit.js: change it there when there is something new → What's New pops up again
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const { box, mat } = kit;
@@ -340,25 +341,10 @@ addEventListener('keydown', e => {
 });
 
 // ── What's New: spoken summary, 🔇 stop button, ✕ close ──
+document.getElementById('newsVer').textContent = 'v' + VERSION;
 const news = document.getElementById('news'), newsList = document.getElementById('newsList'), muteBtn = document.getElementById('newsMute');
 // What changed in this version (shown first, then every floor)
-const UPDATES = [
-  { em: '🎙️', b: 'แก้เสียงแหบ + เลือกเสียงเองได้', t: 'เลิกดัดเสียงสูง (ทำให้เสียงแตกแหบบน iPad/iPhone) · บน iPad ใช้เสียง Samantha ได้แล้ว · ปุ่ม 🎙️ บนแถบด้านบนของบ้านปริศนาและบ้าน STEM: กด ▶ ฟังทีละเสียง แตะชื่อเสียงที่ชอบ จำไว้ทุกหน้า · ตาชั่งในบ้านปริศนาพูดชื่อผลไม้ ไม่อ่านอีโมจิแล้ว', sayEn: 'Hello Summer! The voice is clear again. Grown-ups can tap the microphone button to pick a voice.', say: 'เสียงชัดแล้ว ผู้ปกครองกดปุ่มไมค์เพื่อเลือกเสียงที่ชอบได้' },
-  { em: '🎙️', b: 'เสียงภาษาอังกฤษสดใสขึ้น', t: 'เลิกใช้เสียงแหบ ๆ แห้ง ๆ (Eddy, Reed, Grandpa ฯลฯ บน iPhone) · เลือกเสียงผู้หญิงสดใสแทน เช่น Ava, Samantha, Jenny, Ana · พูดเร็วขึ้นนิด เสียงสูงขึ้นนิด ฟังร่าเริงขึ้น', sayEn: 'Hello! My English voice sounds brighter and happier now.', say: 'เสียงภาษาอังกฤษสดใสขึ้นแล้ว' },
-  { em: '🧩', b: 'บ้านปริศนา ฝึกสมอง 15 ข้อ', t: 'บ้านใหม่บนเกาะ (ข้างทางเดินใต้สะพาน ใกล้บ้านน้ำ) · ปริศนาสไตล์แบบทดสอบ IQ 8 แบบ: อะไรต่อไป ตัวไหนไม่เข้าพวก ขบวนตัวเลข ตาราง 3×3 นับให้ดี ลูกศรหมุน ภาพในกระจก ตาชั่ง · 3 ระดับ 🐣 ง่าย (ป.1) 🦊 กลาง 🦁 ยาก (ป.4–6) · สุ่มโจทย์ใหม่ทุกรอบ ตอบผิดลองใหม่ได้ ผิด 2 ครั้งมีใบ้ · ถูกตั้งแต่ครั้งแรกได้ดาว เก็บสถิติไว้', sayEn: 'There is a new Puzzle House on the island! Fifteen brain puzzles: patterns, odd one out, number trains, mirrors and balance scales. Pick easy, medium or hard.', say: 'มีบ้านปริศนาใหม่บนเกาะ ปริศนาฝึกสมอง 15 ข้อ มีอะไรต่อไป ตัวไหนไม่เข้าพวก ขบวนตัวเลข ภาพในกระจก และตาชั่ง เลือกง่าย กลาง หรือยากได้เลย' },
-  { em: '🚝', b: 'เกาะใหญ่ขึ้น + รถไฟฟ้าลอยฟ้า', t: 'ขยายเกาะเกือบ 2 เท่า บ้านห่างกันขึ้น ไม่แออัด · มีรถไฟฟ้า SUMMER LINE วิ่งรอบเกาะบนรางสูง 4 สถานี (ห้องสมุด ศิลปะ หุ่นยนต์ ร้านค้า) · เดินไปที่สถานี เลือกปลายทาง ขึ้นลิฟต์แก้วไปรอรถ แล้วนั่งรถหลังคากระจกไปได้เลย', sayEn: 'The island is bigger now, with more room between the houses. And there is a sky train! Walk to a station, pick where to go, and ride the Summer Line around the island.', say: 'เกาะใหญ่ขึ้นแล้ว บ้านห่างกันขึ้น ไม่แออัด และมีรถไฟฟ้าลอยฟ้าวิ่งรอบเกาะ เดินไปที่สถานี เลือกที่อยากไป แล้วนั่งรถไฟฟ้าไปได้เลย' },
-  { em: '🗣️', b: 'เสียงพูดเป็นธรรมชาติขึ้น', t: 'เลือกเสียงที่ดีที่สุดในเครื่องให้เอง และเลิกตั้งเสียงแหลม เสียงไทยจะฟังเหมือนคนพูดมากขึ้น · บน iPhone โหลดเสียง Kanya (Enhanced) ได้ที่ ตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย', sayEn: 'The voice sounds more natural now. The game picks the best voice on this device.', say: 'เสียงพูดเป็นธรรมชาติขึ้นแล้ว เกมจะเลือกเสียงที่ดีที่สุดในเครื่องให้เอง' },
-  { em: '🚀', b: 'นักบินเวหา: เลือกยานแบบตู้เกม', t: 'หน้า SELECT YOUR FIGHTER มียาน 9 ลำ มีความเร็ว พลัง และท่าพิเศษไม่เหมือนกัน (หรือแต่งยานเองได้) · เลือกแล้วยานขึ้นโชว์บนเวทีนีออน · ในเกมมีตัวเลขดาเมจ ดาวให้เก็บ แถบพลังบอส และปุ่มท่าพิเศษ 🔆 ลำแสงยักษ์ 🚀 จรวดตามเป้า 🛡️ โล่หมุน 💥 ระเบิดทั้งจอ', sayEn: 'Sky Ace has a new arcade screen: select your fighter! Nine ships, each with its own speed, power and special move. Fill the round button, then fire your special!', say: 'นักบินเวหามีหน้าเลือกยานแบบตู้เกมแล้ว มียานเก้าลำ แต่ละลำเร็ว แรง และมีท่าพิเศษไม่เหมือนกัน ชาร์จปุ่มกลมให้เต็ม แล้วปล่อยท่าพิเศษเลย' },
-  { em: '🏦', b: 'ธนาคารเงินไทย ใช้เงินจริง', t: 'ธนบัตร 20 50 100 500 1000 ใส่กรอบบนผนัง · เหรียญ 25 สต. ถึง 10 บาท ภาพจริงทั้งหน้าและหลัง แตะแล้วพลิกดูได้ · โหมดใหม่ 🔄 แลกเงิน: แบงก์ 20 แลกเหรียญ 10 ได้กี่เหรียญ?', sayEn: 'The bank uses real Thai money now! Banknotes hang on the wall and real coins stand on the counter. Tap one to flip it over. New game: change money at the bank.', say: 'ธนาคารใช้เงินไทยของจริงแล้ว มีธนบัตรบนผนัง และเหรียญจริงบนเคาน์เตอร์ แตะแล้วพลิกดูด้านหลังได้ เกมใหม่ แลกเงินที่ธนาคาร' },
-  { em: '🛒', b: 'ร้านค้ามินิมาร์ท', t: 'ชั้นวางของ ตู้น้ำเย็น เครื่องคิดเงินมีจอ · 🍭 ขนม จ่ายด้วยเหรียญ · 🧸 ของเล่น 15–99 บาท จ่ายด้วยธนบัตร แล้วรับเงินทอนเป็นแบงก์กับเหรียญ', sayEn: 'The shop is a mini mart now, with shelves, a drinks fridge and a cash register. Buy snacks with coins, or toys with banknotes, and get your change back.', say: 'ร้านค้ากลายเป็นมินิมาร์ทแล้ว มีชั้นวางของ ตู้น้ำเย็น และเครื่องคิดเงิน ซื้อขนมด้วยเหรียญ หรือซื้อของเล่นด้วยธนบัตร แล้วรับเงินทอน' },
-  { em: '🕹️', b: 'เริ่มที่เกาะ เดินหาตู้เกม', t: 'เปิดมาเจอเกาะเลย · มีตู้เกม 3 ตู้ซ่อนอยู่ (สุ่มใหม่ทุกครั้ง) เดินไปหน้าตู้แล้วเล่นได้เลย · เก็บเหรียญเกม 🪙 ครบ 3 เหรียญ ลิฟต์ไปอาเขตถึงจะเปิด', sayEn: 'Now the adventure starts on the island! Three game cabinets are hidden around town, in new places every time. Find three game coins, and the lift to the arcade opens.', say: 'ตอนนี้เริ่มที่เกาะเลย มีตู้เกมสามตู้ซ่อนอยู่ในเมือง ที่ใหม่ทุกครั้ง เก็บเหรียญเกมให้ครบสามเหรียญ ลิฟต์ไปอาเขตจะเปิด' },
-  { em: '🏝️', b: 'เกาะลอยฟ้า สวยขึ้น', t: 'หมุนลงไปดูใต้เกาะได้ มีหิน รากไม้ คริสตัลเรืองแสง หินลอยรอบเกาะ · พื้นเป็นสนามหญ้ากับทางเดิน ไม่รก · สายไฟน้อยลง', sayEn: 'The island floats in the sky now. Turn it to look underneath: rocks, roots and glowing crystals. The ground is tidy grass and paths, with fewer wires.', say: 'เกาะลอยฟ้าแล้ว หมุนลงไปดูใต้เกาะได้ มีหิน รากไม้ และคริสตัลเรืองแสง พื้นเป็นสนามหญ้ากับทางเดิน สายไฟน้อยลง' },
-  { em: '🏙️', b: 'เกาะใหม่ เมืองจิ๋ว', t: 'ตึกแถวน่ารัก ป้ายร้าน กันสาด เสาไฟ สายไฟ ตุ๊กตุ๊กวิ่งรอบเกาะ · บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร', sayEn: 'The island is a tiny town now! Little shop houses, signs, power poles and a tuk-tuk driving around. Every roof has a giant thing that shows what the house is about.', say: 'เกาะของเรากลายเป็นเมืองจิ๋วแล้ว มีตึกแถว ป้ายร้าน เสาไฟ และตุ๊กตุ๊กวิ่งรอบเกาะ บนหลังคาทุกบ้านมีของยักษ์บอกว่าบ้านนี้เล่นอะไร' },
-  { em: '🔬', b: 'บ้านวิทยาศาสตร์ใหม่ 5 หลัง', t: '💡 บ้านไฟฟ้า · ⚙️ โรงเฟือง · 💧 บ้านน้ำ · 🌦️ สถานีอากาศ · 🔊 บ้านเสียง — กด หมุน เลื่อน แล้วดูว่าเกิดอะไรขึ้น ไม่มีแพ้', sayEn: 'Five new science houses: electricity, gears, water, weather and sound. Press, turn and slide, and see what happens. Nobody loses!', say: 'บ้านวิทยาศาสตร์ใหม่ห้าหลัง บ้านไฟฟ้า โรงเฟือง บ้านน้ำ สถานีอากาศ และบ้านเสียง กด หมุน เลื่อน แล้วดูว่าเกิดอะไรขึ้น ไม่มีแพ้' },
-  { em: '🏡', b: 'ชั้น 1 สมจริงขึ้น', t: 'หลังคากระเบื้อง หน้าต่างกระจก ต้นไม้กลมๆ หญ้า บ่อน้ำระยิบ เกาะหินลอยฟ้า กลางคืนมีไฟถนน · ทุกบ้านข้างในก็สวยขึ้น', sayEn: 'Floor one looks more real now: tiled roofs, glass windows, round trees, a shiny pond, and street lamps at night. Every house inside looks nicer too.', say: 'ชั้นหนึ่งสมจริงขึ้นแล้ว มีหลังคากระเบื้อง หน้าต่างกระจก ต้นไม้ บ่อน้ำ และไฟถนนตอนกลางคืน ข้างในบ้านทุกหลังก็สวยขึ้นด้วย' },
-  { em: '✨', b: 'เกมยานอวกาศสวยขึ้น สมจริงขึ้น', t: 'ยานยิงดาว ตะลุยอวกาศ นักบินเวหา: ยานโลหะ ไฟเครื่องยนต์เรืองแสง เนบิวลา อุกกาบาตหิน ระเบิดมีไฟ', sayEn: 'The space games look more real now: metal ships, glowing engines, colourful space clouds and big fiery explosions.', say: 'เกมยานอวกาศสวยขึ้นแล้ว ยานโลหะ ไฟเรืองแสง เนบิวลา และระเบิดลูกไฟ' },
-  { em: '🧑‍🚀', b: 'เกมใหม่ นักบินอวกาศ', t: 'แต่งชุด หมวก ปีก ไฟเจ็ต แล้วบินขึ้นจากฐานปล่อยจรวด ผ่านเมฆ ไปอวกาศ ผ่านดวงจันทร์', sayEn: 'New game: astronaut! Dress up, then fly from the launch pad up into space and past the Moon.', say: 'เกมใหม่ นักบินอวกาศ แต่งชุดแล้วบินขึ้นไปอวกาศ ผ่านดวงจันทร์' },
-];
+const UPDATES = SummerNews.UPDATES;   // the list lives in news-kit.js (the island shows it too)
 const LINES = [{ sayEn: 'Hello Summer! There are new things in our world.', say: 'สวัสดี Summer! โลกของเรามีของใหม่แล้ว' }]
   .concat(UPDATES.map(u => ({ sayEn: u.sayEn, say: u.say, u })))
   .concat(FLOORS.map(f => ({ sayEn: `Floor ${f.n}, ${f.en.toLowerCase()}. ${f.newsEn}`, say: `ชั้น ${f.n} ${f.th} ${f.news}`, f })))

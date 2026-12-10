@@ -22,7 +22,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Mali:wght@500;700&family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="floor-theme.css">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -260,9 +260,127 @@
   }
   .fallback.show { display: flex; }
   .fallback .big { font-size: 64px; }
+
+  /* ── v3.7 sunrise start: black screen, a white sun rises with the loading, START → the sky turns white → the island fades in ── */
+  #dawn { position: fixed; inset: 0; z-index: 200; background: #000; color: #fff; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 8px; cursor: default; touch-action: manipulation; }
+  #dawn svg { width: min(78vw, 420px); height: auto; overflow: visible; }
+  #dawn .d-line { stroke: #fff; stroke-linecap: round; fill: none; }
+  #dawn .sea { animation: d-sea 2.4s ease-in-out infinite; }
+  #dawn .sea:nth-of-type(2) { animation-delay: -.8s; } #dawn .sea:nth-of-type(3) { animation-delay: -1.6s; }
+  @keyframes d-sea { 50% { transform: translateX(10px); opacity: .35; } }
+  #dawn .bird { animation: d-flap .5s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  @keyframes d-flap { to { transform: scaleY(-.5); } }
+  #dawn .d-text { font-family: 'Amatic SC', 'Mali', cursive; font-size: clamp(24px, 6vw, 34px); letter-spacing: 1px; text-align: center; min-height: 2.6em; transition: opacity .5s; }
+  #dawn .d-text small { display: block; font-family: 'Mali', 'Amatic SC', cursive; font-size: .62em; opacity: .7; letter-spacing: 0; }
+  #dawn .d-start { position: absolute; left: 50%; bottom: 14vh; transform: translateX(-50%); border: none; background: none; color: #fff; cursor: pointer;
+    font-family: 'Amatic SC', cursive; font-size: 68px; line-height: 1; opacity: 0; pointer-events: none; transition: opacity .8s; }
+  #dawn .d-start small { display: block; font-family: 'Mali', cursive; font-size: 20px; opacity: .75; }
+  #dawn.ready .d-text { opacity: 0; }
+  #dawn.ready .d-start { opacity: 1; pointer-events: auto; animation: d-breathe 2.2s ease-in-out infinite; }
+  @keyframes d-breathe { 50% { transform: translateX(-50%) scale(1.06); } }
+  #dawn.go .d-start, #dawn.go .d-text { opacity: 0 !important; pointer-events: none; animation: none; }
+
+  /* What's New on the island (after the sunrise) */
+  #islandNews .modal { text-align: left; }
+  #islandNews h2 { display: flex; align-items: center; gap: 8px; justify-content: center; }
+  #islandNews .ver { font: 700 14px Fredoka, sans-serif; background: #fff3d6; color: #b45309; border-radius: 999px; padding: 3px 10px; }
+  .n-item { display: flex; gap: 12px; align-items: center; border-radius: 18px; padding: 9px 10px; border: 3px solid transparent; margin-top: 6px; }
+  .n-item.now { background: #fff8e6; border-color: #ffd23f; }
+  .n-item .em { font-size: 36px; } .n-item b { font-size: 18px; color: #b45309; } .n-item div { font-size: 15px; line-height: 1.45; }
+  .n-more { display: block; margin: 8px auto 0; border: none; background: none; color: #8a7760; font: 700 16px inherit; font-family: inherit; text-decoration: underline; cursor: pointer; }
 </style>
 </head>
 <body>
+<!-- v3.7 sunrise start (our own take on a minimal black loading screen): the sun rises with the loading %, then START -->
+<div id="dawn">
+  <svg viewBox="0 0 400 280" aria-hidden="true">
+    <defs><clipPath id="dawnSky"><rect id="dawnClip" x="-2000" y="-2000" width="4400" height="2205"/></clipPath></defs>
+    <g id="dawnSun" clip-path="url(#dawnSky)">
+      <g id="dawnRays"></g>
+      <circle id="dawnDisc" cx="200" cy="262" r="46" fill="#fff"/>
+    </g>
+    <g id="dawnSea">
+      <line class="d-line" x1="40" y1="205" x2="360" y2="205" stroke-width="3"/>
+      <line class="d-line sea" x1="150" y1="222" x2="250" y2="222" stroke-width="3" opacity=".7"/>
+      <line class="d-line sea" x1="175" y1="238" x2="225" y2="238" stroke-width="3" opacity=".5"/>
+      <line class="d-line sea" x1="190" y1="252" x2="210" y2="252" stroke-width="3" opacity=".35"/>
+    </g>
+    <g id="dawnBirds">
+      <path class="d-line bird" d="M-9 0 Q-4.5 -6 0 0 Q4.5 -6 9 0" stroke-width="2.4" transform="translate(110 120)"/>
+      <path class="d-line bird" d="M-6 0 Q-3 -4 0 0 Q3 -4 6 0" stroke-width="2" transform="translate(134 106)" style="animation-delay:-.25s"/>
+    </g>
+  </svg>
+  <div class="d-text" id="dawnText">Waking up the sun... 0%<small>กำลังปลุกพระอาทิตย์...</small></div>
+  <button class="d-start" id="dawnStart">START<small>แตะเพื่อเริ่ม</small></button>
+</div>
+<script>
+(function () {
+  var el = document.getElementById('dawn'), show = !window.__fromLift;
+  try { if (sessionStorage.getItem('summerWorld.started') === '1') show = false; } catch (e) {}
+  if (!show) { el.remove(); return; }
+  var disc = document.getElementById('dawnDisc'), rays = document.getElementById('dawnRays'), txt = document.getElementById('dawnText');
+  var birds = document.getElementById('dawnBirds'), sea = document.getElementById('dawnSea'), clip = document.getElementById('dawnClip');
+  var NS = 'http://www.w3.org/2000/svg', R = [];
+  for (var i = 0; i < 12; i++) { var l = document.createElementNS(NS, 'line'); l.setAttribute('class', 'd-line'); l.setAttribute('stroke-width', i % 2 ? 3 : 4); rays.appendChild(l); R.push(l); }
+  var p = 0, t0 = performance.now(), last = t0, phase = 'load', goT = 0, cy = 262, r = 46, done = false;
+  function drawSun(time) {
+    disc.setAttribute('cy', cy); disc.setAttribute('r', r);
+    var spin = time / 9000 * Math.PI * 2, show = Math.min(1, p / 60);
+    R.forEach(function (l, i) {
+      var a = spin + i / R.length * Math.PI * 2, r1 = r + 12, r2 = r + (i % 2 ? 26 : 36) * (.6 + .4 * Math.sin(time / 600 + i));
+      l.setAttribute('x1', 200 + Math.cos(a) * r1); l.setAttribute('y1', cy + Math.sin(a) * r1);
+      l.setAttribute('x2', 200 + Math.cos(a) * r2); l.setAttribute('y2', cy + Math.sin(a) * r2);
+      l.setAttribute('opacity', show * (phase === 'load' ? 1 : Math.max(0, 1 - goT * 2)));
+    });
+  }
+  function go() {
+    if (phase !== 'ready') return;
+    phase = 'rise'; goT = 0; el.classList.add('go');
+    if (window.__islandWake) window.__islandWake();          // first touch: wakes the sound + voice (iPhone needs a tap)
+  }
+  window.__dawn = { go: go, state: function () { return { phase: phase, p: Math.round(p) }; } };
+  document.getElementById('dawnStart').addEventListener('click', go);
+  function frame(now) {
+    if (done) return;
+    var dt = Math.min(.5, (now - last) / 1000); last = now;   // real time, so a slow phone still finishes on time
+    var fb = document.getElementById('fallback');
+    if (fb && fb.classList.contains('show')) { el.remove(); done = true; return; }   // no 3D: let the fallback card show
+    if (phase === 'load' || phase === 'ready') {
+      var target = window.__worldReady ? 100 : 92 * (1 - Math.exp(-(now - t0) / 3500));
+      p += (target - p) * Math.min(1, dt * (window.__worldReady ? 3 : 2));
+      if (window.__worldReady && p > 99.5) p = 100;
+      cy = 262 - p / 100 * 74;                                // from under the sea to just above it
+      if (phase === 'load') {
+        txt.innerHTML = 'Waking up the sun... ' + Math.floor(p) + '%<small>กำลังปลุกพระอาทิตย์...</small>';
+        if (p >= 100) { phase = 'ready'; el.classList.add('ready'); }
+      }
+    } else if (phase === 'rise') {
+      goT += dt / 2.6;                                       // 0 → 1 over 2.6 s
+      var e = Math.min(1, goT);
+      clip.setAttribute('height', 2205 + e * 2000);           // the sea lets go of the sun
+      sea.setAttribute('opacity', Math.max(0, 1 - e * 2.5)); birds.setAttribute('opacity', Math.max(0, 1 - e * 2.5));
+      var up = Math.min(1, e / .45), ease = up * up * (3 - 2 * up);
+      cy = 188 - ease * 58;                                  // up into the sky
+      var grow = Math.max(0, (e - .35) / .65);
+      r = 46 + grow * grow * 2400;                           // the sun fills the whole sky with light
+      var w = Math.round(Math.min(1, Math.max(0, (e - .45) / .5)) * 255);
+      el.style.background = 'rgb(' + w + ',' + w + ',' + w + ')';
+      if (goT >= 1) { phase = 'fade'; goT = 0; el.style.background = '#fff'; el.style.transition = 'opacity 1.4s ease'; el.style.opacity = 0; el.style.pointerEvents = 'none';
+        setTimeout(function () { el.remove(); done = true; if (window.__islandStart) window.__islandStart(); }, 1450); }
+    }
+    drawSun(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+<div id="islandNews" class="modal-bg"><div class="modal">
+  <h2>🎉 มีอะไรใหม่! <span class="ver" id="nVer"></span></h2>
+  <div id="nList"></div>
+  <button class="n-more" id="nMore">ดูทั้งหมด ▾</button>
+  <button class="btn" id="nGo">ไปเลย! ▶</button>
+</div></div>
 <div class="w-fade-in"></div>
 <canvas id="world"></canvas>
 <svg id="link"><line id="linkLine" stroke="#3b2a1a" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 12" /><circle id="linkDot" r="9" fill="#fff" stroke="#3b2a1a" stroke-width="5" /></svg>
@@ -305,7 +423,7 @@
   <button class="down" data-dir="down" aria-label="ถอยหลัง Back">▼</button>
 </div>
 
-<div class="title" id="title">
+<div class="title hide" id="title">   <!-- v3.7: replaced by the sunrise start (#dawn); kept for begin() -->
   <h1>SUMMER'S<br>WORLD</h1>
   <div class="sub">เมืองผจญภัยของ Summer 🏎️</div>
   <div class="sub new">ใหม่! เดินหาตู้เกม 🕹️ 3 ตู้ และเหรียญเกม 🪙 3 เหรียญ<br>เก็บเหรียญครบ ลิฟต์ไปอาเขตจะเปิด!</div>
@@ -345,6 +463,7 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.6.2"></script>
+<script src="news-kit.js?v=3.7"></script>
 <script src="world-kit.js?v=3.4"></script>
 <script src="floor-kit.js?v=3.4"></script>
 <script>
@@ -2034,13 +2153,44 @@ if (window.__fromLift) {              // arriving by lift: white warp light fade
 }
 document.getElementById('startBtn').onclick = begin;
 
+// ── v3.7: after the sunrise, show What's New on the island (once per visit), then begin ──
+window.__islandWake = () => { fk.say('Good morning, Summer!', 'อรุณสวัสดิ์ Summer'); };
+function islandNews(after) {
+  const N = window.SummerNews; if (!N) return after();
+  const bg = document.getElementById('islandNews'), list = document.getElementById('nList'), more = document.getElementById('nMore');
+  document.getElementById('nVer').textContent = 'v' + N.VERSION;
+  const draw = n => {
+    list.innerHTML = '';
+    N.UPDATES.slice(0, n).forEach((u, i) => {
+      const d = document.createElement('div'); d.className = 'n-item' + (i === 0 ? ' now' : '');
+      d.innerHTML = `<span class="em">${u.em}</span><div><b>${u.b}</b><br>${u.t}</div>`; list.appendChild(d);
+    });
+    more.style.display = n < N.UPDATES.length ? '' : 'none';
+  };
+  draw(3);
+  more.onclick = () => { tones([660], .05); draw(N.UPDATES.length); };
+  bg.classList.add('show');
+  fk.say(N.UPDATES[0].sayEn, N.UPDATES[0].say);
+  document.getElementById('nGo').onclick = () => {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    bg.classList.remove('show'); fk.write({ whatsNew: N.VERSION }); after();
+  };
+}
+window.__islandStart = () => islandNews(begin);
+
 // ── Input ──
 const keys = {};
 let lastInput = performance.now();   // after 30 s without touching anything the island slowly spins by itself
 ['pointerdown', 'wheel', 'keydown'].forEach(ev => addEventListener(ev, () => { lastInput = performance.now(); }, { passive: true }));
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', e => {
-  if (!started) { if (e.code === 'Enter' || e.code === 'Space') begin(); return; }
+  if (!started) {
+    if (e.code === 'Enter' || e.code === 'Space') {
+      if (document.getElementById('islandNews').classList.contains('show')) document.getElementById('nGo').click();
+      else if (window.__dawn && document.getElementById('dawn')) window.__dawn.go(); else begin();
+    }
+    return;
+  }
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; player.route = []; e.preventDefault(); }
   if (trip) { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; return; }
   if ((e.code === 'Enter' || e.code === 'Space') && currentPlace) enterPlace(currentPlace);
