@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="stem.css?v=3.0">
+<link rel="stylesheet" href="stem.css?v=3.6.2">
 <style>
   .wrap { max-width: 860px; margin: 0 auto; }
   /* start: pick a level */
@@ -70,8 +70,8 @@
 </style>
 </head>
 <body>
-<script src="voice-kit.js?v=3.6.1"></script>
-<script src="stem-kit.js?v=3.4"></script>
+<script src="voice-kit.js?v=3.6.2"></script>
+<script src="stem-kit.js?v=3.6.2"></script>
 <div class="wrap">
   <section id="start">
     <div class="intro"><h1>🧩 ปริศนาฝึกสมอง</h1><p>15 ข้อ · ดูให้ดี คิดให้ไว · Brain puzzles</p></div>
@@ -98,7 +98,11 @@
    ⭐ = right on the first try. Best score per level is saved in summerWorld.v1 → puzzleBest.
    Test hook: window.__puzzle
    ========================================================= */
-const { svg, say, el } = Stem;
+const { svg, el } = Stem;
+// everything spoken goes through here: no emoji or maths signs reach the voice (they are read out oddly or skipped)
+const clean = t => String(t).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D/gu, '').replace(/→/g, ', ').replace(/[=×°()]/g, ' ').replace(/\s+/g, ' ').trim();
+const say = (en, th) => Stem.say(clean(en), clean(th));
+const askSay = q => q.sayAsk || [q.en, q.th], whySay = q => q.sayWhy || [q.why[1], q.why[0]];
 Stem.top('🧩', 'บ้านปริศนา', 'PUZZLE HOUSE');
 
 const rnd = n => Math.floor(Math.random() * n);
@@ -335,16 +339,29 @@ const KINDS = {
   balance: { th: 'ตาชั่งสมดุล', emoji: '⚖️', make(lv) {
     const F = shuffle(['🍎', '🍌', '🍓', '🍊', '🍇', '🍐']);
     const [A, B, C] = F;
-    let scales, ask, ans, why;
+    // the screen shows fruit pictures; the voice says fruit names (an iPad reads emoji badly — "🍇" came out wrong in Thai)
+    const NM = { '🍎': ['apple', 'apples', 'แอปเปิล'], '🍌': ['banana', 'bananas', 'กล้วย'], '🍓': ['strawberry', 'strawberries', 'สตรอว์เบอร์รี'],
+      '🍊': ['orange', 'oranges', 'ส้ม'], '🍇': ['grape', 'grapes', 'องุ่น'], '🍐': ['pear', 'pears', 'ลูกแพร์'] };
+    const an = (w, A = 'a') => (/^[aeiou]/.test(w) ? A + 'n ' : A + ' ') + w;
+    const en = (f, n) => `${n === 1 ? 'one' : n} ${NM[f][n === 1 ? 0 : 1]}`, th = (f, n) => `${NM[f][2]} ${n} ลูก`;
+    let scales, ask, ans, why, sayAsk, sayWhy;
     if (lv === 0) {
       const k = pick([2, 3]); scales = [[[A], Array(k).fill(B)]];
       ask = [[A, A], B]; ans = 2 * k; why = [`${A} 1 ลูก = ${B} ${k} ลูก ดังนั้น ${A} 2 ลูก = ${B} ${ans} ลูก`, `One ${A} = ${k} ${B}, so two ${A} = ${ans} ${B}.`];
+      sayAsk = [`Two ${NM[A][1]} weigh the same as how many ${NM[B][1]}?`, `${th(A, 2)} หนักเท่ากับ${NM[B][2]}กี่ลูก`];
+      sayWhy = [`${en(A, 1)} weighs the same as ${en(B, k)}, so two ${NM[A][1]} weigh the same as ${en(B, ans)}.`, `${th(A, 1)} หนักเท่ากับ${th(B, k)} ดังนั้น${th(A, 2)} หนักเท่ากับ${th(B, ans)}`];
     } else if (lv === 1) {
       const k = 2, m = pick([2, 3]); scales = [[[A], [B, B]], [[B], Array(m).fill(C)]];
       ask = [[A], C]; ans = k * m; why = [`${A} = ${B}${B} และ ${B} 1 ลูก = ${C} ${m} ลูก → ${A} = ${C} ${ans} ลูก`, `${A} = 2 ${B}, and each ${B} = ${m} ${C}, so ${A} = ${ans} ${C}.`];
+      sayAsk = [`One ${NM[A][0]} weighs the same as how many ${NM[C][1]}?`, `${th(A, 1)} หนักเท่ากับ${NM[C][2]}กี่ลูก`];
+      sayWhy = [`${en(A, 1)} weighs the same as ${en(B, 2)}, and each ${NM[B][0]} weighs the same as ${en(C, m)}. So ${en(A, 1)} weighs the same as ${en(C, ans)}.`,
+        `${th(A, 1)} หนักเท่ากับ${th(B, 2)} และ${th(B, 1)} หนักเท่ากับ${th(C, m)} ดังนั้น${th(A, 1)} หนักเท่ากับ${th(C, ans)}`];
     } else {
       const b = pick([2, 3]), a = pick([1, 2, 3]); scales = [[[A, B], Array(a + b).fill(C)], [[B], Array(b).fill(C)]];
       ask = [[A], C]; ans = a; why = [`${A}${B} = ${C} ${a + b} ลูก เอา ${B} ออก (= ${C} ${b}) เหลือ ${A} = ${C} ${a}`, `Take ${B} (= ${b} ${C}) away from ${a + b} ${C}: ${A} = ${a} ${C}.`];
+      sayAsk = [`One ${NM[A][0]} weighs the same as how many ${NM[C][1]}?`, `${th(A, 1)} หนักเท่ากับ${NM[C][2]}กี่ลูก`];
+      sayWhy = [`${an(NM[A][0], 'A')} and ${an(NM[B][0])} weigh the same as ${en(C, a + b)}. The ${NM[B][0]} is ${en(C, b)}, so the ${NM[A][0]} is ${en(C, a)}.`,
+        `${NM[A][2]}กับ${NM[B][2]} หนักเท่ากับ${th(C, a + b)} ${NM[B][2]}หนักเท่ากับ${th(C, b)} ดังนั้น${NM[A][2]}หนักเท่ากับ${th(C, a)}`];
     }
     const c = withChoices(num(ans), [num(ans + 1), num(ans - 1), num(ans + 2)].filter(x => x.v > 0), () => num(1 + rnd(ans + 4)));
     const drawScale = (st, x, y, left, right) => {      // beam at y, pans hang below it
@@ -362,7 +379,7 @@ const KINDS = {
         rows.forEach((row, ri) => row.forEach((f, i) => textAt(st, f, px + (i - (row.length - 1) / 2) * 34, y + 28 - (rows.length - 1 - ri) * 30, 32)));
       });
     };
-    return Object.assign(c, { th: `${ask[0].join('')} หนักเท่ากับ ${ask[1]} กี่ลูก?`, en: `${ask[0].length > 1 ? 'Two ' : 'One '}${ask[0][0]} weighs the same as how many ${ask[1]}?`, why,
+    return Object.assign(c, { th: `${ask[0].join('')} หนักเท่ากับ ${ask[1]} กี่ลูก?`, en: `${ask[0].length > 1 ? 'Two ' : 'One '}${ask[0][0]} weighs the same as how many ${ask[1]}?`, why, sayAsk, sayWhy,
       stage: st => {
         const all = scales.concat([[ask[0], '?']]), H = 112;
         st.setAttribute('viewBox', `0 0 420 ${all.length * H + 4}`);
@@ -429,7 +446,7 @@ function showQ() {
     b.onclick = () => answer(i, b);
   });
   $('why').innerHTML = ''; $('next').classList.remove('show');
-  say(q.en, q.th);
+  say(...askSay(q));
 }
 
 function answer(i, b) {
@@ -445,7 +462,7 @@ function answer(i, b) {
     $('dots').children[round.i].classList.add(ok ? 'ok' : 'try');
     $('why').innerHTML = `${ok ? '🎉 ถูกต้อง! ' : '👍 ใช่แล้ว! '}${q.why[0]}<span class="en">${q.why[1]}</span>`;
     Stem.cheer();
-    say((ok ? 'Correct! ' : 'Yes! ') + q.why[1], (ok ? 'ถูกต้อง! ' : 'ใช่แล้ว! ') + q.why[0]);
+    say((ok ? 'Correct! ' : 'Yes! ') + whySay(q)[0], (ok ? 'ถูกต้อง! ' : 'ใช่แล้ว! ') + whySay(q)[1]);
     $('next').textContent = round.i === N - 1 ? 'ดูผล 🏆' : 'ข้อต่อไป ➜';
     $('next').classList.add('show');
   } else {
@@ -457,7 +474,7 @@ function answer(i, b) {
   }
 }
 $('next').onclick = () => { Stem.click(); if (round.i < N - 1) { round.i++; showQ(); } else showResult(); };
-$('hear').onclick = () => { const q = round && round.qs[round.i]; if (q) { Stem.click(); say(q.en, q.th); } };
+$('hear').onclick = () => { const q = round && round.qs[round.i]; if (q) { Stem.click(); say(...askSay(q)); } };
 
 function showResult() {
   round.done = true;
@@ -487,7 +504,7 @@ function showResult() {
 
 window.__puzzle = {
   start, state: () => round && { lv: round.lv, i: round.i, kind: round.qs[round.i].kind, answer: round.qs[round.i].answer, n: round.qs[round.i].choices.length, done: round.done, first: round.first.slice() },
-  make: (kind, lv) => KINDS[kind].make(lv), tap: i => $('choices').children[i].click(), next: () => $('next').click(),
+  make: (kind, lv) => KINDS[kind].make(lv), clean, askSay, whySay, tap: i => $('choices').children[i].click(), next: () => $('next').click(),
 };
 showStart();
 </script>

@@ -87,6 +87,10 @@
     const showLang = () => { lang.textContent = voice() === 'th' ? 'ไทย' : 'EN'; };
     lang.onclick = () => { write({ voice: voice() === 'th' ? 'en' : 'th' }); showLang(); tone([660], .06); lastSay = ''; say('I will speak English', 'พูดภาษาไทยนะ'); };
     showLang();
+    if (window.SummerVoice && SummerVoice.picker) {
+      const mic = el('button', 's-pill s-icon', icons, '🎙️'); mic.title = 'เลือกเสียงพูด Choose the voice';
+      mic.onclick = () => SummerVoice.picker(voice());
+    }
     const snd = el('button', 's-pill s-icon', icons); snd.title = 'เปิด/ปิดเสียง Sound';
     const showSnd = () => { snd.textContent = soundOn() ? '🔊' : '🔇'; };
     snd.onclick = () => { write({ sound: !soundOn() }); showSnd(); if (!soundOn()) speechSynthesis.cancel(); };

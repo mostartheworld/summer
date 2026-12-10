@@ -6,6 +6,7 @@
    Why: the old setting (no voice chosen, pitch 1.2) made Thai sound robotic. Pitch stays at 1 now, and the best voice wins:
    Edge "Achara / Premwadee Online (Natural)", iPhone "Premium / Enhanced" voices (Settings → Accessibility → Spoken Content
    → Voices → Thai → Kanya Enhanced), Google voices on Android / Chrome, then whatever Thai voice exists.
+     SummerVoice.picker('en' | 'th')          open the 🎙️ voice chooser (hear each voice, tap one to keep it)
    ========================================================= */
 (function () {
   if (window.SummerVoice) return;
@@ -25,16 +26,74 @@
       + (/Premium/i.test(v.name) ? 45 : 0) + (/Natural|Neural|Online/i.test(v.name) ? 40 : 0)
       + (/Enhanced|Siri/i.test(v.name) ? 35 : 0) + (/Google US English|Google UK English Female/i.test(v.name) ? 30 : 0)
       + (/Fred|Ralph|Alex|Daniel|Tom|Aaron|Arthur|Gordon|Guy|Davis|Tony|Evan|Nathan|Male/i.test(v.name) ? -25 : 0)
-      + (/compact|eSpeak|Eloquence|Eddy|Reed|Rocko|Sandy|Shelley|Flo\b|Grandma|Grandpa|Albert|Zarvox|Bad News|Bells|Whisper|Trinoids|Cellos|Bubbles|Boing|Jester|Organ|Superstar|Wobble|Junior|Kathy|Princess/i.test(v.name + ' ' + (v.voiceURI || '')) ? -120 : 0),
+      // "compact" = the small built-in copy of a normal voice (iPad Samantha is one) — fine, just not the best
+      + (/compact/i.test(v.name + ' ' + (v.voiceURI || '')) ? -15 : 0)
+      + (/eSpeak|Eloquence|Eddy|Reed|Rocko|Sandy|Shelley|Flo\b|Grandma|Grandpa|Albert|Zarvox|Bad News|Bells|Whisper|Trinoids|Cellos|Bubbles|Boing|Jester|Organ|Superstar|Wobble|Junior|Kathy|Princess/i.test(v.name + ' ' + (v.voiceURI || '')) ? -120 : 0),
   };
+  // a grown-up can pick the voice by ear (🎙️ button) — saved in the shared save as voiceEn / voiceTh
+  const KEY = 'summerWorld.v1';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+  const chosen = l => load()[l === 'th' ? 'voiceTh' : 'voiceEn'] || '';
+  function choose(l, name) {
+    const s = load(); s[l === 'th' ? 'voiceTh' : 'voiceEn'] = name || '';
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    pick();
+  }
   function pick() {
     if (!('speechSynthesis' in window)) return;
     const vs = speechSynthesis.getVoices();
     ['th', 'en'].forEach(l => {
-      let top = null, s0 = 0;
+      let top = null, s0 = -500;           // any voice in the language beats "let the browser decide"
       vs.forEach(v => { const s = score[l](v); if (s > s0) { s0 = s; top = v; } });
-      best[l] = top;
+      const mine = chosen(l), own = mine && vs.find(v => v.name === mine);
+      best[l] = own || top;
     });
+  }
+  // 🎙️ the voice picker: every voice in that language, best first; ▶ to hear it, tap the name to use it
+  function picker(lang = 'en') {
+    if (!('speechSynthesis' in window)) return;
+    pick();
+    const old = document.getElementById('sv-pick'); if (old) old.remove();
+    const bg = document.createElement('div'); bg.id = 'sv-pick';
+    bg.style.cssText = 'position:fixed;inset:0;z-index:999;background:rgba(30,35,50,.55);display:flex;align-items:center;justify-content:center;padding:14px;font-family:Fredoka,"Noto Sans Thai",sans-serif';
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#fffaf1;border-radius:26px;width:min(460px,100%);max-height:86vh;overflow:auto;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);color:#2e3a59';
+    bg.appendChild(card);
+    const sample = { en: 'Hello Summer! Which one comes next?', th: 'สวัสดีซัมเมอร์ รูปต่อไปคืออะไร' };
+    const hear = v => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sample[lang]); u.lang = lang === 'th' ? 'th-TH' : 'en-US'; if (v) try { u.voice = v; } catch (e) {} u.pitch = 1; u.rate = lang === 'en' ? 1 : .95; speechSynthesis.speak(u); };
+    const draw = () => {
+      const vs = speechSynthesis.getVoices().filter(v => score[lang](v) > -500).sort((a, b) => score[lang](b) - score[lang](a));
+      const mine = chosen(lang);
+      card.innerHTML = '';
+      const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px';
+      head.innerHTML = `<b style="flex:1;font-size:22px">🎙️ เลือกเสียง${lang === 'th' ? 'ภาษาไทย' : 'ภาษาอังกฤษ'}</b>`;
+      const sw = document.createElement('button'); sw.textContent = lang === 'th' ? 'EN' : 'ไทย';
+      const x = document.createElement('button'); x.textContent = '✕';
+      [sw, x].forEach(b => { b.style.cssText = 'border:none;background:#fff;border-radius:999px;min-width:48px;height:48px;font:700 18px inherit;font-family:inherit;box-shadow:0 4px 0 #e6dcc9;cursor:pointer'; head.appendChild(b); });
+      sw.onclick = () => { lang = lang === 'th' ? 'en' : 'th'; draw(); };
+      x.onclick = () => { speechSynthesis.cancel(); bg.remove(); };
+      card.appendChild(head);
+      const tip = document.createElement('div'); tip.style.cssText = 'font-size:15px;color:#8a8fa3;margin-bottom:10px;font-weight:600';
+      tip.textContent = 'กด ▶ ฟังก่อน แล้วแตะชื่อเสียงที่ชอบ · เสียงที่ดีที่สุดโหลดเพิ่มได้ใน ตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง';
+      card.appendChild(tip);
+      const row = (label, v, on) => {
+        const r = document.createElement('div');
+        r.style.cssText = `display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border-radius:16px;background:${on ? '#eaf7ec' : '#fff'};border:3px solid ${on ? '#5bb36a' : 'transparent'}`;
+        const play = document.createElement('button'); play.textContent = '▶';
+        play.style.cssText = 'border:none;background:#3b7dd8;color:#fff;border-radius:50%;width:44px;height:44px;font-size:18px;cursor:pointer;flex:none';
+        const nm = document.createElement('button'); nm.innerHTML = label;
+        nm.style.cssText = 'flex:1;text-align:left;border:none;background:none;font-family:inherit;font-size:17px;font-weight:700;color:#2e3a59;cursor:pointer;padding:6px';
+        play.onclick = () => hear(v || best[lang]);
+        nm.onclick = () => { choose(lang, v ? v.name : ''); hear(v || best[lang]); draw(); };
+        r.append(play, nm); card.appendChild(r);
+      };
+      row(`✨ อัตโนมัติ <small style="color:#8a8fa3">(${(best[lang] && !mine ? best[lang].name : 'เลือกให้เอง')})</small>`, null, !mine);
+      vs.forEach(v => row(`${v.name} <small style="color:#8a8fa3">${v.lang}${v.localService === false ? ' · ออนไลน์' : ''}${score[lang](v) < 0 ? ' · แหบ/แข็ง' : ''}</small>`, v, v.name === mine));
+      if (!vs.length) { const n = document.createElement('div'); n.textContent = 'เครื่องนี้ไม่มีเสียงภาษานี้'; card.appendChild(n); }
+    };
+    draw();
+    bg.addEventListener('click', e => { if (e.target === bg) { speechSynthesis.cancel(); bg.remove(); } });
+    document.body.appendChild(bg);
   }
   if ('speechSynthesis' in window) { pick(); speechSynthesis.addEventListener('voiceschanged', pick); }
   window.SummerVoice = {
@@ -42,10 +101,12 @@
       if (!best[lang]) pick();
       u.lang = lang === 'th' ? 'th-TH' : 'en-US';
       if (best[lang]) try { u.voice = best[lang]; } catch (e) {}
-      // Thai stays at pitch 1 (higher sounded robotic). English gets a little lift and pace so it sounds bright, not tired.
-      if (lang === 'en') { u.rate = Math.max(rate, 1); u.pitch = 1.12; } else { u.rate = rate; u.pitch = 1; }
+      // pitch stays exactly 1: on iPhone/iPad any other pitch is done by bending the sound, which makes it rough and hoarse
+      // (pitch 1.2 made Thai robotic, pitch 1.12 made English hoarse). English just gets a livelier pace.
+      u.pitch = 1; u.rate = lang === 'en' ? Math.max(rate, 1) : rate;
       return u;
     },
     name: lang => (best[lang] ? best[lang].name : '(default)'),
+    choose, picker,
   };
 })();
