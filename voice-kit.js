@@ -1,6 +1,6 @@
 /* =========================================================
    voice-kit.js — picks the most natural voice the phone / computer has, for every page
-   Classic script, load it before the other kits:  <script src="voice-kit.js?v=3.6.1"></script>
+   Classic script, load it before the other kits:  <script src="voice-kit.js?v=3.7.1"></script>
      SummerVoice.tune(u, 'th' | 'en', rate?)  set voice, language, rate and a natural pitch on a SpeechSynthesisUtterance
      SummerVoice.name('th')                   the voice in use (for checking)
    Why: the old setting (no voice chosen, pitch 1.2) made Thai sound robotic. Pitch stays at 1 now, and the best voice wins:
@@ -12,11 +12,14 @@
   if (window.SummerVoice) return;
   const best = { th: null, en: null };
   const score = {
+    // Thai: a young, bright female voice (the user asked for "a teenage girl, not AI"). Female neural/premium voices first
+    // (Edge Premwadee / Achara Online Natural, iPhone Kanya Premium/Enhanced, Google), male voices (Niwat, Pattara) pushed down.
     th: v => (/^th/i.test(v.lang) ? 100 : -999)
-      + (/Achara/i.test(v.name) ? 60 : 0) + (/Premwadee|Niwat/i.test(v.name) ? 50 : 0)
+      + (/Premwadee/i.test(v.name) ? 70 : 0) + (/Achara/i.test(v.name) ? 60 : 0)
       + (/Premium/i.test(v.name) ? 45 : 0) + (/Natural|Neural|Online/i.test(v.name) ? 40 : 0)
       + (/Enhanced|Siri/i.test(v.name) ? 35 : 0) + (/Google/i.test(v.name) ? 25 : 0)
-      + (/network/i.test(v.voiceURI || '') ? 15 : 0) + (/Kanya|Narisa/i.test(v.name) ? 10 : 0)
+      + (/network/i.test(v.voiceURI || '') ? 15 : 0) + (/Kanya|Narisa|Female|หญิง/i.test(v.name) ? 20 : 0)
+      + (/Niwat|Pattara|Male|ชาย/i.test(v.name) ? -80 : 0)
       + (/compact|eSpeak/i.test(v.name + (v.voiceURI || '')) ? -40 : 0),
     // English: a bright, warm female voice. Kid-friendly first (Edge "Ana" is a child voice), then the iPhone/Mac
     // Premium/Enhanced voices, Google US English. The iOS "Eloquence" voices (Eddy, Reed, Rocko, Sandy, Shelley, Flo,
@@ -59,8 +62,10 @@
     const card = document.createElement('div');
     card.style.cssText = 'background:#fffaf1;border-radius:26px;width:min(460px,100%);max-height:86vh;overflow:auto;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);color:#2e3a59';
     bg.appendChild(card);
-    const sample = { en: 'Hello Summer! Which one comes next?', th: 'สวัสดีซัมเมอร์ รูปต่อไปคืออะไร' };
-    const hear = v => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sample[lang]); u.lang = lang === 'th' ? 'th-TH' : 'en-US'; if (v) try { u.voice = v; } catch (e) {} u.pitch = 1; u.rate = lang === 'en' ? 1 : .95; speechSynthesis.speak(u); };
+    const sample = { en: 'Hello Summer! Which one comes next?', th: 'สวัสดีจ้า ซัมเมอร์ มาเล่นด้วยกันนะคะ เก่งมากเลย' };
+    const hear = v => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sample[lang]); const keep = best[lang]; if (v) best[lang] = v; SummerVoice.tune(u, lang); best[lang] = keep; speechSynthesis.speak(u); };
+    const tipFor = () => { const b = best[lang]; return lang === 'th' && b && !/Premium|Enhanced|Natural|Online|Google/i.test(b.name) && (b.localService !== false)
+      ? `💡 เสียงตอนนี้ (${b.name}) เป็นแบบย่อ จึงฟังเหมือน AI · บน iPad/iPhone โหลดเสียงสวยฟรีได้ที่ ตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย → Kanya (คุณภาพสูง / Premium) แล้วปิดเปิดเกมใหม่` : ''; };
     const draw = () => {
       const vs = speechSynthesis.getVoices().filter(v => score[lang](v) > -500).sort((a, b) => score[lang](b) - score[lang](a));
       const mine = chosen(lang);
@@ -76,6 +81,7 @@
       const tip = document.createElement('div'); tip.style.cssText = 'font-size:15px;color:#8a8fa3;margin-bottom:10px;font-weight:600';
       tip.textContent = 'กด ▶ ฟังก่อน แล้วแตะชื่อเสียงที่ชอบ · เสียงที่ดีที่สุดโหลดเพิ่มได้ใน ตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง';
       card.appendChild(tip);
+      const t2 = tipFor(); if (t2) { const w = document.createElement('div'); w.style.cssText = 'font-size:15px;background:#fff3c4;border-radius:14px;padding:8px 10px;margin-bottom:10px;font-weight:600;color:#6b5200'; w.textContent = t2; card.appendChild(w); }
       const row = (label, v, on) => {
         const r = document.createElement('div');
         r.style.cssText = `display:flex;gap:8px;align-items:center;margin:6px 0;padding:6px;border-radius:16px;background:${on ? '#eaf7ec' : '#fff'};border:3px solid ${on ? '#5bb36a' : 'transparent'}`;
@@ -95,15 +101,27 @@
     bg.addEventListener('click', e => { if (e.target === bg) { speechSynthesis.cancel(); bg.remove(); } });
     document.body.appendChild(bg);
   }
+  // Thai text the way a girl says it: ครับ → ค่ะ, no emoji/symbols (they are read out or make stiff pauses), no "~"
+  function teen(t) {
+    return String(t || '')
+      .replace(/นะครับ/g, 'นะคะ').replace(/ครับ/g, 'ค่ะ')
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ')
+      .replace(/[~*#_|<>\[\]{}]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  }
   if ('speechSynthesis' in window) { pick(); speechSynthesis.addEventListener('voiceschanged', pick); }
   window.SummerVoice = {
     tune(u, lang = 'th', rate = .95) {
       if (!best[lang]) pick();
       u.lang = lang === 'th' ? 'th-TH' : 'en-US';
       if (best[lang]) try { u.voice = best[lang]; } catch (e) {}
-      // pitch stays exactly 1: on iPhone/iPad any other pitch is done by bending the sound, which makes it rough and hoarse
-      // (pitch 1.2 made Thai robotic, pitch 1.12 made English hoarse). English just gets a livelier pace.
-      u.pitch = 1; u.rate = lang === 'en' ? Math.max(rate, 1) : rate;
+      // pitch stays exactly 1 on the device's own voices: on iPhone/iPad any other pitch is done by bending the sound, which
+      // makes it rough and hoarse (1.2 made Thai robotic, 1.12 made English hoarse). Online neural voices (Edge "Natural")
+      // change pitch cleanly, so there Thai gets a slightly higher, younger pitch.
+      const v = best[lang], cloud = v && v.localService === false && /Natural|Neural|Online/i.test(v.name);
+      u.pitch = lang === 'th' && cloud ? 1.1 : 1;
+      // a teenager talks a bit quicker and livelier; slow reading (letters, rate < .85) keeps its pace
+      u.rate = lang === 'en' ? Math.max(rate, 1) : rate < .85 ? rate : Math.max(rate, 1.02);
+      if (lang === 'th') u.text = teen(u.text);
       return u;
     },
     name: lang => (best[lang] ? best[lang].name : '(default)'),
