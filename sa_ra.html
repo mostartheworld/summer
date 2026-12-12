@@ -104,8 +104,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.7.2"></script>
-<script src="world-kit.js?v=3.7.2"></script>
+<script src="voice-kit.js?v=3.7.3"></script>
+<script src="world-kit.js?v=3.7.3"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -129,6 +129,12 @@ const { scene, camera, controls } = stage;
 controls.minDistance = 8; controls.maxDistance = 32;
 controls.minPolarAngle = .5; controls.maxPolarAngle = 1.4;
 kit.bindSoundButton(document.getElementById('soundBtn'));
+// 🎙️ pick the Thai voice by ear (download Kanya Enhanced/Premium on iPad for the clearest one)
+if (window.SummerVoice && SummerVoice.picker) {
+  const mic = document.createElement('button'); mic.className = document.getElementById('soundBtn').className; mic.textContent = '🎙️'; mic.title = 'เลือกเสียงไทย';
+  mic.onclick = () => SummerVoice.picker('th');
+  document.getElementById('soundBtn').before(mic);
+}
 kit.bindFadeLinks();
 const fx = kit.createConfetti(scene);
 const floaters = kit.createFloaters(scene, { count: 16, radius: 14, spread: 10, y0: -2 });
@@ -169,11 +175,14 @@ const VOWELS = [
 const markText = v => (v.where === 'top' || v.where === 'bottom') ? '◌' + v.mark : v.mark;
 
 // Spelling is read slower than normal speech
+// The vowel page keeps a Thai voice (the only page that does — the user asked, v3.7.3). Not the old slow .7 pace
+// that sounded like a sleepy AI: a normal pace, the best Thai voice on the device, or the one picked with 🎙️.
 function spell(text) {
   if (!kit.soundOn() || !('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  (window.SummerVoice ? SummerVoice.tune(u, 'th', .7) : (u.lang = 'th-TH', u.rate = .7));
+  u.summerThai = true;
+  (window.SummerVoice ? SummerVoice.tune(u, 'th', .95) : (u.lang = 'th-TH', u.rate = .95));
   speechSynthesis.speak(u);
 }
 const captionEl = document.getElementById('caption');
@@ -375,7 +384,7 @@ function finishGame() {
   $('rScore').textContent = `${gScore}/10`;
   $('rStars').textContent = gScore >= 9 ? '⭐⭐⭐' : gScore >= 6 ? '⭐⭐' : '⭐';
   $('result').classList.add('show');
-  kit.speak(`จบเกม ได้ ${gScore} คะแนน จาก 10 ข้อ`);
+  spell(`จบเกม ได้ ${gScore} คะแนน จาก 10 ข้อ`);
   if (gScore >= 6) { fx.burst(0, 4, 0); kit.cheer(); cheerT = 3; }
 }
 

@@ -13,17 +13,17 @@
     const M = {};
     // real sizes (mm) so coins and notes keep their true proportions
     M.MONEY = {
-      0.25: { kind: 'coin', th: 'เหรียญยี่สิบห้าสตางค์', say: 'ยี่สิบห้าสตางค์', label: '25 สต.', mm: 16,    rim: '#b8673f', color: 'สีทองแดง', size: 'เล็กจิ๋ว', file: 's25' },
-      0.5:  { kind: 'coin', th: 'เหรียญห้าสิบสตางค์',  say: 'ห้าสิบสตางค์',  label: '50 สต.', mm: 18,    rim: '#b8673f', color: 'สีทองแดง', size: 'เล็ก', file: 's50' },
-      1:    { kind: 'coin', th: 'เหรียญหนึ่งบาท',     say: 'หนึ่งบาท',     label: '1 บาท',  mm: 20,    rim: '#c9cdd3', color: 'สีเงิน',   size: 'เล็ก', file: 'c1' },
-      2:    { kind: 'coin', th: 'เหรียญสองบาท',      say: 'สองบาท',      label: '2 บาท',  mm: 21.75, rim: '#d9b44a', color: 'สีทอง',    size: 'กลาง', file: 'c2' },
-      5:    { kind: 'coin', th: 'เหรียญห้าบาท',      say: 'ห้าบาท',      label: '5 บาท',  mm: 24,    rim: '#c9cdd3', color: 'สีเงิน มีเหลี่ยม', size: 'ใหญ่', file: 'c5' },
-      10:   { kind: 'coin', th: 'เหรียญสิบบาท',      say: 'สิบบาท',      label: '10 บาท', mm: 26,    rim: '#c9cdd3', color: 'สองสี ทองตรงกลาง ขอบเงิน', size: 'ใหญ่ที่สุด', file: 'c10' },
-      20:   { kind: 'note', th: 'ธนบัตรยี่สิบบาท',    say: 'ยี่สิบบาท',    label: '20 บาท',   mm: 138, edge: '#a9d48c', color: 'สีเขียว',   file: 'n20' },
-      50:   { kind: 'note', th: 'ธนบัตรห้าสิบบาท',    say: 'ห้าสิบบาท',    label: '50 บาท',   mm: 144, edge: '#9cc4ea', color: 'สีฟ้า',     file: 'n50' },
-      100:  { kind: 'note', th: 'ธนบัตรหนึ่งร้อยบาท',  say: 'หนึ่งร้อยบาท',  label: '100 บาท',  mm: 150, edge: '#f09aa6', color: 'สีแดง',     file: 'n100' },
-      500:  { kind: 'note', th: 'ธนบัตรห้าร้อยบาท',   say: 'ห้าร้อยบาท',   label: '500 บาท',  mm: 156, edge: '#c9a3e6', color: 'สีม่วง',    file: 'n500' },
-      1000: { kind: 'note', th: 'ธนบัตรหนึ่งพันบาท',  say: 'หนึ่งพันบาท',  label: '1000 บาท', mm: 162, edge: '#e2b98d', color: 'สีน้ำตาล',  file: 'n1000' },
+      0.25: { kind: 'coin', en: '25 satang coin', colorEn: 'copper', sizeEn: 'tiny', th: 'เหรียญยี่สิบห้าสตางค์', say: 'ยี่สิบห้าสตางค์', label: '25 สต.', mm: 16,    rim: '#b8673f', color: 'สีทองแดง', size: 'เล็กจิ๋ว', file: 's25' },
+      0.5:  { kind: 'coin', en: '50 satang coin', colorEn: 'copper', sizeEn: 'small', th: 'เหรียญห้าสิบสตางค์',  say: 'ห้าสิบสตางค์',  label: '50 สต.', mm: 18,    rim: '#b8673f', color: 'สีทองแดง', size: 'เล็ก', file: 's50' },
+      1:    { kind: 'coin', en: '1 baht coin', colorEn: 'silver', sizeEn: 'small', th: 'เหรียญหนึ่งบาท',     say: 'หนึ่งบาท',     label: '1 บาท',  mm: 20,    rim: '#c9cdd3', color: 'สีเงิน',   size: 'เล็ก', file: 'c1' },
+      2:    { kind: 'coin', en: '2 baht coin', colorEn: 'gold', sizeEn: 'middle-sized', th: 'เหรียญสองบาท',      say: 'สองบาท',      label: '2 บาท',  mm: 21.75, rim: '#d9b44a', color: 'สีทอง',    size: 'กลาง', file: 'c2' },
+      5:    { kind: 'coin', en: '5 baht coin', colorEn: 'silver', sizeEn: 'big', th: 'เหรียญห้าบาท',      say: 'ห้าบาท',      label: '5 บาท',  mm: 24,    rim: '#c9cdd3', color: 'สีเงิน มีเหลี่ยม', size: 'ใหญ่', file: 'c5' },
+      10:   { kind: 'coin', en: '10 baht coin', colorEn: 'two colours, gold in the middle and silver round the edge', sizeEn: 'the biggest', th: 'เหรียญสิบบาท',      say: 'สิบบาท',      label: '10 บาท', mm: 26,    rim: '#c9cdd3', color: 'สองสี ทองตรงกลาง ขอบเงิน', size: 'ใหญ่ที่สุด', file: 'c10' },
+      20:   { kind: 'note', en: '20 baht note', colorEn: 'green', sizeEn: '', th: 'ธนบัตรยี่สิบบาท',    say: 'ยี่สิบบาท',    label: '20 บาท',   mm: 138, edge: '#a9d48c', color: 'สีเขียว',   file: 'n20' },
+      50:   { kind: 'note', en: '50 baht note', colorEn: 'blue', sizeEn: '', th: 'ธนบัตรห้าสิบบาท',    say: 'ห้าสิบบาท',    label: '50 บาท',   mm: 144, edge: '#9cc4ea', color: 'สีฟ้า',     file: 'n50' },
+      100:  { kind: 'note', en: '100 baht note', colorEn: 'red', sizeEn: '', th: 'ธนบัตรหนึ่งร้อยบาท',  say: 'หนึ่งร้อยบาท',  label: '100 บาท',  mm: 150, edge: '#f09aa6', color: 'สีแดง',     file: 'n100' },
+      500:  { kind: 'note', en: '500 baht note', colorEn: 'purple', sizeEn: '', th: 'ธนบัตรห้าร้อยบาท',   say: 'ห้าร้อยบาท',   label: '500 บาท',  mm: 156, edge: '#c9a3e6', color: 'สีม่วง',    file: 'n500' },
+      1000: { kind: 'note', en: '1000 baht note', colorEn: 'brown', sizeEn: '', th: 'ธนบัตรหนึ่งพันบาท',  say: 'หนึ่งพันบาท',  label: '1000 บาท', mm: 162, edge: '#e2b98d', color: 'สีน้ำตาล',  file: 'n1000' },
     };
     M.COIN_VALUES = [0.25, 0.5, 1, 2, 5, 10];
     M.NOTE_VALUES = [20, 50, 100, 500, 1000];

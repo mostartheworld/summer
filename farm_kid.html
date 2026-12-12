@@ -105,8 +105,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.7.2"></script>
-<script src="world-kit.js?v=3.7.2"></script>
+<script src="voice-kit.js?v=3.7.3"></script>
+<script src="world-kit.js?v=3.7.3"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -832,7 +832,7 @@ function goStation(i) {
   walkTo = new THREE.Vector3(POS[i][0] + 2.3, 0, POS[i][1] + 1.4);   // beside the plot, not in front of it
   const [p, t] = stationView(i);
   kit.flyTo(stage, p, t, 1100);
-  kit.speak(CATS[i].name);
+  kit.speak(CATS[i].name, CATS[i].en);
   // a fresh plot for this round
   stations[i].plots.forEach(pl => { if (pl.crop) { stations[i].g.remove(pl.crop); pl.crop = null; } });
   qs = shuffle(CATS[i].qs).slice(0, 5); qi = 0; score = 0;
@@ -859,7 +859,7 @@ function showQ() {
     b.onclick = () => pick(b, ch.ok);
     row.appendChild(b);
   });
-  kit.speak(q.q);
+  kit.speak(q.q, q.en);
 }
 function pick(btn, ok) {
   if (answered) return;
@@ -898,7 +898,7 @@ function finish() {
   $('rStars').textContent = score === 5 ? '🏆🌟🎉' : '⭐'.repeat(Math.max(1, score));
   $('rMsg').textContent = SCORE_TBL[score][0]; $('rSub').textContent = SCORE_TBL[score][1];
   $('result').classList.add('show');
-  kit.speak(`ได้ ${score} คะแนน จาก 5 ข้อ`);
+  kit.speak(`ได้ ${score} คะแนน จาก 5 ข้อ`, `You got ${score} out of 5!`);
   if (score >= 4) { const p = stations[cur].g.position; fx.burst(p.x, 4, p.z); kit.cheer(); cheerT = 3; }
   refreshStars();
 }

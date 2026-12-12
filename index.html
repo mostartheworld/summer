@@ -289,6 +289,17 @@
   .n-item.now { background: #fff8e6; border-color: #ffd23f; }
   .n-item .em { font-size: 36px; } .n-item b { font-size: 18px; color: #b45309; } .n-item div { font-size: 15px; line-height: 1.45; }
   .n-more { display: block; margin: 8px auto 0; border: none; background: none; color: #8a7760; font: 700 16px inherit; font-family: inherit; text-decoration: underline; cursor: pointer; }
+  /* 🧹 clear cache: confirm card */
+  #cacheAsk { position: fixed; inset: 0; z-index: 1000; display: none; align-items: center; justify-content: center; background: rgba(30,35,50,.55); padding: 16px; font-family: Fredoka, 'Noto Sans Thai', sans-serif; }
+  #cacheAsk.show { display: flex; }
+  #cacheAsk .ca-card { background: #fffaf1; border-radius: 26px; width: min(420px, 100%); padding: 22px 20px 18px; text-align: center; color: #2e3a59; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  #cacheAsk h3 { margin: 0 0 8px; font-size: 26px; }
+  #cacheAsk p { margin: 0 0 16px; font-size: 17px; line-height: 1.5; color: #5b6478; font-weight: 600; }
+  #cacheAsk .row { display: flex; gap: 10px; }
+  #cacheAsk button { flex: 1; border: none; border-radius: 999px; min-height: 54px; font: 700 20px Fredoka, 'Noto Sans Thai', sans-serif; cursor: pointer; }
+  #cacheAsk .no { background: #fff; color: #2e3a59; box-shadow: 0 4px 0 #e6dcc9; }
+  #cacheAsk .yes { background: #ef7d3c; color: #fff; box-shadow: 0 4px 0 #c55f22; }
+  #cacheAsk button:disabled { opacity: .6; }
 </style>
 </head>
 <body>
@@ -390,6 +401,7 @@
   <div class="navpill">
     <a href="lift.html?from=1" id="liftBtn" title="ลิฟต์ เปลี่ยนชั้น Lift to other floors">🛗</a>
     <button id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button>
+    <button id="cacheBtn" title="ล้างแคช โหลดเกมใหม่ Clear cache">🧹</button>
     <a href="menu.html" title="เมนูทั้งหมด (พ่อแม่) Menu">☰</a>
   </div>
 </div>
@@ -462,9 +474,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.7.2"></script>
-<script src="news-kit.js?v=3.7.2"></script>
-<script src="world-kit.js?v=3.7.2"></script>
+<script src="voice-kit.js?v=3.7.3"></script>
+<script src="news-kit.js?v=3.7.3"></script>
+<script src="world-kit.js?v=3.7.3"></script>
 <script src="floor-kit.js?v=3.7.2"></script>
 <script>
   // If the 3D engine hasn't started after 10s (offline / old device), offer the plain menu instead
@@ -538,6 +550,7 @@ const PLACES = [
   // v3.6: IQ-style thinking puzzles (from a "ทดสอบ IQ 15 ข้อ" video the user showed) — has a score, unlike the STEM toys
   { id: 'puzzle',  href: 'stem_puzzle.html',  emoji: '🧩', th: 'บ้านปริศนา',    en: 'PUZZLE HOUSE',  desc: 'ปริศนาฝึกสมอง 15 ข้อ 3 ระดับ',   x: 21, y: 32, style: 'shop', color: '#d7f0ff', roof: '#1f8fbf' },
 ];
+window.__placePages = PLACES.map(p => p.href).filter(Boolean);   // for the 🧹 clear-cache button
 // How each shophouse looks: floors, the giant mascot on its roof, awning stripes, tile colour
 const LOOKS = {
   satit:    { floors: 3, mascot: 'pencil', tile: '#3f7cc9' },
@@ -2767,6 +2780,44 @@ if (document.fonts) document.fonts.load('700 56px "Noto Sans Thai"').then(() => 
     g.remove(old); g.add(fresh); g.userData.label = fresh;
   });
 });
+</script>
+<div id="cacheAsk" role="dialog" aria-modal="true">
+  <div class="ca-card">
+    <h3>🧹 ล้างแคช?</h3>
+    <p id="cacheMsg">โหลดไฟล์เกมทั้งหมดใหม่ล่าสุด แล้วเปิดเกมใหม่<br>ดาว เหรียญ และสถิติของ Summer <b>ยังอยู่ครบ</b></p>
+    <div class="row"><button class="no" id="cacheNo">ไม่ล้าง</button><button class="yes" id="cacheYes">ล้างเลย</button></div>
+  </div>
+</div>
+<script>
+/* 🧹 Clear cache (asked for by the user, v3.7.3): a phone sometimes keeps old files after an update.
+   Ask first; then empty the Cache Storage + service workers (if any), fetch every page and every file this page
+   loaded again with cache: 'reload' (that replaces the browser's copy), and reload. Save data is NOT touched. */
+(function () {
+  const ask = document.getElementById('cacheAsk'), yes = document.getElementById('cacheYes'), no = document.getElementById('cacheNo'), msg = document.getElementById('cacheMsg');
+  const open = () => { ask.classList.add('show'); yes.disabled = no.disabled = false; };
+  const close = () => ask.classList.remove('show');
+  document.getElementById('cacheBtn').onclick = open;
+  no.onclick = close;
+  ask.addEventListener('click', e => { if (e.target === ask) close(); });
+  async function clearAll() {
+    yes.disabled = no.disabled = true; msg.textContent = 'กำลังโหลดไฟล์ใหม่… รอแป๊บนะ';
+    try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+    try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) {}
+    const base = location.href.split(/[?#]/)[0].replace(/[^/]*$/, '');
+    const urls = new Set(['index.html', 'lift.html', 'arcade.html', 'menu.html', 'news-kit.js', 'voice-kit.js', 'world-kit.js', 'floor-kit.js', 'stem-kit.js', 'world-theme.css', 'floor-theme.css', 'stem.css']);
+    (window.__placePages || []).forEach(h => urls.add(h));
+    (window.GAMES || []).forEach(g => g.href && urls.add(g.href));
+    performance.getEntriesByType('resource').forEach(r => { if (r.name.startsWith(location.origin)) urls.add(r.name); });
+    const list = [...urls].map(u => new URL(u, base).href);
+    let done = 0;
+    await Promise.all(list.map(u => fetch(u, { cache: 'reload' }).catch(() => {}).then(() => { done++; msg.textContent = `กำลังโหลดไฟล์ใหม่… ${Math.round(done / list.length * 100)}%`; })));
+    window.__cacheCleared = list.length;
+    try { sessionStorage.removeItem('summerWorld.started'); } catch (e) {}
+    location.replace(base + 'index.html?fresh=' + Date.now());
+  }
+  yes.onclick = () => { clearAll(); };
+  window.__cache = { open, clearAll };
+})();
 </script>
 </body>
 </html>
