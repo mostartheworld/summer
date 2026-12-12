@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Mali:wght@500;700&family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="floor-theme.css?v=3.8">
+<link rel="stylesheet" href="floor-theme.css?v=3.9">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -131,13 +131,11 @@
   .card .c-en { font-family: 'Bungee', cursive; font-size: 12px; color: #a8957c; letter-spacing: .5px; }
   .card .c-th { font-size: 26px; font-weight: 900; color: var(--orange); margin: 2px 0 8px; display: flex; align-items: center; gap: 8px; }
   .card .c-desc { font-size: 17px; line-height: 1.6; margin-bottom: 18px; }
-  .card .c-star { font-size: 15px; color: #a8957c; margin-bottom: 12px; }
   @media (max-width: 720px) {
     .card { left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; padding: 18px 18px 16px; transform: translateY(150%); }
     .card.show { transform: translateY(0); }
     .card .c-th { font-size: 22px; margin-bottom: 4px; }
     .card .c-desc { margin-bottom: 12px; font-size: 16px; }
-    .card .c-star { display: none; }
     .card .btn { width: 100%; }
     body.card-open .dpad { display: none; }
   }
@@ -404,7 +402,7 @@
 <svg id="link"><line id="linkLine" stroke="#3b2a1a" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 12" /><circle id="linkDot" r="9" fill="#fff" stroke="#3b2a1a" stroke-width="5" /></svg>
 
 <div class="topbar">
-  <button class="logo" id="starBtn" title="สมุดแสตมป์ Stamp book">☀️ <span class="name">Summer's World</span> <small>⭐ <span id="starCount">0</span>/<span id="starTotal">0</span></small></button>
+  <button class="logo" id="starBtn" title="สถานที่ทั้งหมด Places">☀️ <span class="name">Summer's World</span></button>
   <div class="navpill">
     <a href="lift.html?from=1" id="liftBtn" title="ลิฟต์ เปลี่ยนชั้น Lift to other floors">🛗</a>
     <button id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button>
@@ -430,7 +428,6 @@
   <div class="c-en" id="cEn"></div>
   <div class="c-th"><span id="cEmoji"></span><span id="cTh"></span></div>
   <div class="c-desc" id="cDesc"></div>
-  <div class="c-star" id="cStar"></div>
   <a class="btn" id="cGo" href="#" title="เข้าไปเล่น Enter">เข้าไปเล่น ▶</a>
   <div class="c-train" id="cTrain"></div>
 </div>
@@ -451,21 +448,13 @@
 
 <div class="modal-bg" id="bookModal">
   <div class="modal">
-    <h2>📒 สมุดแสตมป์</h2>
+    <h2>🗺️ สถานที่ทั้งหมด</h2>
     <div class="sub">แตะรูป แล้ว Summer จะเดินไปเอง</div>
     <div class="stamps" id="stamps"></div>
     <button class="btn" id="bookClose">ปิด ✕</button>
   </div>
 </div>
 
-<div class="modal-bg" id="winModal">
-  <div class="modal celebrate">
-    <div class="big">🎉🏆🎉</div>
-    <h2>เก่งมาก Summer!</h2>
-    <div class="sub">ไปครบทุกที่ในเมืองแล้ว!<br>You explored the whole town!</div>
-    <button class="btn" id="winClose">เย้! 🎈</button>
-  </div>
-</div>
 
 <div class="fallback" id="fallback">
   <div class="big">🏝️</div>
@@ -481,10 +470,10 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.8"></script>
-<script src="news-kit.js?v=3.8"></script>
-<script src="world-kit.js?v=3.8"></script>
-<script src="floor-kit.js?v=3.8"></script>
+<script src="voice-kit.js?v=3.9"></script>
+<script src="news-kit.js?v=3.9"></script>
+<script src="world-kit.js?v=3.9"></script>
+<script src="floor-kit.js?v=3.9"></script>
 <script>
   // If the 3D engine hasn't started after 10s (offline / old device), offer the plain menu instead
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
@@ -493,20 +482,20 @@
 <script type="module">
 /* =========================================================
    Summer's World — 3D voxel town on a floating island
-   - Two big floors: the ground (front: plaza + lake) and a high upper deck (back) with a small hill on top.
-     v3.8: no more small glass lifts — steep stone stairways (RUNS) climb from the ground to the deck, and up the hill.
-     Houses stand in tidy rows along straight streets (the user found the old island crowded and messy)
-   - Each building = one activity page (PLACES below): a little shophouse with a giant rooftop mascot (LOOKS → diorama-look.js)
+   - v3.9 spiral island: the ground (front: plaza + lake) and three terraces stacked like a wedding cake (RINGS),
+     the peak towards the back. One stone stairway per level winds round: front → right side → back → the summit,
+     where the big lift to the Arcade stands. Houses stand in rows along straight streets on every level.
+   - Each building = one activity page (PLACES below), each with its own shape (LOOKS.form → diorama-look.js dio.house)
    - Drag = rotate camera, pinch/scroll = zoom. While the island turns, signs swing and Summer turns to wave
    - Walk: tap the ground (path-finding), arrow keys/WASD, d-pad, or tap the round mini-map
    - Sky buttons (right side): time of day, weather (rain → umbrella, snow → snowmen), festival (Christmas)
-   - Reaching a door for the first time = stamp + ⭐ (saved in localStorage)
+   - v3.9: no more stars for visiting houses (Summer didn't care) — only the game coins 🪙 that open the Arcade
    To add a new activity: add one entry to PLACES on a free 3×2 spot (the floor is worked out from x, y).
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
-import { Diorama } from './diorama-look.js?v=3.6';
+import { Diorama } from './diorama-look.js?v=3.9';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
@@ -514,96 +503,106 @@ const dio = Diorama(THREE, kit, look);  // miniature-street look: shophouses, ro
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
 const MAP_W = 68, MAP_H = 56;   // v3.8: bigger again (v3.5 was 56×46, before that 40×33)
-const FLOOR_Y = [0, 4, 5.5];               // height of each floor: ground, upper deck, hill
-const DECK_Y = 17, SIDE_DECK_Y = 16;       // last row of the upper deck (the two side strips stop one row sooner)
-const PLAZA = { x: 31, y: 28, w: 6, h: 5 };
-const FOUNTAIN = { x: 33, y: 30 };
-const LAKE = { cx: 10, cy: 31, rx: 4.6, ry: 2.6 };
-const SPAWN = { x: 33.5, y: 33.5 };
-// Floor of each tile: 0 = ground (front), 1 = upper deck (back), 2 = hill (on top of the upper deck)
+const FLOOR_Y = [0, 2.5, 5, 7.5];          // v3.9 spiral island: ground, terrace 1, terrace 2, the summit
+// Each terrace is a rectangle of tiles (inclusive), stacked like a wedding cake. The peak sits towards the back,
+// so from the usual camera (looking from the front) the high rings don't hide the low ones.
+const RINGS = [null, { x0: 6, y0: 5, x1: 61, y1: 41 }, { x0: 13, y0: 11, x1: 54, y1: 33 }, { x0: 20, y0: 17, x1: 47, y1: 26 }];
+const PLAZA = { x: 31, y: 47, w: 6, h: 5 };
+const FOUNTAIN = { x: 33, y: 49 };
+const LAKE = { cx: 10, cy: 50.5, rx: 4.6, ry: 2.4 };
+const SPAWN = { x: 33.5, y: 52.5 };
+// Floor of each tile: how many terrace rectangles it is inside (0 = ground … 3 = summit)
 function levelOf(x, y) {
-  if (x >= 26 && x <= 41 && y <= 8 && !((x === 26 || x === 41) && y === 8)) return 2;
-  return y <= (x < 10 || x > 57 ? SIDE_DECK_Y : DECK_Y) ? 1 : 0;
+  let L = 0;
+  for (let k = 1; k < RINGS.length; k++) { const r = RINGS[k]; if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) L = k; }
+  return L;
 }
-// Stairways (v3.8): runs of stair tiles, w wide and len long, from row y0 (top end, joins floor hi) down to row y0+len-1
-// (bottom end, joins floor lo). The ground ones sit in front of the deck wall: steep stone steps instead of the old lifts.
+// Stairways: a block of stair tiles (x, y, w, h) on the LOWER floor, climbing in direction dir ('n' = towards the back,
+// 's' = towards the front, 'e', 'w'); the top end joins floor hi, the bottom end joins floor lo.
+// v3.9: the way up winds round the island — front (ground → 1), right side (1 → 2), back (2 → summit).
 const RUNS = [
-  { x: 33, y0: 8, w: 2, len: 1, lo: 1, hi: 2 },                    // deck → hill
-  { x: 6, y0: DECK_Y + 1, w: 2, len: 4, lo: 0, hi: 1 },            // ground → deck (left)
-  { x: 33, y0: DECK_Y + 1, w: 2, len: 4, lo: 0, hi: 1 },           // ground → deck (middle)
-  { x: 60, y0: DECK_Y + 1, w: 2, len: 4, lo: 0, hi: 1 },           // ground → deck (right)
+  { x: 33, y: 42, w: 2, h: 3, dir: 'n', lo: 0, hi: 1 },     // ground → terrace 1 (front, above the plaza)
+  { x: 55, y: 22, w: 3, h: 2, dir: 'w', lo: 1, hi: 2 },     // terrace 1 → terrace 2 (right side)
+  { x: 33, y: 14, w: 2, h: 3, dir: 's', lo: 2, hi: 3 },     // terrace 2 → summit (back)
 ];
+const CLIMB = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+RUNS.forEach(r => { r.c = CLIMB[r.dir]; r.len = r.c[0] ? r.w : r.h; });
 const STAIRS = [];
-RUNS.forEach(r => { for (let y = r.y0; y < r.y0 + r.len; y++) for (let x = r.x; x < r.x + r.w; x++) STAIRS.push([x, y]); });
-const runAt = (x, y) => RUNS.find(r => x >= r.x && x < r.x + r.w && y >= r.y0 && y < r.y0 + r.len);
+RUNS.forEach(r => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) STAIRS.push([x, y]); });
+const runAt = (x, y) => RUNS.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
+// how far up the stairway a point is: 0 at the bottom edge, 1 at the top edge
+function runT(r, px, py) {
+  const t = r.dir === 'n' ? (r.y + r.h - py) / r.h : r.dir === 's' ? (py - r.y) / r.h : r.dir === 'w' ? (r.x + r.w - px) / r.w : (px - r.x) / r.w;
+  return Math.min(1, Math.max(0, t));
+}
 const LIFTS = [];   // v3.8: the small glass lifts are gone (the big lift to the Arcade is a building)
-// A waterfall pours off the upper deck into a little pool (tiles x..x+1, rows DECK_Y-2 .. DECK_Y+2)
-const FALLS = { x: 21 };
+// A waterfall pours off terrace 1 into a little pool on the ground (tiles x..x+1, rows FALL_Y-1 .. FALL_Y+2)
+const FALLS = { x: 20 }, FALL_Y = RINGS[1].y1;
 // Straight streets, paved first so the town is laid out in tidy rows ([x0, y0, x1, y1], only on tiles of one floor)
 const STREETS = [
-  [1, 4, 66, 4], [1, 13, 66, 13],                   // upper deck: in front of each row of houses
-  [7, 5, 7, 17], [60, 5, 60, 17], [33, 9, 34, 17],  // upper deck: down to the stairways
-  [27, 4, 40, 4],                                   // hill
-  [1, 22, 66, 22],                                  // ground: promenade along the deck wall
-  [1, 25, 66, 25], [1, 40, 66, 40],                 // ground: in front of each row of houses
-  [17, 22, 17, 54], [33, 22, 34, 54], [50, 22, 50, 54],   // ground: three avenues to the front
-];
+  [3, 2, 64, 2], [3, 2, 3, 45], [64, 2, 64, 45], [1, 45, 66, 45],   // ground: round the back and sides, and along the front houses
+  [17, 45, 17, 54], [50, 45, 50, 54],                               // ground: avenues to the front
+  [7, 39, 60, 39], [58, 9, 58, 39],                                 // terrace 1: along its houses, then up the right side
+  [14, 31, 53, 31], [51, 13, 51, 31], [14, 13, 53, 13],            // terrace 2: front, right side, back
+  [21, 19, 46, 19], [21, 24, 46, 24], [21, 19, 21, 24], [46, 19, 46, 24],   // summit: a loop
+]
 
 // Buildings are 3×2 tiles; the door is the tile just below the middle (x+1, y+2)
 // LOOKS (below) = how its shophouse looks: floors, colours, awning and the giant mascot on the roof
 const PLACES = [
-  { id: 'satit',   href: 'satit_exam.html',  emoji: '📝', th: 'โรงเรียนสาธิต', en: 'EXAM SCHOOL',   desc: 'ลุยโจทย์ฝึกสอบหลายหมวด',       x: 3, y: 2,  style: 'school',    color: '#8ec5f5', roof: '#3f7cc9' },
-  { id: 'library', href: 'knowledge.html',   emoji: '📚', th: 'ห้องสมุด',      en: 'LIBRARY',       desc: 'คำศัพท์ไทย-อังกฤษ เก็บดาว',     x: 10, y: 2,  style: 'dome',      color: '#d2b4f5', roof: '#8a5cc9' },
-  { id: 'sara',    href: 'sa_ra.html',       emoji: '🗣️', th: 'บ้านสระ',       en: 'VOWEL HOUSE',   desc: 'ฝึกอ่าน กา มา ตา',             x: 2, y: 11,  style: 'cottage',   color: '#ffc58f', roof: '#e3793a' },
-  { id: 'chinese', href: 'chinese.html',     emoji: '🏮', th: 'ศาลาจีน',       en: 'CHINESE',       desc: 'แตะโคมไฟ ฟังเสียงจีน',     x: 17, y: 2,  style: 'pagoda',    color: '#ffaaa2', roof: '#c9433a' },
-  { id: 'gravity', href: 'gravity.html',     emoji: '🚀', th: 'ฐานจรวด',       en: 'ROCKET BASE',   desc: 'จรวด ดูดาว ระบบสุริยะ',    x: 37, y: 2,  style: 'rocket',    color: '#b0b5f5', roof: '#4a4fa8' },
-  { id: 'clock',   href: 'clock_game.html',  emoji: '🕐', th: 'หอนาฬิกา',      en: 'CLOCK TOWER',   desc: 'อ่านเวลาจากเข็มนาฬิกา',        x: 28, y: 2,  style: 'tower',     color: '#c5b0f5', roof: '#6d4fc0' },
-  { id: 'math',    href: 'math_2digit.html', emoji: '🔢', th: 'บ้านตัวเลข',    en: 'NUMBER HOUSE',  desc: 'บวกลบเลขสองหลัก',             x: 56, y: 11, style: 'blocks',    color: '#ffe080', roof: '#d19a1a' },
-  { id: 'talk',    href: '24_question.html', emoji: '🎲', th: 'ลานปิกนิก',     en: 'PICNIC TALK',   desc: 'คุยเล่นกับพ่อแม่ 24 คำถาม',     x: 49, y: 11, style: 'tent',      color: '#ffbfd8', roof: '#d6538a' },
-  { id: 'coins',   href: 'thai_money.html',  emoji: '🏦', th: 'ธนาคารเงินไทย', en: 'MONEY BANK',    desc: 'รู้จักเหรียญ ธนบัตร แลกเงิน',    x: 3, y: 23, style: 'bank',      color: '#ffdc96', roof: '#b8781a' },
-  { id: 'shop',    href: 'pay_money.html',   emoji: '🛒', th: 'ร้านค้า',        en: 'MINI MART',     desc: 'จ่ายด้วยเหรียญ ธนบัตร รับเงินทอน',    x: 9, y: 23, style: 'shop',      color: '#9fe8da', roof: '#2a9a86' },
-  { id: 'farm',    href: 'farm_kid.html',    emoji: '🌾', th: 'ฟาร์มฝึกคิด',   en: 'FARM',          desc: 'โจทย์ฝึกคิดสนุกๆ',             x: 5, y: 38, style: 'barn',      color: '#f5dea8', roof: '#b5452e' },
-  { id: 'robot',   href: 'robot_game.html',  emoji: '🤖', th: 'โรงงานหุ่นยนต์', en: 'ROBOT FACTORY', desc: 'ประกอบหุ่น Noob ถึง God',       x: 58, y: 38, style: 'factory',   color: '#d2dbe6', roof: '#5a6b80' },
-  { id: 'homework', href: 'homework.html',  emoji: '📒', th: 'ห้องการบ้าน',   en: 'HOMEWORK',      desc: 'ฝึกพูดบนเวที เตรียม ป.1',       x: 60, y: 2,  style: 'classroom', color: '#ffc2d1', roof: '#c9385f' },
-  { id: 'reward',  href: 'rewards.html',     emoji: '🏆', th: 'ห้องสมบัติ',    en: 'TREASURE ROOM', desc: 'เก็บดาวเด็กดี เปิดหีบรางวัล',     x: 46, y: 2,  style: 'castle',    color: '#e8d2ff', roof: '#d19a1a' },
-  { id: 'art',     href: 'color_mix.html',   emoji: '🎨', th: 'บ้านศิลปะ',     en: 'ART HOUSE',     desc: 'ผสมสี 4 โหมด',            x: 12, y: 11, style: 'studio',    color: '#ffbcc8', roof: '#d6456a' },
+  { id: 'satit',   href: 'satit_exam.html',  emoji: '📝', th: 'โรงเรียนสาธิต', en: 'EXAM SCHOOL',   desc: 'ลุยโจทย์ฝึกสอบหลายหมวด',       x: 38, y: 29,  style: 'school',    color: '#8ec5f5', roof: '#3f7cc9' },
+  { id: 'library', href: 'knowledge.html',   emoji: '📚', th: 'ห้องสมุด',      en: 'LIBRARY',       desc: 'คำศัพท์ไทย-อังกฤษ เก็บดาว',     x: 28, y: 29,  style: 'dome',      color: '#d2b4f5', roof: '#8a5cc9' },
+  { id: 'sara',    href: 'sa_ra.html',       emoji: '🗣️', th: 'บ้านสระ',       en: 'VOWEL HOUSE',   desc: 'ฝึกอ่าน กา มา ตา',             x: 16, y: 29,  style: 'cottage',   color: '#ffc58f', roof: '#e3793a' },
+  { id: 'chinese', href: 'chinese.html',     emoji: '🏮', th: 'ศาลาจีน',       en: 'CHINESE',       desc: 'แตะโคมไฟ ฟังเสียงจีน',     x: 22, y: 29,  style: 'pagoda',    color: '#ffaaa2', roof: '#c9433a' },
+  { id: 'gravity', href: 'gravity.html',     emoji: '🚀', th: 'ฐานจรวด',       en: 'ROCKET BASE',   desc: 'จรวด ดูดาว ระบบสุริยะ',    x: 37, y: 22,  style: 'rocket',    color: '#b0b5f5', roof: '#4a4fa8' },
+  { id: 'clock',   href: 'clock_game.html',  emoji: '🕐', th: 'หอนาฬิกา',      en: 'CLOCK TOWER',   desc: 'อ่านเวลาจากเข็มนาฬิกา',        x: 27, y: 22,  style: 'tower',     color: '#c5b0f5', roof: '#6d4fc0' },
+  { id: 'math',    href: 'math_2digit.html', emoji: '🔢', th: 'บ้านตัวเลข',    en: 'NUMBER HOUSE',  desc: 'บวกลบเลขสองหลัก',             x: 45, y: 37, style: 'blocks',    color: '#ffe080', roof: '#d19a1a' },
+  { id: 'talk',    href: '24_question.html', emoji: '🎲', th: 'ลานปิกนิก',     en: 'PICNIC TALK',   desc: 'คุยเล่นกับพ่อแม่ 24 คำถาม',     x: 51, y: 37, style: 'tent',      color: '#ffbfd8', roof: '#d6538a' },
+  { id: 'coins',   href: 'thai_money.html',  emoji: '🏦', th: 'ธนาคารเงินไทย', en: 'MONEY BANK',    desc: 'รู้จักเหรียญ ธนบัตร แลกเงิน',    x: 10, y: 43, style: 'bank',      color: '#ffdc96', roof: '#b8781a' },
+  { id: 'shop',    href: 'pay_money.html',   emoji: '🛒', th: 'ร้านค้า',        en: 'MINI MART',     desc: 'จ่ายด้วยเหรียญ ธนบัตร รับเงินทอน',    x: 15, y: 43, style: 'shop',      color: '#9fe8da', roof: '#2a9a86' },
+  { id: 'farm',    href: 'farm_kid.html',    emoji: '🌾', th: 'ฟาร์มฝึกคิด',   en: 'FARM',          desc: 'โจทย์ฝึกคิดสนุกๆ',             x: 4, y: 43, style: 'barn',      color: '#f5dea8', roof: '#b5452e' },
+  { id: 'robot',   href: 'robot_game.html',  emoji: '🤖', th: 'โรงงานหุ่นยนต์', en: 'ROBOT FACTORY', desc: 'ประกอบหุ่น Noob ถึง God',       x: 56, y: 43, style: 'factory',   color: '#d2dbe6', roof: '#5a6b80' },
+  { id: 'homework', href: 'homework.html',  emoji: '📒', th: 'ห้องการบ้าน',   en: 'HOMEWORK',      desc: 'ฝึกพูดบนเวที เตรียม ป.1',       x: 44, y: 29,  style: 'classroom', color: '#ffc2d1', roof: '#c9385f' },
+  { id: 'reward',  href: 'rewards.html',     emoji: '🏆', th: 'ห้องสมบัติ',    en: 'TREASURE ROOM', desc: 'เก็บดาวเด็กดี เปิดหีบรางวัล',     x: 22, y: 22,  style: 'castle',    color: '#e8d2ff', roof: '#d19a1a' },
+  { id: 'art',     href: 'color_mix.html',   emoji: '🎨', th: 'บ้านศิลปะ',     en: 'ART HOUSE',     desc: 'ผสมสี 4 โหมด',            x: 38, y: 37, style: 'studio',    color: '#ffbcc8', roof: '#d6456a' },
   // STEM street (v3.0): press, turn and see what happens — no scores, no losing
-  { id: 'electric', href: 'stem_electric.html', emoji: '💡', th: 'บ้านไฟฟ้า',  en: 'ELECTRIC HOUSE', desc: 'ต่อวงจร เปิดไฟ พัดลม กริ่ง',    x: 19, y: 23, style: 'shop', color: '#fff0b3', roof: '#e09a00' },
-  { id: 'gears',   href: 'stem_gears.html',   emoji: '⚙️', th: 'โรงเฟือง',      en: 'GEAR WORKS',    desc: 'หมุนเฟือง รอก คานงัด',          x: 59, y: 23, style: 'shop', color: '#ffd9c2', roof: '#e8641e' },
-  { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 42, y: 23, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
-  { id: 'weather', href: 'stem_weather.html', emoji: '🌦️', th: 'สถานีอากาศ',    en: 'WEATHER STATION', desc: 'แดด ลม ฝน รุ้ง หิมะ',         x: 53, y: 2,  style: 'shop', color: '#e0f2e9', roof: '#2f9e75' },
-  { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 53, y: 23, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
+  { id: 'electric', href: 'stem_electric.html', emoji: '💡', th: 'บ้านไฟฟ้า',  en: 'ELECTRIC HOUSE', desc: 'ต่อวงจร เปิดไฟ พัดลม กริ่ง',    x: 25, y: 43, style: 'shop', color: '#fff0b3', roof: '#e09a00' },
+  { id: 'gears',   href: 'stem_gears.html',   emoji: '⚙️', th: 'โรงเฟือง',      en: 'GEAR WORKS',    desc: 'หมุนเฟือง รอก คานงัด',          x: 9, y: 37, style: 'shop', color: '#ffd9c2', roof: '#e8641e' },
+  { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 40, y: 43, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
+  { id: 'weather', href: 'stem_weather.html', emoji: '🌦️', th: 'สถานีอากาศ',    en: 'WEATHER STATION', desc: 'แดด ลม ฝน รุ้ง หิมะ',         x: 42, y: 22,  style: 'shop', color: '#e0f2e9', roof: '#2f9e75' },
+  { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 15, y: 37, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
   // v3.6: IQ-style thinking puzzles (from a "ทดสอบ IQ 15 ข้อ" video the user showed) — has a score, unlike the STEM toys
-  { id: 'puzzle',  href: 'stem_puzzle.html',  emoji: '🧩', th: 'บ้านปริศนา',    en: 'PUZZLE HOUSE',  desc: 'ปริศนาฝึกสมอง 15 ข้อ 3 ระดับ',   x: 25, y: 23, style: 'shop', color: '#d7f0ff', roof: '#1f8fbf' },
+  { id: 'puzzle',  href: 'stem_puzzle.html',  emoji: '🧩', th: 'บ้านปริศนา',    en: 'PUZZLE HOUSE',  desc: 'ปริศนาฝึกสมอง 15 ข้อ 3 ระดับ',   x: 25, y: 37, style: 'shop', color: '#d7f0ff', roof: '#1f8fbf' },
 ];
 window.__placePages = PLACES.map(p => p.href).filter(Boolean);   // for the 🧹 clear-cache button
-// How each shophouse looks: floors, the giant mascot on its roof, awning stripes, tile colour
+// How each house looks. v3.9: form = its own shape (diorama-look.js dio.house) so no two houses look alike;
+// 'shop' keeps the classic shophouse (floors, awning, the giant mascot on its roof)
 const LOOKS = {
-  satit:    { floors: 3, mascot: 'pencil', tile: '#3f7cc9' },
-  library:  { floors: 3, mascot: 'book',    tile: '#8a5cc9' },
-  sara:     { floors: 2, mascot: 'bubble' },
-  chinese:  { floors: 2, mascot: 'lantern', tile: '#c9433a', awning: ['#c9433a', '#ffd23f'] },
-  gravity:  { floors: 2, mascot: 'rocket', tile: '#4a4fa8' },
-  clock:    { floors: 3, mascot: 'clock',   tile: '#6d4fc0' },
-  math:     { floors: 2, mascot: 'numbers' },
-  talk:     { floors: 2, mascot: 'dice' },
-  coins:    { floors: 3, mascot: 'coin',    tile: '#b8781a' },
-  shop:     { floors: 2, mascot: 'basket' },
-  farm:     { floors: 2, mascot: 'chicken', tile: '#b5452e' },
-  robot:    { floors: 3, mascot: 'robot',   tile: '#5a6b80' },
-  homework: { floors: 2, mascot: 'mic' },
-  reward:   { floors: 3, mascot: 'chest',   tile: '#c9932a' },
-  art:      { floors: 2, mascot: 'palette' },
-  lift:     { floors: 3, mascot: 'joystick', tile: '#f59e0b', sign: 'ARCADE ↑', awning: ['#3b4256', '#ffd23f'] },
-  electric: { floors: 2, mascot: 'bulb',    awning: ['#e09a00', '#3b3330'] },
-  gears:    { floors: 3, mascot: 'gear' },
-  water:    { floors: 2, mascot: 'drop' },
-  weather:  { floors: 3, mascot: 'weather' },
-  sound:    { floors: 2, mascot: 'speaker' },
-  puzzle:   { floors: 2, mascot: 'puzzle', awning: ['#1f8fbf', '#ffd23f'] },
+  satit:    { form: 'school', floors: 3, mascot: 'pencil', tile: '#3f7cc9' },
+  library:  { form: 'dome', floors: 3, mascot: 'book',    tile: '#8a5cc9' },
+  sara:     { form: 'cottage', floors: 2, mascot: 'bubble' },
+  chinese:  { form: 'pagoda', wall: '#f7e7c8', floors: 2, mascot: 'lantern', tile: '#c9433a', awning: ['#c9433a', '#ffd23f'] },
+  gravity:  { form: 'rocket', floors: 2, mascot: 'rocket', tile: '#4a4fa8' },
+  clock:    { form: 'tower', floors: 3, mascot: 'clock',   tile: '#6d4fc0' },
+  math:     { form: 'blocks', floors: 2, mascot: 'numbers' },
+  talk:     { form: 'tent', floors: 2, mascot: 'dice' },
+  coins:    { form: 'bank', wall: '#efe4cc', floors: 3, mascot: 'coin',    tile: '#b8781a' },
+  shop:     { form: 'shop', floors: 2, mascot: 'basket' },
+  farm:     { form: 'barn', wall: '#c0392b', floors: 2, mascot: 'chicken', tile: '#b5452e' },
+  robot:    { form: 'factory', floors: 3, mascot: 'robot',   tile: '#5a6b80' },
+  homework: { form: 'stage', floors: 2, mascot: 'mic' },
+  reward:   { form: 'castle', wall: '#d8d2c6', floors: 3, mascot: 'chest',   tile: '#c9932a' },
+  art:      { form: 'studio', floors: 2, mascot: 'palette' },
+  lift:     { form: 'glasslift', floors: 3, mascot: 'joystick', tile: '#f59e0b', sign: 'ARCADE ↑', awning: ['#3b4256', '#ffd23f'] },
+  electric: { form: 'power', floors: 2, mascot: 'bulb',    awning: ['#e09a00', '#3b3330'] },
+  gears:    { form: 'mill', floors: 3, mascot: 'gear' },
+  water:    { form: 'watertower', floors: 2, mascot: 'drop' },
+  weather:  { form: 'observatory', floors: 3, mascot: 'weather' },
+  sound:    { form: 'shell', floors: 2, mascot: 'speaker' },
+  puzzle:   { form: 'puzzlecube', floors: 2, mascot: 'puzzle', awning: ['#1f8fbf', '#ffd23f'] },
 };
 // The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
-const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 36, y: 23, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
+const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 32, y: 22, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
 const SPOTS = [...PLACES, BIG_LIFT];
 SPOTS.forEach(p => { p.w = 3; p.h = 2; p.door = { x: p.x + 1, y: p.y + 2 }; p.level = levelOf(p.x, p.y); });
 
@@ -615,9 +614,9 @@ const BLOCKING = new Set([T.WATER, T.TREE, T.BUILDING, T.FOUNTAIN, T.EDGE, T.PRO
 const SAVE_KEY = 'summerWorld.v1';
 let save = { visited: [], sound: true, celebrated: false, pos: null };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
-if (save.map !== 3) save.pos = null;   // v3.5 / v3.8: the island got bigger — a spot saved on the old map means nothing now
+if (save.map !== 4) save.pos = null;   // v3.5 / v3.8 / v3.9: the island changed — a spot saved on the old map means nothing now
 function persist() {
-  save.pos = { x: player.x, y: player.y }; save.map = 3;
+  save.pos = { x: player.x, y: player.y }; save.map = 4;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
 }
 
@@ -650,7 +649,7 @@ for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
 grid[FOUNTAIN.y][FOUNTAIN.x] = T.FOUNTAIN;
 STAIRS.forEach(([x, y]) => { grid[y][x] = T.STAIR; lvl[y][x] = runAt(x, y).hi; });
 LIFTS.forEach(([x, y]) => { grid[y][x] = T.LIFT; });
-for (let y = DECK_Y - 2; y <= DECK_Y + 2; y++) for (let x = FALLS.x; x <= FALLS.x + 1; x++) grid[y][x] = T.WATER;   // stream (deck) + pool (ground)
+for (let y = FALL_Y - 1; y <= FALL_Y + 2; y++) for (let x = FALLS.x; x <= FALLS.x + 1; x++) grid[y][x] = T.WATER;   // stream (deck) + pool (ground)
 PLACES.forEach(p => {
   for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y][x] = T.BUILDING;
 });
@@ -684,9 +683,10 @@ function canStep(ax, ay, bx, by) {
   if (!sa && !sb) return la === lb;
   if (sa && sb) return runAt(ax, ay) === runAt(bx, by);  // up, down or across inside one stairway
   const [sx, sy, ox, oy, lo] = sa ? [ax, ay, bx, by, lb] : [bx, by, ax, ay, la];
-  const r = runAt(sx, sy);
-  if (ox !== sx) return false;                           // no stepping off the side of a stair
-  return (sy === r.y0 && oy === sy - 1 && lo === r.hi) || (sy === r.y0 + r.len - 1 && oy === sy + 1 && lo === r.lo);
+  const r = runAt(sx, sy), [cx, cy] = r.c, dx = ox - sx, dy = oy - sy;
+  if (dx === cx && dy === cy) return lo === r.hi;        // off the top end
+  if (dx === -cx && dy === -cy) return lo === r.lo;      // off the bottom end
+  return false;                                          // no stepping off the side of a stair
 }
 
 // Breadth-first search on the grid; returns list of tiles from start to goal (or null)
@@ -855,7 +855,7 @@ function groundY(px, py) {
   if (isLift(x, y)) return liftAt(x, y).cabinY;
   if (!isStair(x, y)) return FLOOR_Y[lvl[y][x]];
   const r = runAt(x, y), lo = FLOOR_Y[r.lo], hi = FLOOR_Y[r.hi];
-  return hi - (hi - lo) * Math.min(1, Math.max(0, (py - r.y0) / r.len));
+  return lo + (hi - lo) * runT(r, px, py);
 }
 
 // Tile coords → 3D coords (map centred on the origin; tile y becomes 3D z)
@@ -1014,8 +1014,8 @@ function paintFloor(L) {
     g.fillStyle = '#4d5057'; g.fillRect(x * PX, y * PX, PX, PX);
   }
   if (L === 0) {
-    const ring = [[.5, SIDE_DECK_Y + 1], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, SIDE_DECK_Y + 1]];
-    const line = (off, col, w, dash) => { g.setLineDash(dash); g.lineWidth = PX * w; g.strokeStyle = col; g.beginPath(); ring.forEach(([x, y], i) => { const px = (x + (x < 1 ? -off : x > MAP_W - 1 ? off : 0)) * PX, py = (y + (y > MAP_H - 1 ? off : 0)) * PX; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.setLineDash([]); };
+    const ring = [[.5, .5], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, .5], [.5, .5]];   // v3.9: the road goes all the way round
+    const line = (off, col, w, dash) => { g.setLineDash(dash); g.lineWidth = PX * w; g.strokeStyle = col; g.beginPath(); ring.forEach(([x, y], i) => { const px = (x + (x < 1 ? -off : x > MAP_W - 1 ? off : 0)) * PX, py = (y + (y < 1 ? -off : y > MAP_H - 1 ? off : 0)) * PX; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.setLineDash([]); };
     line(0, '#f2c230', .06, [PX * .35, PX * .25]);
     line(.38, '#f4f0e6', .05, []);
   }
@@ -1129,11 +1129,13 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
   const steps = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#ffffff', [1, .3]), STAIRS.length * 4);
   steps.receiveShadow = steps.castShadow = true;
   STAIRS.forEach(([x, y], i) => {
-    const r = runAt(x, y), lo = FLOOR_Y[r.lo], hi = FLOOR_Y[r.hi], n = r.len * 4;
+    const r = runAt(x, y), lo = FLOOR_Y[r.lo], hi = FLOOR_Y[r.hi], n = r.len * 4, [cx, cy] = r.c;
+    // which tile of the run this is, counted from the bottom
+    const t = r.dir === 'n' ? r.y + r.h - 1 - y : r.dir === 's' ? y - r.y : r.dir === 'w' ? r.x + r.w - 1 - x : x - r.x;
     for (let k = 0; k < 4; k++) {
-      const j = (r.y0 + r.len - 1 - y) * 4 + k;                 // step number counted from the bottom
-      const top = lo + (j + 1) * (hi - lo) / n;
-      dummy.position.set(WX(x + .5), (top - .3) / 2, WZ(y + .875 - .25 * k)); dummy.scale.set(1, top + .3, .25); dummy.updateMatrix();
+      const j = t * 4 + k, top = lo + (j + 1) * (hi - lo) / n, along = -.375 + .25 * k;
+      dummy.position.set(WX(x + .5 + cx * along), (top - .3) / 2, WZ(y + .5 + cy * along));
+      dummy.scale.set(cx ? .25 : 1, top + .3, cx ? 1 : .25); dummy.updateMatrix();
       steps.setMatrixAt(i * 4 + k, dummy.matrix);
       steps.setColorAt(i * 4 + k, col.set(k % 2 ? '#d9cdb6' : '#e8dfcc'));
     }
@@ -1142,11 +1144,16 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
   groundMeshes.push(steps);
   // low side walls with a stone cap along each long stairway (so it reads as a stair, not a slide)
   RUNS.filter(r => r.len > 1).forEach(r => {
-    const lo = FLOOR_Y[r.lo], hi = FLOOR_Y[r.hi];
-    [r.x - .1, r.x + r.w + .1].forEach(wx => {
+    const lo = FLOOR_Y[r.lo], hi = FLOOR_Y[r.hi], [cx, cy] = r.c;
+    // the bottom edge of the run (where t = 0), and the two sides
+    const bx = cx > 0 ? r.x : cx < 0 ? r.x + r.w : 0, by = cy > 0 ? r.y : cy < 0 ? r.y + r.h : 0;
+    const sides = cx ? [r.y - .1, r.y + r.h + .1] : [r.x - .1, r.x + r.w + .1];
+    sides.forEach(sv => {
       for (let k = 0; k < r.len * 2; k++) {
-        const yy = r.y0 + r.len - (k + .5) / 2, h = lo + (hi - lo) * (k + 1) / (r.len * 2) + .35;
-        const m = new THREE.Mesh(UNIT, kit.surface('stone', '#cfc6b4', [1, .3])); m.scale.set(.2, h + .3, .5); m.position.set(WX(wx), (h - .3) / 2, WZ(yy));
+        const along = (k + .5) / 2, h = lo + (hi - lo) * (k + 1) / (r.len * 2) + .35;
+        const m = new THREE.Mesh(UNIT, kit.surface('stone', '#cfc6b4', [1, .3]));
+        m.scale.set(cx ? .5 : .2, h + .3, cx ? .2 : .5);
+        m.position.set(WX(cx ? bx + cx * along : sv), (h - .3) / 2, WZ(cx ? sv : by + cy * along));
         m.castShadow = m.receiveShadow = true; island.add(m);
       }
     });
@@ -1271,9 +1278,11 @@ function lamp(x, z, y0, light) {
 });
 // A lamp on each side of every staircase (at the top)
 RUNS.forEach(r => {
-  const top = FLOOR_Y[r.hi], y = r.y0 - (r.len > 1 ? 1 : 0);
-  lamp(WX(r.x - .25), WZ(y + .3), top, false);
-  lamp(WX(r.x + r.w + .25), WZ(y + .3), top, false);
+  const top = FLOOR_Y[r.hi], [cx, cy] = r.c;
+  // the tile just past the top end of the stairway, and a lamp on either side of it
+  const ex = cx > 0 ? r.x + r.w + .3 : cx < 0 ? r.x - .3 : null, ey = cy > 0 ? r.y + r.h + .3 : cy < 0 ? r.y - .3 : null;
+  if (cx) [r.y - .25, r.y + r.h + .25].forEach(yy => lamp(WX(ex), WZ(yy), top, false));
+  else [r.x - .25, r.x + r.w + .25].forEach(xx => lamp(WX(xx), WZ(ey), top, false));
 });
 
 // ── Green metal railing along the edge of the upper deck and the hill (so you can see where the drop is) ──
@@ -1297,14 +1306,15 @@ RUNS.forEach(r => {
   postMesh.castShadow = railMesh.castShadow = true;
   island.add(postMesh, railMesh);
 
-  // Vines hanging down the front cliff
+  // Vines hanging down the walls that face the front (v3.9: every terrace)
   const r = mulberry32(31);
-  for (let x = 1; x < MAP_W - 1; x++) {
-    const y = [...Array(MAP_H).keys()].reverse().find(yy => lvl[yy][x] === 1);
-    if (y === undefined || !inMap(x, y + 1) || isLift(x, y + 1) || grid[y][x] === T.WATER || grid[y + 1][x] === T.WATER || r() > .35) continue;
-    const len = 1 + r() * 2, vx = WX(x + .2 + r() * .6), vz = WZ(y + 1) + .04;
-    box(island, .04, len, .04, '#3f7a3a', vx, FLOOR_Y[1] - .3 - len / 2, vz, false);
-    for (let k = 0; k < 5; k++) part(island, FLOWER_BALL, mat(k % 2 ? '#4f8f45' : '#5fa552'), vx + (k % 2 ? .06 : -.06), FLOOR_Y[1] - .4 - k * len / 5, vz + .02, false).scale.set(1.3, 1, .6);
+  for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
+    const L = lvl[y][x];
+    if (!L || isStair(x, y) || isStair(x, y + 1) || lvl[y + 1][x] >= L || grid[y][x] === T.WATER || grid[y + 1][x] === T.WATER || r() > .3) continue;
+    const top = FLOOR_Y[L], drop = top - FLOOR_Y[lvl[y + 1][x]];
+    const len = Math.min(drop - .4, 1 + r() * 1.4), vx = WX(x + .2 + r() * .6), vz = WZ(y + 1) + .04;
+    box(island, .04, len, .04, '#3f7a3a', vx, top - .3 - len / 2, vz, false);
+    for (let k = 0; k < 5; k++) part(island, FLOWER_BALL, mat(k % 2 ? '#4f8f45' : '#5fa552'), vx + (k % 2 ? .06 : -.06), top - .4 - k * len / 5, vz + .02, false).scale.set(1.3, 1, .6);
   }
 }
 
@@ -1312,12 +1322,12 @@ RUNS.forEach(r => {
 const fallBits = [];
 const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .6, transparent: true, opacity: .85 });
 {
-  const x0 = WX(FALLS.x + 1), z0 = WZ(DECK_Y + 1), top = FLOOR_Y[1];
+  const x0 = WX(FALLS.x + 1), z0 = WZ(FALL_Y + 1), top = FLOOR_Y[1];
   const sheet = part(island, new THREE.PlaneGeometry(1, 1), look.fallMat(), x0, (top + .04) / 2, z0 + .1, false);
   sheet.scale.set(1.9, top + .04, 1);
   for (let i = 0; i < 16; i++) fallBits.push({ m: box(island, .2, .45, .06, '#ffffff', x0 - .8 + (i % 8) * .23, 0, z0 + .16, false), ph: (i * .37) % 1, top, kind: 'drop' });
   for (let i = 0; i < 6; i++) fallBits.push({ m: part(island, FOAM, foamMat, x0 - .75 + i * .3, .06, z0 + .45, false), ph: i / 6, kind: 'foam' });
-  [[-.7, -.2], [.6, .1], [0, -.35]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.26, 0), kit.surface('rock', '#9aa0a6'), x0 + dx, top + .05, WZ(DECK_Y - 2) + .3 + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring rocks
+  [[-.7, -.2], [.6, .1], [0, -.35]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.26, 0), kit.surface('rock', '#9aa0a6'), x0 + dx, top + .05, WZ(FALL_Y - 1) + .3 + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring rocks
 }
 
 // ── Glass lifts between the ground and the upper deck ──
@@ -1404,7 +1414,7 @@ function makeBuilding(p) {
   const g = new THREE.Group();
   g.position.set(WX(p.x + 1.5), FLOOR_Y[p.level], WZ(p.y + 1));
   const L = LOOKS[p.id] || {};
-  const { top, eave, keep, hands } = dio.shop(g, p, Object.assign({ seed: p.x * 31 + p.y * 7, glass: winMat, lamp: lampMat }, L));
+  const { top, eave, keep, hands } = dio.house(g, p, Object.assign({ seed: p.x * 31 + p.y * 7, glass: winMat, lamp: lampMat }, L));
   if (hands) clockHands.push(hands);
   (g.userData.spin || []).forEach(s => spinners.push(s));
   lightString(g, eave);
@@ -1412,18 +1422,13 @@ function makeBuilding(p) {
   const hit = new THREE.Mesh(new THREE.BoxGeometry(3, top, 2), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.y = top / 2; g.add(hit); keep.push(hit);
   g.userData.keep = keep;
-  // floating sign + name + star
+  // floating sign + name
   p.signY = g.position.y + top + .6;
   const sign = emojiSprite(p.emoji, p.roof, 1.05); sign.position.set(0, top + .6, 0); g.add(sign);
   const label = labelSprite(p.th, small ? .8 : .62); label.position.set(0, top + 1.5, 0); g.add(label);
-  const star = emojiSprite('⭐', null, .6); star.position.set(.62, top + 1.0, 0); g.add(star);
-  // glowing ring at the door until visited
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(.36, .06, 8, 28), new THREE.MeshBasicMaterial({ color: '#ffd23f' }));
-  ring.rotation.x = -Math.PI / 2; ring.position.set(0, .1, 1.5); g.add(ring);
 
   g.traverse(o => { o.userData.place = p; });
-  Object.assign(g.userData, { star, ring, sign, label, signBase: top + .6 });
-  keep.push(ring);
+  Object.assign(g.userData, { sign, label, signBase: top + .6 });
   island.add(g);
   buildingGroups.push(g);
 }
@@ -1469,13 +1474,13 @@ SPOTS.forEach(makeBuilding);
 const tuk = { m: dio.prop('tuktuk', 2), u: 0, dir: 1 };
 const RING = new THREE.CurvePath();
 {
-  const pts = [[.5, SIDE_DECK_Y + 1.6], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, SIDE_DECK_Y + 1.6]].map(([x, y]) => new THREE.Vector3(WX(x), 0, WZ(y)));
-  for (let i = 0; i < 3; i++) RING.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
+  const pts = [[.5, .5], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, .5], [1.6, .5]].map(([x, y]) => new THREE.Vector3(WX(x), 0, WZ(y)));
+  for (let i = 0; i < 4; i++) RING.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
   island.add(tuk.m);
 }
 // ── v3.5 Sky train: a monorail on tall pillars round the rim of the island, 4 stations with glass lifts ──
-// Low (5.4) over the front, climbing to 8.8 at the back so it clears the upper deck and the hill
-const trackH = ty => ty >= DECK_Y + 19 ? 5.4 : ty <= DECK_Y + 2 ? 8.8 : 8.8 - (ty - DECK_Y - 2) / 17 * 3.4;
+// v3.9: level all the way round (the terraces start well inside the rim)
+const trackH = () => 5.4;   // v3.9: the rim is all ground now, so the track stays level
 const BEAM_TOP = .23, CAR_FLOOR = .42, CAR_LEN = 3, CAR_GAP = 3.25;
 const TRACK = (() => {
   const a = -.1, R = 3, x0 = a, x1 = MAP_W - a, y0 = a, y1 = MAP_H - a, pts = [];
@@ -1895,11 +1900,11 @@ function makeCritter(kind) {
   return g;
 }
 const critters = [
-  { kind: 'dog',     sound: 'โฮ่ง โฮ่ง!', home: { x: 28.5, y: 31.5 } },
-  { kind: 'chicken', sound: 'กุ๊ก กุ๊ก!',  home: { x: 26.5, y: 41.5 } },
-  { kind: 'sheep',   sound: 'แบ๊ะ แบ๊ะ!',  home: { x: 30.5, y: 42.2 } },
-  { kind: 'duck',    sound: 'ก๊าบ ก๊าบ!',  home: { x: 13.5, y: 31.3 } },
-  { kind: 'cat',     sound: 'เหมียว~',     home: { x: 16.5, y: 9.5  } },
+  { kind: 'dog',     sound: 'โฮ่ง โฮ่ง!', home: { x: 28.5, y: 52.5 } },
+  { kind: 'chicken', sound: 'กุ๊ก กุ๊ก!',  home: { x: 8.5, y: 46.5 } },
+  { kind: 'sheep',   sound: 'แบ๊ะ แบ๊ะ!',  home: { x: 26.5, y: 47.5 } },
+  { kind: 'duck',    sound: 'ก๊าบ ก๊าบ!',  home: { x: 15.8, y: 50.5 } },
+  { kind: 'cat',     sound: 'เหมียว~',     home: { x: 30.5, y: 40.5 } },
 ].map(c => {
   const g = makeCritter(c.kind);
   island.add(g);
@@ -2003,16 +2008,7 @@ refreshSoundBtn();
 soundBtn.onclick = () => { save.sound = !save.sound; refreshSoundBtn(); persist(); };
 const { speak, tones } = kit;
 
-// ── Stars / stamps / toast ──
-document.getElementById('starTotal').textContent = PLACES.length;
-function refreshStars() {
-  document.getElementById('starCount').textContent = save.visited.length;
-  buildingGroups.forEach(g => {
-    const done = save.visited.includes(g.userData.place.id);
-    g.userData.star.visible = done; g.userData.ring.visible = !done;
-  });
-}
-refreshStars();
+// ── Toast ──
 const toastEl = document.getElementById('toast');
 let toastTimer = null;
 function toast(msg) {
@@ -2020,7 +2016,7 @@ function toast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
 }
 
-// Confetti cubes (star earned, tapping Summer)
+// Confetti cubes (cabinet found, tapping Summer)
 const confetti = [];
 function burst(x, y, z, colors = ['#ffd23f', '#ff8fbf', '#9fe8da', '#ffffff']) {
   for (let i = 0; i < 18; i++) {
@@ -2047,16 +2043,7 @@ function visit(place) {
   }
   if (place.station) { sayFor(player, 'นั่งรถไฟฟ้ากัน! 🚝'); return; }
   if (place.gate) { sayFor(player, arcadeOpen() ? 'ลิฟต์เปิดแล้ว ไปอาเขตกัน!' : 'เก็บเหรียญเกมก่อนนะ 🪙'); return; }
-  if (save.visited.includes(place.id)) { sayFor(player, 'ไปเล่นกัน!'); return; }
-  save.visited.push(place.id);
-  refreshStars(); persist();
-  burst(WX(player.x), groundY(player.x, player.y) + 1.5, WZ(player.y)); tones([523, 659, 784, 1047]);
-  sayFor(player, 'เย้! ได้ดาว ⭐', 2200);
-  toast(`ได้ดาว ⭐ ${save.visited.length}/${PLACES.length}`);
-  if (save.visited.length === PLACES.length && !save.celebrated) {
-    save.celebrated = true; persist();
-    setTimeout(() => { document.getElementById('winModal').classList.add('show'); speak('เก่งมาก ไปครบทุกที่แล้ว'); }, 1200);
-  }
+  sayFor(player, 'ไปเล่นกัน!');
 }
 
 // ── Info card with dotted line to the building ──
@@ -2081,7 +2068,6 @@ function openCard(place) {
   document.getElementById('cTh').textContent = place.th;
   const locked = place.gate && !arcadeOpen();
   document.getElementById('cDesc').textContent = locked ? `เก็บเหรียญเกม 🪙 ที่ซ่อนอยู่บนเกาะให้ครบ 3 เหรียญ ลิฟต์ถึงจะเปิด (ได้แล้ว ${coinsGot()}/3)` : place.desc;
-  document.getElementById('cStar').textContent = !place.cab && !place.gate && save.visited.includes(place.id) ? '⭐ เคยมาแล้ว' : '';
   cGo.href = place.href;
   cGo.textContent = place.cab ? '🕹️ เล่นเลย ▶' : locked ? `🔒 เหรียญ ${coinsGot()}/3` : place.gate ? '🛗 เข้าลิฟต์ ▶' : cGoText;
   cGo.classList.toggle('locked', locked);
@@ -2112,7 +2098,7 @@ function openBook() {
   wrap.innerHTML = '';
   PLACES.forEach(p => {
     const b = document.createElement('button');
-    b.className = 'stamp' + (save.visited.includes(p.id) ? ' got' : '');
+    b.className = 'stamp got';
     b.innerHTML = `<div class="s-emoji">${p.emoji}</div><div class="s-name">${p.th}</div>`;
     b.onclick = () => { bookModal.classList.remove('show'); walkTo(p.door.x, p.door.y); };
     wrap.appendChild(b);
@@ -2121,7 +2107,6 @@ function openBook() {
 }
 document.getElementById('starBtn').onclick = openBook;
 document.getElementById('bookClose').onclick = () => bookModal.classList.remove('show');
-document.getElementById('winClose').onclick = () => document.getElementById('winModal').classList.remove('show');
 
 // ── Sky buttons: time of day, weather, festival (kept for this browser session) ──
 const TIMES = [
@@ -2345,13 +2330,13 @@ const miniBase = document.createElement('canvas');
 {
   const PX = 4, g = miniBase.getContext('2d');
   miniBase.width = MAP_W * PX; miniBase.height = MAP_H * PX;
-  const GRASS = ['#8fd16a', '#79bd55', '#65a843'];
+  const GRASS = ['#9ad873', '#86c660', '#72b34e', '#5f9f3f'];
   const colorOf = { [T.EDGE]: '#5a5d64', [T.PROP]: '#d6cfc2', [T.PATH]: '#8a8d94', [T.PLAZA]: '#f2e6d0', [T.FOUNTAIN]: '#7fd0f2', [T.WATER]: '#6cc6ec', [T.STAIR]: '#efe3cb', [T.LIFT]: '#ffd23f' };
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
     const t = grid[y][x];
     g.fillStyle = t === T.TREE ? '#4f9e4a' : colorOf[t] || GRASS[lvl[y][x]];
     g.fillRect(x * PX, y * PX, PX, PX);
-    if (y + 1 < MAP_H && lvl[y + 1][x] < lvl[y][x] && t !== T.STAIR && grid[y + 1][x] !== T.LIFT) { g.fillStyle = '#8a5a30'; g.fillRect(x * PX, y * PX + PX - 1, PX, 1); }
+    if (t !== T.STAIR) { g.fillStyle = '#8a5a30'; [[0, 1, 0, PX - 1, PX, 1], [0, -1, 0, 0, PX, 1], [1, 0, PX - 1, 0, 1, PX], [-1, 0, 0, 0, 1, PX]].forEach(([dx, dy, ox, oy, w, h]) => { if (inMap(x + dx, y + dy) && lvl[y + dy][x + dx] < lvl[y][x] && !isStair(x + dx, y + dy)) g.fillRect(x * PX + ox, y * PX + oy, w, h); }); }
   }
   SPOTS.forEach(p => { g.fillStyle = p.roof; g.fillRect(p.x * PX, p.y * PX, p.w * PX, p.h * PX); });
 }
@@ -2620,14 +2605,13 @@ function update(dt, time) {
     u.ring.scale.setScalar(1 + Math.sin(time * 4 + i) * (found ? .04 : .15));
   });
 
-  // Buildings: wiggle the one Summer is visiting, bob + swing signs, pulse door rings
+  // Buildings: wiggle the one Summer is visiting, bob + swing signs
   buildingGroups.forEach(g => {
     const u = g.userData, active = u.place === currentPlace;
     g.scale.y = active ? 1 + Math.sin(time * 7) * .03 : 1;
     u.sign.position.y = u.signBase + Math.sin(time * 2 + g.position.x) * .08;
     u.sign.material.rotation = sway + Math.sin(time * 2 + g.position.z) * .04;
     u.label.material.rotation = sway * .6;
-    u.ring.scale.setScalar(1 + Math.sin(time * 4) * .15);
   });
   targetMarker.scale.setScalar(1 + Math.sin(time * 8) * .12);
   const isle = sky.hour % 12;   // clock tower hands follow the island's time
