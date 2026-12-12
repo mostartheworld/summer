@@ -65,12 +65,12 @@
     };
 
     // ── Sound: Thai speech + small synth tones ──
-    kit.speak = function (text) {
-      return;   // v3.7.2: these lines are Thai only, and Thai speech is switched off (the user asked)
-      if (!kit.soundOn() || !('speechSynthesis' in window)) return;
+    // kit.speak(th, en): Thai speech is switched off (the user asked, v3.7.2), so only the English line is spoken
+    kit.speak = function (text, en) {
+      if (!en || !kit.soundOn() || !('speechSynthesis' in window)) return;
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      (window.SummerVoice ? SummerVoice.tune(u, 'th') : (u.lang = 'th-TH', u.rate = .9));
+      const u = new SpeechSynthesisUtterance(en);
+      (window.SummerVoice ? SummerVoice.tune(u, 'en') : (u.lang = 'en-US', u.rate = 1));
       speechSynthesis.speak(u);
     };
     let audioCtx = null;

@@ -100,9 +100,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.7.2"></script>
-<script src="world-kit.js?v=3.7.2"></script>
-<script src="money-kit.js?v=3.2"></script>
+<script src="voice-kit.js?v=3.7.3"></script>
+<script src="world-kit.js?v=3.7.3"></script>
+<script src="money-kit.js?v=3.7.3"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -137,7 +137,7 @@ let captionTimer = null;
 function caption(text, say = true, ms = 4500, quiet = false) {
   captionEl.textContent = text; captionEl.classList.toggle('show', !quiet);
   clearTimeout(captionTimer); captionTimer = setTimeout(() => captionEl.classList.remove('show'), ms);
-  if (say) kit.speak(text.replace(/[^฀-๿0-9 ]/g, ' '));
+  if (typeof say === 'string') kit.speak(text, say);   // say: the English line (Thai speech is off)
 }
 const baht = v => v < 1 ? `${v * 100} สตางค์` : `${v} บาท`;
 
@@ -209,6 +209,8 @@ function showZoom(v) {
 const hideZoom = () => zoom.classList.remove('show');
 zoom.onclick = hideZoom;
 
+const describeEn = v => { const I = M.MONEY[v]; return I.kind === 'note' ? `a ${I.en}, ${I.colorEn}` : `a ${I.en}, ${I.colorEn}, ${I.sizeEn}`; };
+const bahtEn = v => v < 1 ? `${v * 100} satang` : `${v} baht`;
 function describe(v) {
   const I = M.MONEY[v];
   return I.kind === 'note' ? `${I.th} ${I.color}` : `${I.th} ${I.color} ขนาด${I.size}`;
@@ -267,7 +269,7 @@ function ask() {
     quizPiece = place(v, new THREE.Vector3(0, isNote ? 3.4 : 3.3, 2.8), isNote ? 2.2 : 2.3);
     const near = shuffle(QUIZ_VALUES.filter(x => x !== v && M.MONEY[x].kind === M.MONEY[v].kind)).slice(0, 2);
     makeChoices(v, shuffle([v, ...near]), o => `${o} บาท`);
-    caption(isNote ? 'ธนบัตรนี้กี่บาท? 🤔' : 'เหรียญนี้กี่บาท? 🤔');
+    caption(isNote ? 'ธนบัตรนี้กี่บาท? 🤔' : 'เหรียญนี้กี่บาท? 🤔', isNote ? 'How many baht is this note?' : 'How many baht is this coin?');
   } else {
     const [from, to, n] = q;
     // wide screen: big money ➡️ small money · phone (portrait): big money on top ⬇️ small money below
@@ -278,7 +280,7 @@ function ask() {
     [n + 1, n - 1, n * 2, n + 2, Math.max(1, n - 2)].forEach(o => { if (opts.size < 3 && o > 0 && o !== n) opts.add(o); });
     makeChoices(n, shuffle([...opts]), o => `${o} ${M.MONEY[to].kind === 'note' ? 'ใบ' : 'เหรียญ'}`);
     const unit = M.MONEY[to].kind === 'note' ? 'ใบ' : 'เหรียญ';
-    caption(`${M.MONEY[from].th} แลกเป็น${M.MONEY[to].th} ได้กี่${unit}? 🤔`, true, 7000);
+    caption(`${M.MONEY[from].th} แลกเป็น${M.MONEY[to].th} ได้กี่${unit}? 🤔`, `How many ${M.MONEY[to].en}s make one ${M.MONEY[from].en}?`, 7000);
   }
 }
 function answer(btn, o, right) {
@@ -290,7 +292,7 @@ function answer(btn, o, right) {
   else btn.classList.add('wrong');
   const q = questions[qi];
   if (mode === 'quiz') {
-    caption(ok ? `ถูกต้อง! ${describe(q)} 🎉` : `นี่คือ${describe(q)} นะ 💪`, true, 5500);
+    caption(ok ? `ถูกต้อง! ${describe(q)} 🎉` : `นี่คือ${describe(q)} นะ 💪`, ok ? `Correct! It is ${describeEn(q)}.` : `This is ${describeEn(q)}.`, 5500);
     if (ok) fx.burst(0, 4, 2.8, ['#f2cf63', '#d9dde3', '#ffffff']); else quizPiece.userData.shake = .5;
     quizPiece.userData.turn = 1;   // turn it over so the back shows too
   } else {
@@ -309,7 +311,7 @@ function answer(btn, o, right) {
       if (note) m.rotation.z = (Math.random() - .5) * .1;
       setTimeout(() => kit.tones([1300 + i * 60], .03, 'sine', .08), (350 + i * 220));
     }
-    caption(ok ? `ถูกต้อง! ${baht(from)} แลกได้${M.MONEY[to].th} ${n} ${unit} 🎉` : `${baht(from)} แลกได้${M.MONEY[to].th} ${n} ${unit} นะ 💪`, true, 6500);
+    caption(ok ? `ถูกต้อง! ${baht(from)} แลกได้${M.MONEY[to].th} ${n} ${unit} 🎉` : `${baht(from)} แลกได้${M.MONEY[to].th} ${n} ${unit} นะ 💪`, `${ok ? 'Correct! ' : ''}${bahtEn(from)} makes ${n} ${M.MONEY[to].en}${n > 1 ? 's' : ''}.`, 6500);
     if (ok) setTimeout(() => fx.burst(portrait ? 0 : 2.3, 4, 1.8, ['#f2cf63', '#9fe8da', '#ffffff']), 350 + n * 220);
   }
   qi++;
@@ -319,11 +321,12 @@ function answer(btn, o, right) {
 function showResult() {
   const good = score >= total - 1, ok = score >= Math.ceil(total * .6);
   const [em, title] = good ? ['🥇', 'เก่งมาก!'] : ok ? ['⭐', 'ดีมาก!'] : ['😊', 'ฝึกอีกนิดนะ!'];
+  const titleEn = good ? 'Excellent!' : ok ? 'Very good!' : 'Keep practising!';
   document.getElementById('rEm').textContent = em;
   document.getElementById('rTitle').textContent = title;
   document.getElementById('rScore').textContent = `${score} / ${total}`;
   document.getElementById('result').classList.add('show');
-  kit.speak(`${title} ได้ ${score} ข้อ`);
+  kit.speak(`${title} ได้ ${score} ข้อ`, `${titleEn} You got ${score} right.`);
   if (ok) kit.cheer();
 }
 nextBtn.onclick = () => { hideZoom(); ask(); };
@@ -344,7 +347,7 @@ function setMode(m) {
   else {
     nextBtn.style.display = 'none';
     kit.flyTo(stage, new THREE.Vector3(0, 6.5, portrait ? 38 : 20), new THREE.Vector3(0, portrait ? 2.6 : 3, -1));
-    caption('แตะเหรียญหรือธนบัตรเพื่อฟังชื่อนะ 👆');
+    caption('แตะเหรียญหรือธนบัตรเพื่อฟังชื่อนะ 👆', 'Tap a coin or a note to hear its name.');
   }
 }
 document.querySelectorAll('.w-mode').forEach(b => b.onclick = () => setMode(b.dataset.go));
@@ -365,7 +368,7 @@ canvas.addEventListener('pointerup', e => {
   const p = pieces.find(x => x.m === hit.object);
   p.flip = 1; p.side = 1 - p.side;
   kit.tones(p.note ? [700, 900] : [1200 + p.v * 30, 1500 + p.v * 30], .05, 'sine', .1);   // paper "flip" / coin "ting!"
-  caption(describe(p.v) + (p.note ? ' 💵' : ' 🪙'), true, 4500, true);   // the zoom card shows the name, so no caption box on top of it
+  caption(describe(p.v) + (p.note ? ' 💵' : ' 🪙'), `This is ${describeEn(p.v)}.`, 4500, true);   // the zoom card shows the name, so no caption box on top of it
   showZoom(p.v);
   cheerT = 1.2;
 });

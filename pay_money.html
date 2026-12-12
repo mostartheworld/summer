@@ -93,9 +93,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.7.2"></script>
-<script src="world-kit.js?v=3.7.2"></script>
-<script src="money-kit.js?v=3.2"></script>
+<script src="voice-kit.js?v=3.7.3"></script>
+<script src="world-kit.js?v=3.7.3"></script>
+<script src="money-kit.js?v=3.7.3"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -127,32 +127,32 @@ const floaters = kit.createFloaters(scene, { count: 16, radius: 14, spread: 10, 
 
 const captionEl = document.getElementById('caption');
 let captionTimer = null;
-function caption(text, say = true, ms = 4500) {
+function caption(text, say = true, ms = 4500) {   // say: the English line to speak (Thai speech is off)
   captionEl.textContent = text; captionEl.classList.add('show');
   clearTimeout(captionTimer); captionTimer = setTimeout(() => captionEl.classList.remove('show'), ms);
-  if (say) kit.speak(text.replace(/[^฀-๿0-9 ]/g, ' '));
+  if (typeof say === 'string') kit.speak(text, say);
 }
 
 const LEVELS = {
   snack: {
     money: [1, 2, 5, 10],
     items: [
-      { emoji: '🍭', th: 'ลูกอม',      price: 3 },  { emoji: '🍪', th: 'คุกกี้',    price: 5 },
-      { emoji: '🧃', th: 'น้ำผลไม้',   price: 7 },  { emoji: '🍡', th: 'ขนมเสียบไม้', price: 2 },
-      { emoji: '🌭', th: 'ไส้กรอก',    price: 10 }, { emoji: '🍿', th: 'ป๊อปคอร์น', price: 8 },
-      { emoji: '🥤', th: 'น้ำเย็น',     price: 6 },  { emoji: '🍬', th: 'ขนมหวาน',  price: 4 },
-      { emoji: '🍦', th: 'ไอศกรีม',    price: 9 },  { emoji: '🧁', th: 'คัพเค้ก',   price: 6 },
+      { emoji: '🍭', th: 'ลูกอม', en: 'A candy',      price: 3 },  { emoji: '🍪', th: 'คุกกี้', en: 'A cookie',    price: 5 },
+      { emoji: '🧃', th: 'น้ำผลไม้', en: 'A juice box',   price: 7 },  { emoji: '🍡', th: 'ขนมเสียบไม้', en: 'A sweet on a stick', price: 2 },
+      { emoji: '🌭', th: 'ไส้กรอก', en: 'A sausage',    price: 10 }, { emoji: '🍿', th: 'ป๊อปคอร์น', en: 'Popcorn', price: 8 },
+      { emoji: '🥤', th: 'น้ำเย็น', en: 'A cold drink',     price: 6 },  { emoji: '🍬', th: 'ขนมหวาน', en: 'A sweet',  price: 4 },
+      { emoji: '🍦', th: 'ไอศกรีม', en: 'An ice cream',    price: 9 },  { emoji: '🧁', th: 'คัพเค้ก', en: 'A cupcake',   price: 6 },
     ],
   },
   toy: {
     money: [1, 2, 5, 10, 20, 50, 100],
     items: [
-      { emoji: '🎈', th: 'ลูกโป่ง',     price: 15 }, { emoji: '🥛', th: 'นมกล่อง',   price: 17 },
-      { emoji: '🍞', th: 'ขนมปัง',      price: 22 }, { emoji: '📒', th: 'สมุด',      price: 25 },
-      { emoji: '🖍️', th: 'สีเทียน',     price: 35 }, { emoji: '🪁', th: 'ว่าว',      price: 45 },
-      { emoji: '📚', th: 'หนังสือนิทาน', price: 55 }, { emoji: '🚗', th: 'รถของเล่น',  price: 65 },
-      { emoji: '🧩', th: 'จิ๊กซอว์',     price: 79 }, { emoji: '🧸', th: 'ตุ๊กตาหมี',  price: 89 },
-      { emoji: '⚽', th: 'ลูกบอล',      price: 99 }, { emoji: '🍉', th: 'แตงโม',     price: 40 },
+      { emoji: '🎈', th: 'ลูกโป่ง', en: 'A balloon',     price: 15 }, { emoji: '🥛', th: 'นมกล่อง', en: 'A box of milk',   price: 17 },
+      { emoji: '🍞', th: 'ขนมปัง', en: 'Bread',      price: 22 }, { emoji: '📒', th: 'สมุด', en: 'A notebook',      price: 25 },
+      { emoji: '🖍️', th: 'สีเทียน', en: 'Crayons',     price: 35 }, { emoji: '🪁', th: 'ว่าว', en: 'A kite',      price: 45 },
+      { emoji: '📚', th: 'หนังสือนิทาน', en: 'A story book', price: 55 }, { emoji: '🚗', th: 'รถของเล่น', en: 'A toy car',  price: 65 },
+      { emoji: '🧩', th: 'จิ๊กซอว์', en: 'A jigsaw',     price: 79 }, { emoji: '🧸', th: 'ตุ๊กตาหมี', en: 'A teddy bear',  price: 89 },
+      { emoji: '⚽', th: 'ลูกบอล', en: 'A ball',      price: 99 }, { emoji: '🍉', th: 'แตงโม', en: 'A watermelon',     price: 40 },
     ],
   },
 };
@@ -282,7 +282,7 @@ let item = null, round = 0, score = 0, paid = false, pool = [];
 function addMoney(v) {
   if (paid) return;
   const n = wallet.filter(w => isNote(w.v) === isNote(v)).length;
-  if (n >= (isNote(v) ? MAX_NOTES : MAX_COINS)) { caption('วางเต็มแล้ว ลองจ่ายดูนะ 😊'); return; }
+  if (n >= (isNote(v) ? MAX_NOTES : MAX_COINS)) { caption('วางเต็มแล้ว ลองจ่ายดูนะ 😊', 'That is full. Try paying now!'); return; }
   const m = makeMoney(v), c = { v, m };
   wallet.push(c);
   const to = spot(c);
@@ -290,7 +290,7 @@ function addMoney(v) {
   scene.add(m);
   moving.push({ m, from: m.position.clone(), to, t: 0, drop: true, note: isNote(v) });
   document.getElementById('total').textContent = sum();
-  kit.speak(`${v} บาท`);
+  kit.speak(`${v} บาท`, v < 1 ? `${v * 100} satang` : `${v} baht`);
 }
 function removeMoney(m) {
   if (paid) return;
@@ -310,8 +310,8 @@ let drawerT = 0;
 function pay() {
   if (paid) return;
   const total = sum(), price = item.price;
-  if (!wallet.length) { caption('เลือกเงินก่อนนะ 😊'); return; }
-  if (total < price) { caption(`ยังไม่พอ ขาดอีก ${price - total} บาท 😊`); keeperT = -1; return; }
+  if (!wallet.length) { caption('เลือกเงินก่อนนะ 😊', 'Pick some money first.'); return; }
+  if (total < price) { caption(`ยังไม่พอ ขาดอีก ${price - total} บาท 😊`, `Not enough yet. You need ${price - total} more baht.`); keeperT = -1; return; }
   paid = true; score++;
   document.getElementById('score').textContent = score;
   // the money slides across into the till
@@ -322,11 +322,11 @@ function pay() {
   drawerT = 3.2;
   kit.tones([1568, 2093], .07, 'square', .06);   // "ka-ching"
   if (total === price) {
-    caption(`จ่ายพอดีเป๊ะ! เก่งมาก 🎯`);
+    caption(`จ่ายพอดีเป๊ะ! เก่งมาก 🎯`, 'Exactly right! Well done!');
     tillShow(`รับ ${total} บาท`, 'พอดี!');
   } else {
     const change = total - price;
-    caption(`จ่าย ${total} บาท ได้เงินทอน ${change} บาท 😊`, true, 6500);
+    caption(`จ่าย ${total} บาท ได้เงินทอน ${change} บาท 😊`, `You paid ${total} baht. Here is ${change} baht change.`, 6500);
     tillShow(`รับ ${total} บาท`, `ทอน ${change}`);
     M.change(change, [100, 50, 20, 10, 5, 2, 1]).forEach((v, k) => setTimeout(() => giveChange(v, k), (900 + k * 280)));
   }
@@ -369,15 +369,16 @@ function nextRound() {
   document.getElementById('clearBtn').style.display = '';
   document.getElementById('nextBtn').style.display = 'none';
   showItem(item);
-  caption(`${item.th} ราคา ${item.price} บาท ${level === 'toy' ? 'เลือกธนบัตรกับเหรียญ' : 'เลือกเหรียญ'}จ่ายเลย 👇`);
+  caption(`${item.th} ราคา ${item.price} บาท ${level === 'toy' ? 'เลือกธนบัตรกับเหรียญ' : 'เลือกเหรียญ'}จ่ายเลย 👇`, `${item.en} costs ${item.price} baht. Pay with ${level === 'toy' ? 'notes and coins' : 'coins'}!`);
 }
 function showResult() {
   const [em, title] = score >= 5 ? ['🥇', 'นักช้อปตัวจริง!'] : score >= 3 ? ['⭐', 'เก่งขึ้นเยอะเลย!'] : ['😊', 'ฝึกอีกนิดนะ!'];
+  const titleEn = score >= 5 ? 'A real shopper!' : score >= 3 ? 'Getting much better!' : 'Keep practising!';
   document.getElementById('rEm').textContent = em;
   document.getElementById('rTitle').textContent = title;
   document.getElementById('rScore').textContent = `${score} / ${TOTAL_ROUNDS}`;
   document.getElementById('result').classList.add('show');
-  kit.speak(title);
+  kit.speak(title, titleEn);
 }
 
 // money buttons = the real pictures

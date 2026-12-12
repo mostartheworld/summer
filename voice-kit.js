@@ -62,8 +62,8 @@
     const card = document.createElement('div');
     card.style.cssText = 'background:#fffaf1;border-radius:26px;width:min(460px,100%);max-height:86vh;overflow:auto;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);color:#2e3a59';
     bg.appendChild(card);
-    const sample = { en: 'Hello Summer! Which one comes next?', th: 'สวัสดีจ้า ซัมเมอร์ มาเล่นด้วยกันนะคะ เก่งมากเลย' };
-    const hear = v => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sample[lang]); const keep = best[lang]; if (v) best[lang] = v; SummerVoice.tune(u, lang); best[lang] = keep; speechSynthesis.speak(u); };
+    const sample = { en: 'Hello Summer! Which one comes next?', th: 'สระอา กอ อา กา' };
+    const hear = v => { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(sample[lang]); u.summerThai = true; const keep = best[lang]; if (v) best[lang] = v; SummerVoice.tune(u, lang); best[lang] = keep; speechSynthesis.speak(u); };
     const tipFor = () => { const b = best[lang]; return lang === 'th' && b && !/Premium|Enhanced|Natural|Online|Google/i.test(b.name) && (b.localService !== false)
       ? `💡 เสียงตอนนี้ (${b.name}) เป็นแบบย่อ จึงฟังเหมือน AI · บน iPad/iPhone โหลดเสียงสวยฟรีได้ที่ ตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย → Kanya (คุณภาพสูง / Premium) แล้วปิดเปิดเกมใหม่` : ''; };
     const draw = () => {
@@ -72,7 +72,7 @@
       card.innerHTML = '';
       const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px';
       head.innerHTML = `<b style="flex:1;font-size:22px">🎙️ เลือกเสียง${lang === 'th' ? 'ภาษาไทย' : 'ภาษาอังกฤษ'}</b>`;
-      lang = 'en'; const sw = document.createElement('button'); sw.textContent = 'ไทย'; sw.style.display = 'none';
+      const sw = document.createElement('button'); sw.textContent = 'ไทย'; sw.style.display = 'none';
       const x = document.createElement('button'); x.textContent = '✕';
       [sw, x].forEach(b => { b.style.cssText = 'border:none;background:#fff;border-radius:999px;min-width:48px;height:48px;font:700 18px inherit;font-family:inherit;box-shadow:0 4px 0 #e6dcc9;cursor:pointer'; head.appendChild(b); });
       sw.onclick = () => { lang = lang === 'th' ? 'en' : 'th'; draw(); };
@@ -110,10 +110,11 @@
   }
   // v3.7.2: no Thai speech anywhere — the user found it a slow, robotic "AI" voice. Every page speaks through
   // speechSynthesis.speak, so any utterance in Thai (lang th or Thai letters) is dropped here.
+  // The one exception is the Thai vowel page (sa_ra.html): an utterance marked u.summerThai = true is let through.
   const NO_THAI = true;
   if (NO_THAI && 'speechSynthesis' in window) {
     const speak0 = speechSynthesis.speak.bind(speechSynthesis);
-    try { speechSynthesis.speak = u => { if (u && (/^th/i.test(u.lang || '') || /[\u0E00-\u0E7F]/.test(u.text || ''))) return; speak0(u); }; } catch (e) {}
+    try { speechSynthesis.speak = u => { if (u && !u.summerThai && (/^th/i.test(u.lang || '') || /[\u0E00-\u0E7F]/.test(u.text || ''))) return; speak0(u); }; } catch (e) {}
   }
   if ('speechSynthesis' in window) { pick(); speechSynthesis.addEventListener('voiceschanged', pick); }
   window.SummerVoice = {
@@ -127,7 +128,7 @@
       const v = best[lang], cloud = v && v.localService === false && /Natural|Neural|Online/i.test(v.name);
       u.pitch = lang === 'th' && cloud ? 1.1 : 1;
       // a teenager talks a bit quicker and livelier; slow reading (letters, rate < .85) keeps its pace
-      u.rate = lang === 'en' ? Math.max(rate, 1) : rate < .85 ? rate : Math.max(rate, 1.02);
+      u.rate = lang === 'en' ? (rate < .85 ? rate : Math.max(rate, 1)) : rate < .85 ? rate : Math.max(rate, 1.02);
       if (lang === 'th') u.text = teen(u.text);
       return u;
     },
