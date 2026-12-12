@@ -8,9 +8,9 @@
 <title>🛻 มอนสเตอร์ทรัค — Summer's World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.7.2">
-<link rel="stylesheet" href="floor-theme.css?v=3.7.2">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.8">
+<link rel="stylesheet" href="floor-theme.css?v=3.8">
 <style>
   .f-hud .box { white-space: nowrap; }
   .f-hud .main small { font-size: 18px; color: var(--muted); }
@@ -26,6 +26,43 @@
   .f-pad.go.nitro { background: #e4574f; }
   @media (max-width: 480px) { .f-pads .f-pad { width: 68px; height: 72px; } .f-pads .f-pad.go { width: auto; min-width: 84px; padding: 0 10px; } .pads-r, .f-pads .f-pair { gap: 8px; } }
   @media (max-height: 560px) and (orientation: landscape) { .race-bar { top: 140px; } .f-playing .w-caption { top: 12px; } }
+  /* ── v3.8 SELECT YOUR TRUCK: arcade select screen with 20 ready-made trucks (same idea as Sky Ace's fighter select) ── */
+  .sel { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; color: #fff; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 0%, #4a1d10 0%, #170a06 55%, #070302 100%); font-family: 'Noto Sans Thai', sans-serif; }
+  .sel.show { display: flex; }
+  .sel::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+  .sel .head { position: relative; z-index: 2; text-align: center; padding: calc(58px + env(safe-area-inset-top)) 8px 2px; width: 100%; }
+  .sel .t1 { font-family: 'Bungee', sans-serif; font-size: clamp(28px, 8vw, 50px); line-height: .95; color: #ffd23f; text-shadow: 0 0 6px #ff9a3d, 0 0 18px #ff5a1f; }
+  .sel .t2 { font-family: 'Bungee', sans-serif; font-size: clamp(30px, 9.5vw, 60px); line-height: .95; background: linear-gradient(#fff 10%, #ffb13d 55%, #ff3d2a 95%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 6px rgba(255,120,60,.8)); }
+  .sel .th { font-size: 15px; font-weight: 700; color: #ffd9a0; margin-top: 2px; }
+  .sel .grid { position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; width: min(100%, 760px); padding: 8px 8px 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-content: start; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  .sel .card { position: relative; border: 2px dashed var(--c); border-radius: 6px; background: rgba(20,8,4,.75); cursor: pointer; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: center; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+  .sel .card img { width: 100%; aspect-ratio: 1.15; object-fit: contain; display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  .sel .card .nm { width: 100%; border-top: 2px solid var(--c); padding-top: 4px; font-family: 'Bungee', sans-serif; font-size: clamp(9px, 2.6vw, 14px); color: var(--c); text-shadow: 0 0 6px var(--c); line-height: 1.05; text-align: center; }
+  .sel .card .nm span { display: block; font: 700 clamp(10px, 2.8vw, 13px) 'Noto Sans Thai', sans-serif; color: #fff; text-shadow: none; }
+  .sel .card.on { border-style: solid; box-shadow: 0 0 0 2px #ffe066, 0 0 18px #ff9a3d; animation: selPulse .7s ease-in-out infinite alternate; }
+  .sel .card.on::after { content: '1P'; position: absolute; top: -12px; left: -6px; font-family: 'Press Start 2P', monospace; font-size: 12px; color: #ffe066; text-shadow: 0 0 6px #ff9a3d; background: #170a06; padding: 2px 3px; }
+  @keyframes selPulse { to { box-shadow: 0 0 0 2px #ffe066, 0 0 28px #ffe066; } }
+  .sel .card.custom { grid-column: 1 / -1; flex-direction: row; gap: 10px; justify-content: center; padding: 6px; }
+  .sel .card.custom img { width: 70px; }
+  .sel .card.custom .nm { width: auto; border: none; padding: 0; font-size: 16px; text-align: left; }
+  .sel .panel { position: relative; z-index: 2; width: min(100% - 16px, 744px); margin-bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; border: 2px solid #d8743f; background: rgba(40,14,6,.92); padding: 8px 10px; border-radius: 8px; }
+  .sel .panel img { width: 70px; height: 62px; object-fit: contain; }
+  .sel .stats { flex: 1; min-width: 150px; font-family: 'Press Start 2P', monospace; font-size: 9px; display: grid; grid-template-columns: auto 1fr; gap: 5px 8px; align-items: center; color: #ffc89f; }
+  .sel .bar { display: flex; gap: 2px; } .sel .bar i { width: 10%; height: 10px; background: #4a2414; }
+  .sel .bar.sp i.on { background: #5fd0ff; box-shadow: 0 0 4px #5fd0ff; } .sel .bar.pw i.on { background: #ff5a5a; box-shadow: 0 0 4px #ff5a5a; } .sel .bar.nt i.on { background: #ffb13d; box-shadow: 0 0 4px #ffb13d; }
+  .sel .trk { display: flex; align-items: center; gap: 6px; font: 700 15px 'Noto Sans Thai', sans-serif; }
+  .sel .trk button { border: none; border-radius: 999px; width: 40px; height: 40px; background: #5a2a14; color: #fff; font-size: 16px; cursor: pointer; }
+  .sel .trk b { min-width: 118px; text-align: center; background: #2a1008; border-radius: 999px; padding: 7px 10px; }
+  .sel .go { font: 700 20px 'Noto Sans Thai', sans-serif; color: #fff; background: linear-gradient(#ffb13d, #e4572f); border: 2px solid #ffe066; border-radius: 10px; padding: 10px 16px; cursor: pointer; box-shadow: 0 0 14px rgba(255,140,60,.7); white-space: nowrap; }
+  @media (max-width: 560px) { .sel .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-height: 700px) { .sel .t1 { font-size: 24px; } .sel .t2 { font-size: 30px; } .sel .th { display: none; } }
+  @media (min-aspect-ratio: 4/3) and (max-height: 560px) { .sel .grid { grid-template-columns: repeat(6, 1fr); } }
+  .pres { position: fixed; left: 0; right: 0; top: 13%; z-index: 20; text-align: center; pointer-events: none; display: none; color: #fff; }
+  .pres.show { display: block; }
+  .pres .who { font-family: 'Bungee', sans-serif; font-size: clamp(32px, 9vw, 60px); color: var(--c); -webkit-text-stroke: 1px rgba(0,0,0,.35); text-shadow: 0 0 10px var(--c), 0 4px 0 rgba(0,0,0,.35); animation: presIn .5s ease-out both; }
+  .pres .sub { font: 700 20px 'Noto Sans Thai', sans-serif; margin-top: 2px; text-shadow: 0 2px 4px rgba(0,0,0,.6); animation: presIn .5s .15s ease-out both; }
+  @keyframes presIn { from { opacity: 0; transform: translateY(-14px) scale(1.2); } }
 </style>
 </head>
 <body>
@@ -47,6 +84,21 @@
   </div>
 </div>
 
+<div class="sel" id="sel">
+  <div class="head"><div class="t1">SELECT</div><div class="t2">YOUR TRUCK</div><div class="th">เลือกรถมอนสเตอร์ทรัคของเรา</div></div>
+  <div class="grid" id="selGrid"></div>
+  <div class="panel">
+    <img id="selImg" alt="">
+    <div class="stats">
+      <span>SPEED</span><div class="bar sp" id="selSp"></div>
+      <span>CRUSH</span><div class="bar pw" id="selPw"></div>
+      <span>NITRO</span><div class="bar nt" id="selNt"></div>
+    </div>
+    <div class="trk"><button id="trkPrev" aria-label="สนามก่อนหน้า">◀</button><b id="trkName">🏜️ ทะเลทราย</b><button id="trkNext" aria-label="สนามถัดไป">▶</button></div>
+    <button class="go" id="selGo">เลือก! ▶</button>
+  </div>
+</div>
+<div class="pres" id="pres"><div class="who" id="presWho"></div><div class="sub" id="presSub"></div></div>
 <div class="w-fallback" id="fallback">
   <div class="big">🛻</div>
   <h2>โหลดฉาก 3D ไม่ได้</h2>
@@ -60,9 +112,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.7.3"></script>
-<script src="world-kit.js?v=3.7.3"></script>
-<script src="floor-kit.js?v=3.7.2"></script>
+<script src="voice-kit.js?v=3.8"></script>
+<script src="world-kit.js?v=3.8"></script>
+<script src="floor-kit.js?v=3.8"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -78,6 +130,7 @@
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TruckLook } from './truck-look.js?v=3.8';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
@@ -102,242 +155,8 @@ const laneX = l => (l - (LANES - 1) / 2) * LANE_W;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
-// ── Garage: what you can choose (15 of each) ──
-const COLORS = fk.COLORS;
-const TRACKS = {
-  desert: { th: 'ทะเลทราย', short: 'ทราย', emoji: '🏜️', sky: '#bfe6ff', fog: '#f6dcae', ground: '#e8c17a', road: '#c99a55', dash: '#fff3d6', slow: '#9b6a37', hemi: ['#fff4d6', '#c9a46a', 1.25] },
-  snow:   { th: 'หิมะ', short: 'หิมะ', emoji: '❄️', sky: '#d9efff', fog: '#eef6ff', ground: '#f4f9ff', road: '#cdd9e6', dash: '#6f94bb', slow: '#9fbad6', hemi: ['#ffffff', '#a9c4dd', 1.3] },
-  jungle: { th: 'ป่า', short: 'ป่า', emoji: '🌴', sky: '#b8f0d0', fog: '#d4f5dc', ground: '#5fb860', road: '#8a6a45', dash: '#ffe9a8', slow: '#4e321c', hemi: ['#fffbe0', '#5a8a3a', 1.25] },
-  city:   { th: 'เมือง', short: 'เมือง', emoji: '🏙️', sky: '#cfe3ff', fog: '#e3edfb', ground: '#a7b0ba', road: '#4a4f5a', dash: '#ffd23f', slow: '#4f97d6', hemi: ['#ffffff', '#8a93a0', 1.3] },
-  lava:   { th: 'ภูเขาไฟ', short: 'ภูเขาไฟ', emoji: '🌋', sky: '#3a2230', fog: '#4a2a36', ground: '#3b3340', road: '#5c4c55', dash: '#ff8a3d', slow: '#24201f', hemi: ['#ffd0b0', '#6a3040', 1.45] },
-};
-// Every place comes at three times of day → 15 tracks
-const TIMES = {
-  day: {},
-  sunset: { sky: '#ffb58a', fog: '#ffc8a2', hemi: ['#ffd0a0', '#6a4a40', 1], sun: ['#ffb070', 1.5], sunAt: [26, 10, -36] },
-  night: { sky: '#121a3a', fog: '#18224a', hemi: ['#8aa0ff', '#1c2040', .6], sun: ['#a8b8ff', .45], sunAt: [10, 24, 12] },
-};
-const trackOf = id => { const [biome, time = 'day'] = String(id).split('_'); return { biome, time, B: TRACKS[biome], T: TIMES[time] }; };
-const TRACK_OPTIONS = [];
-Object.entries(TRACKS).forEach(([b, B]) => ['day', 'sunset', 'night'].forEach(t => TRACK_OPTIONS.push({ id: t === 'day' ? b : `${b}_${t}`, th: t === 'day' ? B.th : `${B.short} ${t === 'sunset' ? 'ตอนเย็น' : 'กลางคืน'}`, emoji: t === 'day' ? B.emoji : t === 'sunset' ? '🌅' : '🌙' })));
-const BODIES = [['pickup', 'กระบะ', '🛻'], ['dino', 'ไดโนเสาร์', '🦖'], ['shark', 'ฉลาม', '🦈'], ['police', 'ตำรวจ', '🚓'], ['fire', 'ดับเพลิง', '🚒'], ['taxi', 'แท็กซี่', '🚕'], ['bull', 'กระทิง', '🐂'], ['monster', 'ตาโต', '👀'],
-  ['robot', 'หุ่นยนต์', '🤖'], ['dragon', 'มังกร', '🐉'], ['tiger', 'เสือ', '🐯'], ['unicorn', 'ยูนิคอร์น', '🦄'], ['pirate', 'โจรสลัด', '🏴‍☠️'], ['race', 'รถแข่ง', '🏎️'], ['icecream', 'ไอติม', '🍦']];
-const WHEELS = {
-  big: { th: 'ล้อยักษ์', emoji: '🛞', R: .98, W: .86 }, spike: { th: 'ล้อหนาม', emoji: '🦔', rim: '#9aa3ae', spikes: true }, gold: { th: 'ล้อทอง', emoji: '🥇', rim: 'gold' },
-  glow: { th: 'ล้อไฟ', emoji: '💡', rim: '*#5ff7ff', ring: '#ff7af0' }, fire: { th: 'ล้อเปลวไฟ', emoji: '🔥', rim: '#ff7a1a', ring: '#ffb13d' }, star: { th: 'ล้อดาว', emoji: '⭐', rim: '#ffd23f', star: true },
-  candy: { th: 'ล้อลูกกวาด', emoji: '🍬', tire: '#ff8fbf', tread: '#ffffff', rim: '#ffffff' }, snow: { th: 'ล้อหิมะ', emoji: '❄️', tire: '#eef5fc', tread: '#cfe3f5', rim: '#4aa8e8' },
-  chrome: { th: 'ล้อโครเมียม', emoji: '🪞', rim: 'chrome' }, rainbow: { th: 'ล้อสายรุ้ง', emoji: '🌈', rim: 'rainbow' }, tractor: { th: 'ล้อแทรกเตอร์', emoji: '🚜', R: 1.06, W: .92, bigTread: true, rim: '#ffd23f' },
-  flower: { th: 'ล้อดอกไม้', emoji: '🌸', rim: '#ff8fbf', petals: true }, soccer: { th: 'ล้อฟุตบอล', emoji: '⚽', rim: '#ffffff', dots: true },
-  donut: { th: 'ล้อโดนัท', emoji: '🍩', tire: '#c98a4b', tread: '#a8703a', rim: '#ff8fbf', sprinkles: true }, lava: { th: 'ล้อลาวา', emoji: '🌋', tire: '#2a2328', tread: '*#ff7a1a', rim: '#3a3038', ring: '#ff7a1a' },
-};
-const RAINBOW = ['#e4574f', '#f28c38', '#ffd23f', '#4fb86a', '#4aa8e8', '#9a6fd0'];
-const PIPES = {
-  twin: { th: 'ท่อคู่', emoji: '💨', kind: 'up', xs: [-.62, .62], m: 'chrome', smoke: '#dde2e8' },
-  giant: { th: 'ท่อยักษ์', emoji: '🏭', kind: 'up', xs: [0], r: .22, h: 1.6, m: '#3a3f4b', flare: .3, smoke: '#4a4f5a', big: true },
-  fire: { th: 'ท่อไฟ', emoji: '🔥', kind: 'side', m: 'chrome', smoke: '#ff9a3d', always: true },
-  rainbow: { th: 'ท่อสายรุ้ง', emoji: '🌈', kind: 'up', xs: [-.62, .62], stripes: RAINBOW, m: 'chrome', smoke: 'rainbow' },
-  quad: { th: 'ท่อสี่', emoji: '4️⃣', kind: 'up', xs: [-.75, -.25, .25, .75], r: .08, h: 1.2, m: 'chrome', smoke: '#dde2e8' },
-  gold: { th: 'ท่อทอง', emoji: '👑', kind: 'up', xs: [-.62, .62], m: 'gold', smoke: '#fff1a8' },
-  side: { th: 'ท่อข้าง', emoji: '➡️', kind: 'side', m: 'chrome', smoke: '#c9ced6' },
-  bubble: { th: 'ท่อฟองสบู่', emoji: '🫧', kind: 'up', xs: [0], r: .16, h: 1.1, m: '#4aa8e8', smoke: 'bubble' },
-  heart: { th: 'ท่อหัวใจ', emoji: '💖', kind: 'up', xs: [-.5, .5], m: '#ff8fbf', smoke: '#ff6f9f' },
-  star: { th: 'ท่อดาว', emoji: '✨', kind: 'up', xs: [0], r: .14, m: '#ffd23f', flare: .24, smoke: '#ffe066' },
-  trumpet: { th: 'ท่อแตร', emoji: '🎺', kind: 'up', xs: [-.62, .62], m: 'gold', flare: .34, smoke: '#f4f7fa' },
-  dragon: { th: 'ท่อมังกร', emoji: '🐉', kind: 'back', m: '#2f7a4f', smoke: '#7dffa0', flame: '#5dff7a', always: true },
-  snow: { th: 'ท่อหิมะ', emoji: '❄️', kind: 'up', xs: [-.62, .62], m: '#e8f4ff', smoke: '#ffffff' },
-  candy: { th: 'ท่อลูกกวาด', emoji: '🍭', kind: 'up', xs: [-.62, .62], stripes: ['#ffffff', '#ff5a8a', '#ffffff', '#ff5a8a', '#ffffff', '#ff5a8a'], m: '#ffffff', smoke: '#ffb3cc' },
-  rocket: { th: 'ท่อจรวด', emoji: '🚀', kind: 'rear', m: '#5b6472', smoke: '#cfe9ff', flame: '#6fd3ff', always: true },
-};
-const toOpts = o => Object.entries(o).map(([id, x]) => ({ id, th: x.th, emoji: x.emoji }));
-const PARTS = [
-  { id: 'body', th: 'ตัวรถ', emoji: '🛻', options: BODIES.map(([id, th, emoji]) => ({ id, th, emoji })) },
-  { id: 'color', th: 'สี', emoji: '🎨', options: COLORS },
-  { id: 'wheel', th: 'ล้อ', emoji: '🛞', options: toOpts(WHEELS) },
-  { id: 'pipe', th: 'ท่อไอเสีย', emoji: '💨', options: toOpts(PIPES) },
-  { id: 'track', th: 'สนามแข่ง', emoji: '🏁', options: TRACK_OPTIONS },
-];
-const valid = (cat, id) => PARTS.find(p => p.id === cat).options.some(o => o.id === id);
-
-// ── Shared bits ──
-const add = (parent, geo, m, x, y, z, rx = 0, ry = 0, rz = 0, shadow = true) => {
-  const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz);
-  o.castShadow = shadow; o.receiveShadow = true; parent.add(o); return o;
-};
-const glow = {}; const glowMat = c => glow[c] || (glow[c] = new THREE.MeshBasicMaterial({ color: c }));
-const GLASS = new THREE.MeshLambertMaterial({ color: '#bfe7ff', transparent: true, opacity: .45 });
-const CYL = new THREE.CylinderGeometry(1, 1, 1, 16), CONE = new THREE.ConeGeometry(1, 1, 8), OCTA = new THREE.OctahedronGeometry(.36);
-const cyl = (parent, r, h, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = add(parent, CYL, m, x, y, z, rx, ry, rz); o.scale.set(r, h, r); return o; };
-// Many boxes of the same colour drawn as one InstancedMesh (scenery, curbs, crowd); a colour starting with * glows
-function Batch() {
-  const lists = new Map();
-  return {
-    add(c, w, h, d, x, y, z, ry = 0, rx = 0) { if (!lists.has(c)) lists.set(c, []); lists.get(c).push([w, h, d, x, y, z, ry, rx]); },
-    build(parent, shadow = true) {
-      const o = new THREE.Object3D();
-      lists.forEach((list, c) => {
-        const m = new THREE.InstancedMesh(kit.UNIT, c[0] === '*' ? glowMat(c.slice(1)) : mat(c), list.length);
-        list.forEach(([w, h, d, x, y, z, ry, rx], i) => { o.position.set(x, y, z); o.rotation.set(rx, ry, 0); o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); });
-        m.castShadow = shadow && c[0] !== '*'; m.receiveShadow = true; parent.add(m);
-      });
-    },
-  };
-}
-// Flat sign with text on it (unlike label sprites it hides behind things)
-function textPlane(text, w, h, bg, fg, size = .62) {
-  const c = document.createElement('canvas'); c.width = 512; c.height = Math.round(512 * h / w);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-  m.draw = (t, b = bg, f = fg) => {
-    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
-    g.fillStyle = b; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, c.width - 8, c.height - 8, 36); else g.rect(4, 4, c.width - 8, c.height - 8); g.fill();
-    g.lineWidth = 10; g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
-    g.fillStyle = f; g.font = `700 ${Math.round(c.height * size)}px Fredoka, "Noto Sans Thai", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(t, c.width / 2, c.height * .54); tex.needsUpdate = true;
-  };
-  m.draw(text); return m;
-}
-
-// ── Monster truck (faces −z). g → rig (jumps, flips around its middle) → inner (wheels + top) ──
-// 'chrome' / 'gold' = polished metal, '*#rrggbb' = glowing, other colours = glossy paint
-const M = c => c === 'chrome' ? kit.chrome('#d5dbe3') : c === 'gold' ? kit.chrome('#ffcc33') : c[0] === '*' ? glowMat(c.slice(1)) : kit.shiny(c);
-function makeTruck(v) {
-  const T = { g: new THREE.Group(), rig: new THREE.Group(), inner: new THREE.Group(), top: new THREE.Group(), wheels: [], tips: [], flames: [], lights: [], lightCols: ['#ff4a4a', '#4a8bff'], v };
-  T.g.add(T.rig); T.rig.add(T.inner); T.inner.add(T.top); T.rig.position.y = 1.2; T.inner.position.y = -1.2;
-  const NO = '#c9ced6', C = v.color ? fk.colorOf(v.color) : NO, D = shade(C, .72), K = '#2b2f38', CH = M('chrome');
-  const P = v.color ? kit.shiny(C) : mat(NO), PD = v.color ? kit.shiny(D) : mat(shade(NO, .8));
-  const WH = WHEELS[v.wheel] || {}, R = WH.R || .82, W = WH.W || .72, b = R + .62;   // wheel size, body height
-  T.R = R;
-  // wheels
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz], wi) => {
-    const wg = new THREE.Group(); wg.position.set(sx * 1.12, R, sz * 1.2); T.inner.add(wg); T.wheels.push(wg);
-    add(wg, CYL, WH.tire || K, 0, 0, 0, 0, 0, Math.PI / 2).scale.set(R, W, R);
-    for (let i = 0; i < 10; i++) {
-      const a = i / 10 * Math.PI * 2, m = box(wg, W + .06, WH.bigTread ? .26 : .14, WH.bigTread ? .38 : .3, WH.tread ? M(WH.tread) : '#1e2128', 0, Math.sin(a) * R, Math.cos(a) * R);
-      m.rotation.x = Math.PI / 2 - a;
-    }
-    const rim = !v.wheel ? mat(NO) : WH.rim === 'rainbow' ? M(RAINBOW[wi]) : M(WH.rim || C);
-    add(wg, CYL, rim, sx * .04, 0, 0, 0, 0, Math.PI / 2).scale.set(R * .52, W + .03, R * .52);
-    add(wg, CYL, v.wheel === 'gold' ? M('gold') : CH, sx * .08, 0, 0, 0, 0, Math.PI / 2).scale.set(R * .18, W + .04, R * .18);
-    const face = sx * (W / 2 + .04);
-    if (WH.ring) { const t = add(wg, new THREE.TorusGeometry(R * .78, .05, 6, 28), glowMat(WH.ring), face, 0, 0, 0, Math.PI / 2); t.castShadow = false; }
-    if (WH.spikes) for (let i = 0; i < 12; i++) {
-      const a = (i + .5) / 12 * Math.PI * 2, s = add(wg, CONE, CH, (i % 2 ? .2 : -.2), Math.sin(a) * (R + .13), Math.cos(a) * (R + .13), Math.PI / 2 - a);
-      s.scale.set(.09, .3, .09);
-    }
-    if (WH.star) [0, Math.PI / 4].forEach(r => { const s = box(wg, .04, R * .62, R * .62, glowMat('#fff3a0'), face, 0, 0, false); s.rotation.x = r; });
-    if (WH.petals) for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; box(wg, .05, .2, .2, '#ffffff', face, Math.sin(a) * R * .34, Math.cos(a) * R * .34, false); }
-    if (WH.dots) for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; box(wg, .05, .14, .14, K, face, Math.sin(a) * R * .32, Math.cos(a) * R * .32, false); }
-    if (WH.sprinkles) for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, m = box(wg, .05, .05, .16, RAINBOW[k % 6], face, Math.sin(a) * R * .7, Math.cos(a) * R * .7, false); m.rotation.x = a * 1.7; }
-  });
-  // chassis, axles, springs
-  const t = T.top;
-  box(t, 1.7, .22, 2.9, '#3a3f4b', 0, R, 0); [-1.2, 1.2].forEach(z => box(t, 2.3, .14, .14, '#2b2f38', 0, R, z));
-  [[-.7, -1.2], [.7, -1.2], [-.7, 1.2], [.7, 1.2]].forEach(([x, z]) => cyl(t, .1, .62, M('#ffd23f'), x, R + .32, z));
-  // body
-  box(t, 2.1, .56, 3.1, P, 0, b, 0); box(t, 2.14, .12, 3.02, PD, 0, b - .12, 0);
-  box(t, 1.4, .3, .06, K, 0, b, -1.57);
-  [-.72, .72].forEach(x => box(t, .32, .2, .06, glowMat('#fff6c2'), x, b + .06, -1.58, false));
-  [-1.64, 1.64].forEach(z => box(t, 2.24, .18, .2, CH, 0, b - .3, z));
-  [-.72, .72].forEach(x => box(t, .28, .16, .05, glowMat('#ff5a4f'), x, b + .04, 1.57, false));
-  // cab: roof, pillars, glass, Summer's yellow helmet inside
-  box(t, 1.72, .12, 1.25, P, 0, b + .95, .2);
-  [[-.8, -.38], [.8, -.38], [-.8, .78], [.8, .78]].forEach(([x, z]) => box(t, .1, .64, .1, PD, x, b + .6, z));
-  add(t, kit.UNIT, GLASS, 0, b + .6, .2, 0, 0, 0, false).scale.set(1.62, .62, 1.15);
-  box(t, .4, .38, .38, '#ffd23f', -.36, b + .56, .18); box(t, .32, .12, .03, '#34495e', -.36, b + .6, -.02, false);
-  [-.47, 0, .47].forEach(x => box(t, .1, .1, .1, glowMat('#fff3a0'), x, b + 1.06, -.3, false));
-  // bed at the back
-  [-1, 1].forEach(x => box(t, .1, .34, .78, PD, x, b + .45, 1.18)); box(t, 2.1, .34, .1, PD, 0, b + .45, 1.55);
-  const B = v.body, light = (c, x, y, z, w = .55) => T.lights.push(box(t, w, .18, .3, glowMat(c).clone(), x, y, z, false));
-  if (B === 'dino') {
-    for (let i = 0; i < 6; i++) { const m = box(t, .3, .3, .3, '#ffd23f', 0, b + (i < 3 ? 1.04 : .5), -.1 + i * .38); m.rotation.x = Math.PI / 4; }
-    [-.5, .5].forEach(x => { box(t, .36, .34, .3, '#ffffff', x, b + .42, -1.15); box(t, .16, .2, .05, K, x, b + .42, -1.31, false); });
-    for (let i = 0; i < 6; i++) { const m = box(t, .14, .14, .14, '#ffffff', -.6 + i * .24, b - .14, -1.62, false); m.rotation.z = Math.PI / 4; }
-    box(t, .6, .36, .9, P, 0, b + .2, 2.0); box(t, .36, .24, .7, PD, 0, b + .26, 2.7);
-  }
-  if (B === 'shark') {
-    const f = box(t, .16, 1.0, .9, P, 0, b + 1.4, .45); f.rotation.x = -.45;
-    box(t, 2.16, .2, 2.2, '#f4f7fa', 0, b - .2, -.4);
-    for (let i = 0; i < 7; i++) { const m = box(t, .16, .16, .16, '#ffffff', -.66 + i * .22, b - .1, -1.62, false); m.rotation.z = Math.PI / 4; }
-    [-1.07, 1.07].forEach(x => [0, 1, 2].forEach(i => box(t, .03, .3, .06, PD, x, b + .05, -.9 + i * .18, false)));
-    [-.5, .5].forEach(x => box(t, .2, .2, .06, K, x, b + .3, -1.57, false));
-  }
-  if (B === 'police') {
-    box(t, 2.16, .32, 1.1, '#ffffff', 0, b + .02, .1);
-    box(t, .3, .3, .05, '#ffd23f', 1.09, b + .05, .1, false); box(t, .3, .3, .05, '#ffd23f', -1.09, b + .05, .1, false);
-    light('#ff4a4a', -.3, b + 1.1, .2); light('#4a8bff', .3, b + 1.1, .2);
-  }
-  if (B === 'fire') {
-    [-.45, .45].forEach(x => box(t, .08, .08, 2.6, CH, x, b + 1.14, .55)); for (let i = 0; i < 7; i++) box(t, .9, .06, .06, CH, 0, b + 1.14, -.6 + i * .36);
-    box(t, 2.16, .12, 3.04, '#ffffff', 0, b + .12, 0);
-    T.lightCols = ['#ff4a4a', '#ff4a4a']; light('#ff4a4a', -.55, b + 1.08, -.36, .3); light('#ff4a4a', .55, b + 1.08, -.36, .3);
-  }
-  if (B === 'taxi') {
-    for (let i = 0; i < 12; i++) box(t, 2.16, .12, .25, i % 2 ? '#111111' : '#ffffff', 0, b + .1, -1.38 + i * .25);
-    box(t, .7, .26, .3, '#ffd23f', 0, b + 1.15, .2); box(t, .5, .08, .02, K, 0, b + 1.15, .04, false);
-  }
-  if (B === 'bull') {
-    [-1, 1].forEach(s => { const h = box(t, .8, .14, .14, '#fff3d6', s * .8, b + .45, -1.45); h.rotation.z = s * .3; box(t, .14, .42, .14, '#fff3d6', s * 1.18, b + .72, -1.45); });
-    const r = add(t, new THREE.TorusGeometry(.14, .035, 6, 16), M('gold'), 0, b - .22, -1.68); r.castShadow = false;
-    [-.25, .25].forEach(x => box(t, .12, .1, .03, K, x, b - .05, -1.61, false));
-  }
-  if (B === 'monster') {
-    [-.42, .42].forEach(x => { add(t, new THREE.SphereGeometry(.32, 16, 12), '#ffffff', x, b + 1.28, -.2); add(t, new THREE.SphereGeometry(.14, 12, 8), K, x, b + 1.3, -.48); });
-    for (let i = 0; i < 5; i++) { const m = box(t, .16, .5, .16, '#9a6fd0', -.5 + i * .25, b + 1.25, .6); m.rotation.z = (i - 2) * .25; }
-    for (let i = 0; i < 7; i++) { const m = box(t, .14, .14, .14, '#ffffff', -.66 + i * .22, b - .12, -1.62, false); m.rotation.z = Math.PI / 4; }
-  }
-  if (B === 'robot') {
-    cyl(t, .03, .8, CH, .5, b + 1.4, .6); add(t, new THREE.SphereGeometry(.1, 10, 8), glowMat('#ff5f6d'), .5, b + 1.82, .6, 0, 0, 0, false);
-    box(t, 1.5, .14, .04, glowMat('#5ff7ff'), 0, b + .74, -.43, false);
-    [-1.06, 1.06].forEach(x => [-.9, -.3, .3, .9].forEach(z => cyl(t, .06, .04, CH, x, b + .12, z, 0, 0, Math.PI / 2)));
-  }
-  if (B === 'dragon') {
-    [-1, 1].forEach(s => { const w = box(t, 1.1, .08, 1.0, PD, s * 1.5, b + .62, .4); w.rotation.z = s * .5; add(t, CONE, '#fff3d6', s * .5, b + 1.25, -.1).scale.set(.1, .4, .1); });
-    for (let i = 0; i < 5; i++) { const m = box(t, .26, .26, .26, '#e4574f', 0, b + (i < 2 ? 1.04 : .5), .3 + i * .34); m.rotation.x = Math.PI / 4; }
-  }
-  if (B === 'tiger') {
-    for (let i = 0; i < 6; i++) box(t, 2.16, .44, .1, K, 0, b, -1.25 + i * .5);
-    [-1, 1].forEach(s => { box(t, .28, .26, .12, P, s * .55, b + 1.14, .1); box(t, .14, .14, .13, '#ffb3c8', s * .55, b + 1.12, .1, false); });
-    [-.5, .5].forEach(x => box(t, .2, .2, .06, '#7dff7a', x, b + .3, -1.57, false));
-  }
-  if (B === 'unicorn') {
-    add(t, CONE, M('gold'), 0, b + .62, -1.62, -1).scale.set(.12, .8, .12);
-    RAINBOW.forEach((c, i) => box(t, .22, .3, .28, c, 0, b + 1.1, -.28 + i * .2));
-  }
-  if (B === 'pirate') {
-    cyl(t, .06, 1.9, '#8a5a2a', 0, b + 1.2, 1.15); box(t, .04, .64, .9, K, 0, b + 1.82, 1.62);
-    [-1, 1].forEach(s => { box(t, .02, .2, .2, '#ffffff', s * .03, b + 1.88, 1.62, false); box(t, .02, .06, .3, '#ffffff', s * .03, b + 1.72, 1.62, false); });
-    box(t, 2.16, .06, 3.12, M('gold'), 0, b + .28, 0, false);
-  }
-  if (B === 'race') {
-    [-.7, .7].forEach(x => box(t, .08, .4, .1, K, x, b + .66, 1.45)); box(t, 2.3, .08, .5, PD, 0, b + .9, 1.45);
-    [-1.07, 1.07].forEach(x => { cyl(t, .3, .04, '#ffffff', x, b + .02, .1, 0, 0, Math.PI / 2); box(t, .05, .3, .07, K, x * 1.02, b + .02, .1, false); });
-    [-.18, .18].forEach(x => box(t, .14, .02, 3.12, '#ffffff', x, b + .29, 0, false));
-  }
-  if (B === 'icecream') {
-    add(t, CONE, '#d9a05b', 0, b + .9, 1.15, Math.PI).scale.set(.45, 1.0, .45);
-    add(t, new THREE.SphereGeometry(.48, 16, 12), '#ff8fbf', 0, b + 1.48, 1.15); add(t, new THREE.SphereGeometry(.38, 16, 12), '#9fe8c8', 0, b + 1.9, 1.15);
-    add(t, new THREE.SphereGeometry(.12, 10, 8), '#e4574f', 0, b + 2.3, 1.15);
-  }
-  // exhaust: where the smoke comes out (tips) + flames for nitro
-  const PI = PIPES[v.pipe];
-  const tip = (x, y, z, dir) => { const o = new THREE.Object3D(); o.position.set(x, y, z); t.add(o); T.tips.push({ o, dir });
-    const f = add(t, CONE, new THREE.MeshBasicMaterial({ color: (PI && PI.flame) || '#ffb13d', transparent: true, opacity: .9 }), x, dir === 'up' ? y + .35 : y, dir === 'up' ? z : z + .35, dir === 'up' ? 0 : Math.PI / 2, 0, 0, false);
-    f.scale.set(PI && PI.kind === 'rear' ? .3 : .16, .7, PI && PI.kind === 'rear' ? .3 : .16); f.visible = false; T.flames.push(f); };
-  if (!PI) cyl(t, .1, .5, NO, .6, b + .5, .85);
-  else if (PI.kind === 'up') PI.xs.forEach(x => {
-    const r = PI.r || .1, h = PI.h || 1.4, y0 = b + .2;
-    if (PI.stripes) PI.stripes.forEach((c, i) => cyl(t, r + .01, h / PI.stripes.length, M(c), x, y0 + (i + .5) * h / PI.stripes.length, .86));
-    else cyl(t, r, h, M(PI.m), x, y0 + h / 2, .86);
-    cyl(t, PI.flare || r + .03, .14, M(PI.m), x, y0 + h, .86);
-    tip(x, y0 + h + .06, .86, 'up');
-  });
-  else if (PI.kind === 'side') [-1.13, 1.13].forEach(x => { cyl(t, .12, 1.7, M(PI.m), x, b - .18, .72, Math.PI / 2); tip(x, b - .18, 1.58, 'back'); });
-  else if (PI.kind === 'back') [-.6, .6].forEach(x => { cyl(t, .14, .6, M(PI.m), x, b - .16, 1.85, Math.PI / 2); box(t, .36, .2, .2, '#ffd23f', x, b - .16, 2.1, false); tip(x, b - .16, 2.2, 'back'); });
-  else { cyl(t, .3, .6, M(PI.m), 0, b + .26, 1.8, Math.PI / 2); cyl(t, .4, .16, CH, 0, b + .26, 2.12, Math.PI / 2); tip(0, b + .26, 2.2, 'back'); }
-  T.smoke = PI ? PI.smoke : '#dde2e8'; T.always = !!(PI && PI.always); T.bigSmoke = !!(PI && PI.big);
-  T.g.traverse(o => { if (o.isMesh) o.userData.truck = true; });
-  return T;
-}
+// ── Garage parts, the 20 ready-made trucks and the truck builder live in truck-look.js (shared with the playground) ──
+const { GLASS, CONE, OCTA, COLORS, TRACKS, TIMES, trackOf, TRACK_OPTIONS, BODIES, WHEELS, PIPES, RAINBOW, PARTS, valid, PRESETS, MY_TRUCK, add, glow, glowMat, cyl, Batch, textPlane, M, makeTruck } = TruckLook(THREE, kit, fk);
 
 // ── Smoke puffs (one shared pool) ──
 const PUFF = new THREE.IcosahedronGeometry(.28, 0), puffs = [];
@@ -564,6 +383,7 @@ function newRace() {
   clearInterval(startTimer); layout();
   turntable.visible = false;
   player = racerOf(playerTruck, true, 9); makeRivals();
+  { const f = truckPick(); player.speedMul = .94 + f.speed * .03; player.crush = f.crush; player.nitro = clamp(Math.round(f.nitro / 2), 1, NITRO_MAX); }
   const lanes = [1, 0, 2, 3];
   [player, ...rivals].forEach((r, k) => { r.lane = lanes[k]; r.x = laneX(r.lane); });
   time = stars = crushed = flips = place = 0; held = 0;
@@ -598,7 +418,7 @@ function hit(r, o) {
   }
   if (o.type === 'block') {
     if (o.gone) return; o.gone = true; o.fly = { vx: rand(-4, 4), vy: 7, vz: -r.speed * .6, life: 1.2 };
-    r.speed *= .45; r.wobble = .7; r.boost = 0;
+    r.speed *= me && r.crush ? .3 + r.crush * .06 : .45; r.wobble = .7; r.boost = 0;   // a tougher truck (crush) loses less speed
     if (me) { kit.tones([200, 150], .12, 'square', .1); say('โอ๊ะ! ชนแล้ว หลบนะ 💪'); }
   }
   if (o.type === 'ramp' && !r.y && r.vy <= 0) { r.vy = RAMP_VY; r.airT = 0; r.flipping = true; if (me) kit.tones([523, 659, 784], .06); }
@@ -609,7 +429,7 @@ function drive(r, dt) {
   // speed it wants
   let want;
   if (r.done) want = r.isPlayer || r.d > FINISH + 60 ? 0 : r.base;
-  else if (r.isPlayer) want = BASE + (r.boost > 0 ? NITRO_ADD : 0);
+  else if (r.isPlayer) want = BASE * (r.speedMul || 1) + (r.boost > 0 ? NITRO_ADD : 0);
   else want = r.base + clamp((player.d - r.d) * .07, -2.5, 4) + (r.boost > 0 ? NITRO_ADD * .7 : 0);
   if (r.mud && !r.y) want *= .5;
   const gate = gates.find(g => !g.passed);
@@ -677,13 +497,13 @@ function finish() {
     fk.result({
       emoji: medal, title: place === 1 ? 'แชมป์! ที่ 1' : place === 4 ? 'เข้าเส้นชัยแล้ว! เก่งมาก' : `ได้ที่ ${place}! เก่งมาก`,
       lines: [`⏱️ ${finishedAt.toFixed(1)} วินาที`, `🚗 เหยียบรถ ${crushed} คัน · 🤸 ตีลังกา ${flips} ครั้ง`, `⭐ ${stars} ดาว${record ? ' · 🏆 สถิติใหม่!' : ` · สูงสุด ${fk.best('truck')}`}`, `ถ้วยที่มี 🥇${cups[1]} 🥈${cups[2]} 🥉${cups[3]}`],
-      buttons: [{ text: '🔄 แข่งอีก', fn: newRace }, { text: '🔧 แต่งรถ', white: true, fn: toGarage }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
+      buttons: [{ text: '🔄 แข่งอีก', fn: newRace }, { text: '🛻 เลือกรถ', white: true, fn: toGarage }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
     });
   }, 2600);
 }
 function toGarage() {
   clearTrack(); rivals.forEach(r => scene.remove(r.truck.g)); rivals = []; player = null;
-  state = 'dress'; turntable.visible = true; hud.show(false); $('raceBar').classList.remove('show'); camReady = false; chooser.show(true);
+  turntable.visible = true; hud.show(false); $('raceBar').classList.remove('show'); $('pads').classList.remove('show'); camReady = false; showSelect();
 }
 
 // ── Engine hum: low and rough, higher when faster ──
@@ -709,15 +529,101 @@ buildEnv(saved.track || 'desert');
 setPlayerTruck(saved);
 door = fk.liftDoor(1.35); env.add(door);
 fk.tapDoor($('world'), camera, door, () => state === 'dress');
-fk.mathGate(() => {
-  state = 'dress'; fk.caption('🔧 แต่งรถมอนสเตอร์ทรัคของเราเอง'); fk.say('Let\'s build a monster truck!', 'แต่งรถมอนสเตอร์ทรัคเลย');
+function toCustom() {
+  state = 'dress'; turntable.visible = true; setPlayerTruck(saved); fk.caption('🔧 แต่งรถมอนสเตอร์ทรัคของเราเอง'); fk.say('Let\'s build a monster truck!', 'แต่งรถมอนสเตอร์ทรัคเลย');
+  if (chooser) { chooser.show(true); return; }
   chooser = fk.chooser({
     cats: PARTS, value: saved, doneText: '🏁 แข่งเลย!',
-    onPick: (c, id, v) => { if (c === 'track') { buildEnv(id); const o = TRACK_OPTIONS.find(o => o.id === id); fk.caption(`${o.emoji} สนาม${o.th}`, 1400); } else setPlayerTruck(v); fk.write({ truck: Object.assign({}, v) }); },
+    onPick: (c, id, v) => { if (c === 'track') { buildEnv(id); const o = TRACK_OPTIONS.find(o => o.id === id); fk.caption(`${o.emoji} สนาม${o.th}`, 1400); } else setPlayerTruck(v); Object.assign(saved, v); fk.write({ truck: Object.assign({}, v) }); },
     onComplete: () => { fx.burst(0, 1.5, 0); kit.cheer(); fk.banner('🛻 รถพร้อมแข่ง!'); },
-    onDone: newRace,
+    onDone: v => { thumbs.custom = null; newRace(); },
   });
+}
+
+// ── Pictures of each truck for the cards: drawn once with a small second renderer ──
+const thumbs = {};
+let thumbR = null;
+const thumbScene = new THREE.Scene(), thumbCam = new THREE.PerspectiveCamera(28, 1.15, .1, 200);
+thumbScene.add(new THREE.HemisphereLight('#ffffff', '#5a4030', 1.9));
+{ const l = new THREE.DirectionalLight('#ffffff', 2.6); l.position.set(5, 8, 6); thumbScene.add(l); }
+function thumb(parts) {
+  try {
+    if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setSize(230, 200, false); thumbR.toneMapping = THREE.ACESFilmicToneMapping; thumbR.toneMappingExposure = 1.1; }
+    const T = makeTruck(parts || {}); thumbScene.add(T.g);
+    T.g.rotation.y = -2.35; T.g.updateMatrixWorld(true);
+    const bb = new THREE.Box3(); T.g.traverse(o => { if (o.isMesh && o.visible) bb.expandByObject(o); });
+    const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+    const r = Math.max(sz.x, sz.y, sz.z) * .55, dist = r / Math.tan(14 * Math.PI / 180);
+    thumbCam.position.set(c.x, c.y + dist * .38, c.z + dist * .92); thumbCam.lookAt(c);
+    thumbR.render(thumbScene, thumbCam);
+    const url = thumbR.domElement.toDataURL('image/png');
+    thumbScene.remove(T.g);
+    return url;
+  } catch (e) { return ''; }
+}
+function makeThumbs() {
+  PRESETS.forEach(f => { if (!thumbs[f.id]) thumbs[f.id] = thumb(f.parts); });
+  if (!thumbs.custom) thumbs.custom = thumb(saved);
+  if (thumbR) { thumbR.dispose(); thumbR.forceContextLoss(); thumbR = null; }
+}
+
+// ── SELECT YOUR TRUCK ──
+const ALL = () => PRESETS.concat([MY_TRUCK]);
+let pickId = fk.load().truckPick || 'rex';
+const truckById = id => ALL().find(f => f.id === id) || PRESETS[0];
+const truckPick = () => truckById(pickId);
+let trackId = valid('track', saved.track) ? saved.track : 'desert';
+function showTrack() { const o = TRACK_OPTIONS.find(o => o.id === trackId); $('trkName').textContent = `${o.emoji} ${o.th}`; }
+function stepTrack(d) {
+  const i = TRACK_OPTIONS.findIndex(o => o.id === trackId), o = TRACK_OPTIONS[(i + d + TRACK_OPTIONS.length) % TRACK_OPTIONS.length];
+  trackId = o.id; saved.track = o.id; fk.write({ truck: Object.assign({}, saved) }); showTrack(); kit.tones([520], .05, 'square', .05);
+}
+function drawSel() {
+  const grid = $('selGrid'); grid.innerHTML = '';
+  ALL().forEach(f => {
+    const b = document.createElement('button'); b.className = 'card' + (f.custom ? ' custom' : ''); b.style.setProperty('--c', f.c); b.dataset.id = f.id;
+    b.innerHTML = `<img src="${thumbs[f.id] || ''}" alt=""><div class="nm">${f.custom ? '🔧 ' : ''}${f.en}<span>${f.th}</span></div>`;
+    b.onclick = () => { if (pickId === f.id) choose(); else cursor(f.id, true); };
+    grid.appendChild(b);
+  });
+}
+const bars = n => Array.from({ length: 10 }, (_, i) => `<i class="${i < n * 2 ? 'on' : ''}"></i>`).join('');
+function cursor(id, sayIt) {
+  pickId = id; const f = truckById(id);
+  document.querySelectorAll('#selGrid .card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
+  const on = document.querySelector('#selGrid .card.on'); if (on && on.scrollIntoView && sayIt) on.scrollIntoView({ block: 'nearest' });
+  $('selImg').src = thumbs[id] || ''; $('selSp').innerHTML = bars(f.speed); $('selPw').innerHTML = bars(f.crush); $('selNt').innerHTML = bars(f.nitro);
+  $('selGo').textContent = f.custom ? 'แต่งรถ 🔧' : 'แข่งเลย! 🏁';
+  if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(f.custom ? 'Build your own truck!' : f.en, f.th); }
+}
+function moveCursor(d) { const list = ALL(), i = list.findIndex(f => f.id === pickId); cursor(list[(i + d + list.length) % list.length].id, true); }
+function showSelect() {
+  state = 'select'; if (chooser) chooser.show(false);
+  makeThumbs(); drawSel(); showTrack(); $('sel').classList.add('show'); cursor(pickId);
+  fk.say('Select your truck!', 'เลือกรถของเราเลย'); kit.tones([392, 523, 659], .07, 'square', .07);
+}
+let presT = -1;
+function choose() {
+  if (state !== 'select') return;
+  $('sel').classList.remove('show'); kit.tones([523, 784, 1047], .07, 'square', .08);
+  const f = truckPick(); fk.write({ truckPick: f.id });
+  if (f.custom) { toCustom(); return; }
+  // the showcase: the truck drives onto the garage turntable with its name, then the race starts
+  buildEnv(trackId); setPlayerTruck(f.parts); state = 'present'; turntable.visible = true; camReady = false; presT = 0;
+  $('pres').style.setProperty('--c', f.c); $('presWho').textContent = f.en; $('presSub').textContent = f.th;
+  $('pres').classList.remove('show'); void $('pres').offsetWidth; $('pres').classList.add('show');
+  fk.say(`${f.en}! Let's race!`, `${f.th} แข่งเลย`); fx.burst(0, 1.5, 0); kit.cheer();
+  setTimeout(() => { if (state === 'present') { $('pres').classList.remove('show'); newRace(); } }, 2600);
+}
+$('selGo').onclick = choose; $('trkPrev').onclick = () => stepTrack(-1); $('trkNext').onclick = () => stepTrack(1);
+addEventListener('keydown', e => {
+  if (state !== 'select') return;
+  const cols = getComputedStyle($('selGrid')).gridTemplateColumns.split(' ').length;
+  const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+  if (d) { e.preventDefault(); moveCursor(d); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); }
 });
+fk.mathGate(showSelect);
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 // Buttons, keys, and tapping the left / right half of the screen
 const press = d => { move(d); held = d; repeat = .3; }, free = d => { if (held === d) held = 0; };
@@ -825,7 +731,7 @@ stage.start(update);
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');   // a slow connection may have shown it already
 // For tests: run(sec, auto) plays without drawing; auto = steer around things like a careful child
-window.__truck = { fk, state: () => state, snapCam: () => { camReady = false; }, chooser: () => chooser, move, nitro, horn, obs: () => obs, gates: () => gates,
+window.__truck = { PRESETS, showSelect, choose, cursor, thumbs, pick: () => pickId, stepTrack, fk, state: () => state, snapCam: () => { camReady = false; }, chooser: () => chooser, move, nitro, horn, obs: () => obs, gates: () => gates,
   info: () => player && ({ d: +player.d.toFixed(1), lane: player.lane, speed: +player.speed.toFixed(1), stars, crushed, flips, nitro: player.nitro, rank: place || rank(), rivals: rivals.map(r => +r.d.toFixed(1)), time: +time.toFixed(1) }),
   run(sec, auto, dt = 1 / 60) {
     let think = 0;

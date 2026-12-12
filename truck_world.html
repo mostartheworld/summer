@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🏜️ ลานซิ่งมอนสเตอร์ · Truck Playground — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.8">
+<link rel="stylesheet" href="floor-theme.css?v=3.8">
+<style>
+  /* v3.8 — an open world to drive a monster truck around (the user showed a playful drive-around website as the
+     style: a top-down camera following a toy car that knocks things over). Our own world: bowling, soccer, ramps,
+     crate towers, a cone slalom and stars to find. */
+  .f-pads .pads-r { display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+  .f-pad.boost { width: 96px; height: 96px; border-radius: 50%; font-size: 30px; }
+  .goal { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 8; pointer-events: none; font: 400 clamp(44px, 12vw, 96px) 'Bungee', sans-serif;
+    color: #ffd23f; -webkit-text-stroke: 3px #7a3a00; text-shadow: 0 6px 0 #7a3a00, 0 0 30px rgba(255,200,60,.8); opacity: 0; white-space: nowrap; }
+  .goal.show { animation: goalPop 1.8s ease-out forwards; }
+  @keyframes goalPop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-8deg); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(3deg); } 30% { transform: translate(-50%, -50%) scale(1) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
+  .where { position: fixed; left: max(12px, env(safe-area-inset-left)); top: calc(118px + env(safe-area-inset-top)); z-index: 5; width: 118px; height: 118px; border-radius: 50%;
+    background: rgba(255,248,235,.9); box-shadow: 0 4px 0 rgba(0,0,0,.12); overflow: hidden; border: 3px solid #fff; }
+  .where canvas { width: 100%; height: 100%; display: block; }
+  @media (max-width: 480px) { .where { width: 92px; height: 92px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#fff"></div>
+<canvas class="w-canvas" id="world"></canvas>
+
+<div class="w-top">
+  <div class="w-pill w-title">🏜️ ลานซิ่ง <span class="en">· TRUCK PLAYGROUND</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<div class="goal" id="goal">GOAL!</div>
+<div class="where"><canvas id="map" width="236" height="236"></canvas></div>
+<div class="f-pads" id="pads">
+  <div id="joy"></div>
+  <div class="pads-r">
+    <button class="f-pad" id="flipBtn" aria-label="ตั้งรถ Flip back">🔄</button>
+    <button class="f-pad" id="hornBtn" aria-label="บีบแตร Horn">📯</button>
+    <button class="f-pad go boost" id="boostBtn" title="เร่ง Boost">🔥</button>
+  </div>
+</div>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">🏜️</div>
+  <h2>โหลดฉาก 3D ไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="voice-kit.js?v=3.8"></script>
+<script src="world-kit.js?v=3.8"></script>
+<script src="floor-kit.js?v=3.8"></script>
+<script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TruckLook } from './truck-look.js?v=3.8';
+
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(11);
+const TL = TruckLook(THREE, kit, fk);
+const { mat, shade } = kit;
+const $ = id => document.getElementById(id);
+kit.bindSoundButton($('soundBtn')); kit.bindFadeLinks();
+const stage = kit.createStage({ canvas: $('world'), shadowSize: 30 });
+const { scene, camera, controls, sun, hemi } = stage;
+controls.enabled = false; controls.enableDamping = false;
+const fx = kit.createConfetti(scene);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rand = (a, b) => a + Math.random() * (b - a);
+let seed = 11; const srnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
+const box = (parent, w, h, d, c, x, y, z, shadows = true) => { const m = new THREE.Mesh(kit.UNIT, typeof c === 'string' ? mat(c) : c); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = shadows; m.receiveShadow = true; parent.add(m); return m; };
+
+// ── The world: a warm sandy playground, 180 × 180, with a low wall of rocks and trees round it ──
+const SIZE = 180, HALF = SIZE / 2, EDGE = HALF - 6;
+scene.background = new THREE.Color('#ffd9a8');
+scene.fog = new THREE.Fog('#ffd9a8', 60, 150);
+hemi.color.set('#fff2e0'); hemi.groundColor.set('#b8703a'); hemi.intensity = .85;
+sun.color.set('#fff1d6'); sun.intensity = 2;
+
+// Areas (centre x, z): each has a sign and its own toys
+const AREA = {
+  start:   { x: 0, z: 0, th: 'จุดเริ่ม', en: 'START', em: '🏁' },
+  bowling: { x: -42, z: -30, th: 'โบว์ลิ่ง', en: 'BOWLING', em: '🎳' },
+  soccer:  { x: 42, z: -30, th: 'ฟุตบอล', en: 'SOCCER', em: '⚽' },
+  ramps:   { x: 0, z: -58, th: 'ทางกระโดด', en: 'RAMPS', em: '🛹' },
+  crates:  { x: -44, z: 30, th: 'ตึกกล่อง', en: 'CRATES', em: '📦' },
+  slalom:  { x: 44, z: 32, th: 'ซิกแซก', en: 'SLALOM', em: '🚧' },
+  loop:    { x: 0, z: 54, th: 'สนามวงกลม', en: 'RING', em: '⭕' },
+};
+
+// ground: one painted canvas (sand, roads between the areas, the lanes and the pitch)
+const PX = 8, GW = SIZE * PX;
+function paintGround() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'), k = 1024 / SIZE;
+  const P = (x, z) => [(x + HALF) * k, (z + HALF) * k];
+  g.fillStyle = '#e8ac6c'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 2600; i++) { g.fillStyle = srnd() < .5 ? 'rgba(255,240,215,.35)' : 'rgba(200,130,70,.18)'; g.beginPath(); g.arc(srnd(0, 1024), srnd(0, 1024), srnd(2, 14), 0, 7); g.fill(); }
+  // roads from the start to every area
+  g.lineCap = 'round';
+  Object.values(AREA).forEach(a => { if (a === AREA.start) return; const [x0, y0] = P(0, 0), [x1, y1] = P(a.x, a.z);
+    g.strokeStyle = '#e3ad70'; g.lineWidth = 9 * k; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .5 * k; g.setLineDash([3 * k, 3 * k]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); });
+  // start pad: checker ring
+  { const [x, y] = P(0, 0); g.fillStyle = '#f6cf98'; g.beginPath(); g.arc(x, y, 11 * k, 0, 7); g.fill(); g.strokeStyle = '#ff8a3d'; g.lineWidth = 1.2 * k; g.stroke(); }
+  // bowling lane (wood)
+  { const a = AREA.bowling, [x, y] = P(a.x - 4, a.z - 14); g.fillStyle = '#e8b878'; g.fillRect(x, y, 8 * k, 30 * k); g.strokeStyle = 'rgba(150,90,40,.35)'; g.lineWidth = 1; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(x + i * k, y); g.lineTo(x + i * k, y + 30 * k); g.stroke(); }
+    g.fillStyle = '#c0392b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x + (1.4 + i * 1.3) * k, y + 22 * k); g.lineTo(x + (2 + i * 1.3) * k, y + 21 * k); g.lineTo(x + (2.6 + i * 1.3) * k, y + 22 * k); g.fill(); } }
+  // soccer pitch
+  { const a = AREA.soccer, [x, y] = P(a.x - 14, a.z - 10); g.fillStyle = '#7fc96b'; g.fillRect(x, y, 28 * k, 20 * k); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 7; i += 2) g.fillRect(x + i * 4 * k, y, 4 * k, 20 * k);
+    g.strokeStyle = '#fff'; g.lineWidth = .4 * k; g.strokeRect(x + k, y + k, 26 * k, 18 * k); g.beginPath(); g.moveTo(x + 14 * k, y + k); g.lineTo(x + 14 * k, y + 19 * k); g.stroke(); g.beginPath(); g.arc(x + 14 * k, y + 10 * k, 3 * k, 0, 7); g.stroke(); }
+  // ring track
+  { const a = AREA.loop, [x, y] = P(a.x, a.z); g.strokeStyle = '#d99b5c'; g.lineWidth = 7 * k; g.beginPath(); g.ellipse(x, y, 16 * k, 11 * k, 0, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = .3 * k; g.setLineDash([2 * k, 2 * k]); g.stroke(); g.setLineDash([]); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshStandardMaterial({ map: paintGround(), roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+// far sand beyond the edge
+{ const far = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: '#efbd83', roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.y = -.02; scene.add(far); }
+// edge: rocks and cactus-trees in a ring
+for (let a = 0; a < Math.PI * 2; a += .09) {
+  const r = EDGE + 3 + srnd(0, 3), x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (srnd() < .55) kit.rock(scene, srnd(2, 4), srnd(2, 4), x, 0, z, srnd(1.2, 2.6), Math.floor(srnd(1, 99)));
+  else kit.tree(scene, x, 0, z, srnd(1, 1.6), ['#6aa84f', '#8fbf4f', '#4f9a6a'][Math.floor(srnd(0, 3))], srnd() < .5 ? 'round' : 'pine');
+}
+// signs
+Object.values(AREA).forEach(a => {
+  const s = kit.labelSprite(`${a.em} ${a.th} · ${a.en}`, 1.1, { bg: '#ff8a3d', fg: '#fff' }); s.position.set(a.x + (a === AREA.start ? 0 : 0), 5.2, a.z + (a.z < 0 ? 12 : -12) * (a === AREA.start ? 0 : 1)); scene.add(s);
+  const post = box(scene, .25, 4.6, .25, '#8a5a30', s.position.x, 2.3, s.position.z);
+});
+
+// ── Ramps: wedges you drive up; height(x, z) is used by the truck ──
+const RAMPS = [];
+function ramp(x, z, ang, len, w, h, color = '#ff8a3d') {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; scene.add(g);
+  const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(len, 0); shape.lineTo(len, h); shape.lineTo(len - .4, h); shape.lineTo(0, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false }); geo.translate(-len / 2, 0, -w / 2);
+  const m = new THREE.Mesh(geo, kit.shiny ? kit.shiny(color) : mat(color)); m.rotation.y = -Math.PI / 2; m.castShadow = m.receiveShadow = true; g.add(m);
+  // stripes on the slope
+  for (let i = 0; i < 4; i++) { const st = box(g, w * .9, .03, .25, '#ffffff', 0, 0, 0, false); const t = (i + .5) / 4; st.position.set(0, h * t + .03, len / 2 - len * t); st.rotation.x = Math.atan2(h, len); }
+  // the ramp rises along its local −z (the way it faces); len along z, w across x
+  RAMPS.push({ x, z, ang, len, w, h, cos: Math.cos(ang), sin: Math.sin(ang) });
+}
+function rampH(x, z) {
+  let best = 0;
+  for (const r of RAMPS) {
+    const dx = x - r.x, dz = z - r.z, lx = dx * r.cos - dz * r.sin, lz = dx * r.sin + dz * r.cos;   // into ramp space
+    if (Math.abs(lx) > r.w / 2 || Math.abs(lz) > r.len / 2) continue;
+    const t = (r.len / 2 - lz) / r.len;               // 0 at the low end (+z), 1 at the high end (−z)
+    best = Math.max(best, r.h * t);
+  }
+  return best;
+}
+// the ramp park: three jumps of different heights in a row, and two side kickers
+ramp(-10, AREA.ramps.z + 6, 0, 8, 6, 1.6, '#4aa8e8');
+ramp(0, AREA.ramps.z + 6, 0, 9, 6, 2.6, '#ff8a3d');
+ramp(10, AREA.ramps.z + 6, 0, 10, 6, 3.8, '#e4574f');
+ramp(-24, AREA.ramps.z - 2, Math.PI / 2, 8, 5, 2, '#9a6fd0');
+ramp(24, AREA.ramps.z - 2, -Math.PI / 2, 8, 5, 2, '#4fb86a');
+ramp(AREA.loop.x - 16, AREA.loop.z, Math.PI, 7, 5, 1.4, '#ffd23f');
+
+// ── Things to knock over: every one is a little physics body ──
+// r = radius for bumping, m = mass, kind = how it looks and moves; sleep = stays put (stacked) until something hits it
+const bodies = [];
+function body(mesh, x, z, o) {
+  mesh.position.set(x, o.y || 0, z); scene.add(mesh);
+  const b = Object.assign({ mesh, x, z, y: o.y || 0, vx: 0, vz: 0, vy: 0, r: 1, m: 1, spinX: 0, spinZ: 0, fall: 0, fallDir: 0, home: [x, z, o.y || 0], sleep: false, group: null, ground: 0 }, o);
+  bodies.push(b); return b;
+}
+// crates
+function crateMesh(c) { const g = new THREE.Group(); box(g, 2, 2, 2, c, 0, 1, 0); box(g, 2.04, .2, .2, shade(c, .7), 0, 1.9, .92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, .1, .92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, 1.9, -.92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, .1, -.92, false); return g; }
+const CRATE_C = ['#d9a05b', '#e8b86a', '#c98a4b', '#f2c86f'];
+[[-50, 24], [-40, 24], [-45, 36], [-35, 34]].forEach(([cx, cz], gi) => {
+  const grp = { awake: false }, rows = gi % 2 ? 3 : 4;
+  for (let row = 0; row < rows; row++) for (let i = 0; i < rows - row; i++) {
+    const x = cx + (i - (rows - row - 1) / 2) * 2.05, y = row * 2;
+    body(crateMesh(CRATE_C[(i + row + gi) % 4]), x, cz, { y, r: 1.1, m: 1.2, kind: 'crate', sleep: row > 0, group: grp });
+  }
+});
+// bowling: 10 pins + a big ball
+const PIN_GEO = new THREE.CylinderGeometry(.32, .45, 2.2, 14), PIN_HEAD = new THREE.SphereGeometry(.38, 14, 10);
+function pinMesh() { const g = new THREE.Group(); const b = new THREE.Mesh(PIN_GEO, kit.shiny('#ffffff')); b.position.y = 1.1; b.castShadow = true; g.add(b); const h = new THREE.Mesh(PIN_HEAD, kit.shiny('#ffffff')); h.position.y = 2.3; h.castShadow = true; g.add(h); box(g, .72, .14, .72, '#e4574f', 0, 1.75, 0, false); return g; }
+const pins = [];
+{ const a = AREA.bowling, z0 = a.z - 10; let n = 0;
+  for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) pins.push(body(pinMesh(), a.x + (i - row / 2) * 1.6, z0 - row * 1.4, { r: .55, m: .5, kind: 'pin', id: n++ })); }
+const bowlBall = body((() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 16), kit.shiny('#3f6fd8')); m.castShadow = true; const g = new THREE.Group(); m.position.y = 1.3; g.add(m); [[0.4, .4], [-.3, .5], [.05, .75]].forEach(([dx, dy]) => { const h = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), mat('#1c2233')); h.position.set(dx, 1.3 + dy, 1.2); g.add(h); }); g.userData.ball = m; return g; })(), AREA.bowling.x, AREA.bowling.z + 10, { r: 1.3, m: 1.6, kind: 'ball' });
+// soccer: a giant ball + a goal
+const ballTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#222'; for (let i = 0; i < 14; i++) { const x = (i % 7) * 37 + (i > 6 ? 18 : 0), y = i > 6 ? 90 : 38; g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); } g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const soccer = body((() => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(1.5, 24, 16), new THREE.MeshStandardMaterial({ map: ballTex, roughness: .5 })); m.position.y = 1.5; m.castShadow = true; g.add(m); g.userData.ball = m; return g; })(), AREA.soccer.x, AREA.soccer.z, { r: 1.5, m: 1, kind: 'ball' });
+const GOAL = { x: AREA.soccer.x + 13.2, z: AREA.soccer.z, w: 8 };
+{ const g = new THREE.Group(); g.position.set(GOAL.x, 0, GOAL.z); scene.add(g); const W = '#ffffff';
+  box(g, .35, 4, .35, W, 0, 2, -GOAL.w / 2); box(g, .35, 4, .35, W, 0, 2, GOAL.w / 2); box(g, .35, .35, GOAL.w + .35, W, 0, 4, 0);
+  box(g, .2, 3.8, .2, W, 2.6, 1.9, -GOAL.w / 2); box(g, .2, 3.8, .2, W, 2.6, 1.9, GOAL.w / 2);
+  const net = new THREE.Mesh(new THREE.PlaneGeometry(GOAL.w, 4, 8, 4), new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true, opacity: .6 })); net.position.set(2.6, 2, 0); net.rotation.y = Math.PI / 2; g.add(net); }
+// slalom cones
+const CONE_GEO = new THREE.ConeGeometry(.55, 1.6, 12);
+function coneMesh() { const g = new THREE.Group(); const c = new THREE.Mesh(CONE_GEO, kit.shiny('#ff7a1a')); c.position.y = .8; c.castShadow = true; g.add(c); box(g, .76, .12, .76, '#ff7a1a', 0, .06, 0); const s = new THREE.Mesh(new THREE.CylinderGeometry(.3, .38, .25, 12), mat('#ffffff')); s.position.y = .9; g.add(s); return g; }
+for (let i = 0; i < 8; i++) body(coneMesh(), AREA.slalom.x - 14 + i * 4, AREA.slalom.z + (i % 2 ? 2.4 : -2.4), { r: .6, m: .3, kind: 'pin' });
+// beach balls round the ring and a few at the start
+const BB = ['#e4574f', '#ffd23f', '#4aa8e8', '#4fb86a', '#ff8fbf'];
+function beachBall(c) { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(.9, 18, 12), kit.shiny(c)); m.position.y = .9; m.castShadow = true; g.add(m); const s = new THREE.Mesh(new THREE.TorusGeometry(.9, .12, 6, 24), mat('#ffffff')); s.position.y = .9; g.add(s); g.userData.ball = m; return g; }
+for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; body(beachBall(BB[i % 5]), AREA.loop.x + Math.cos(a) * 9, AREA.loop.z + Math.sin(a) * 5, { r: .9, m: .4, kind: 'ball' }); }
+[[8, 6], [-8, 7], [6, -9]].forEach(([x, z], i) => body(beachBall(BB[(i + 2) % 5]), x, z, { r: .9, m: .4, kind: 'ball' }));
+// big toy blocks near the start, a little tower to push over
+for (let i = 0; i < 6; i++) body(crateMesh(BB[i % 5]), -12 + (i % 3) * 2.1, -10, { y: i < 3 ? 0 : 2, r: 1.1, m: .9, kind: 'crate', sleep: i >= 3, group: i >= 3 ? { awake: false } : null });
+
+// ── Stars to find: 24 of them, some hanging over the ramps (jump to get them) ──
+const starMat = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '100px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⭐', 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true });
+const stars = [];
+function star(x, y, z) { const s = new THREE.Sprite(starMat); s.scale.setScalar(1.7); s.position.set(x, y, z); scene.add(s); stars.push({ s, x, y, z, got: false }); }
+[[-10, 4.5], [0, 6], [10, 8]].forEach(([x, y]) => star(x, y, AREA.ramps.z - 4));
+Object.values(AREA).forEach(a => { if (a === AREA.start) return; for (let i = 0; i < 2; i++) star(a.x + rand(-9, 9), 1.4, a.z + (a.z < 0 ? 14 : -14) + rand(-3, 3)); });
+for (let i = 0; i < 9; i++) { const ang = i / 9 * Math.PI * 2 + .3, r = rand(26, 70); star(Math.cos(ang) * r, 1.4, Math.sin(ang) * r); }
+const STAR_N = stars.length;
+
+// ── The truck (the one picked in the monster-truck garage) ──
+const saved = fk.load();
+const pick = TL.PRESETS.find(p => p.id === saved.truckPick);
+const parts = pick ? pick.parts : Object.assign({ body: 'pickup', color: 'orange', wheel: 'big', pipe: 'twin' }, saved.truck || {});
+const T = TL.makeTruck(parts); scene.add(T.g);
+const car = { x: 0, z: 6, y: 0, vy: 0, h: Math.PI, v: 0, air: false, boost: 0, boostLeft: 3, tilt: 0, pitch: 0, roll: 0, flipped: 0, lastH: 0 };
+const CAR_R = 1.7;
+
+// ── Controls ──
+const joy = fk.joystick($('joy'));
+const keys = { x: 0, y: 0 };
+const KX = { ArrowLeft: -1, a: -1, ArrowRight: 1, d: 1 }, KY = { ArrowUp: 1, w: 1, ArrowDown: -1, s: -1 };
+addEventListener('keydown', e => {
+  if (KX[e.key]) { keys.x = KX[e.key]; e.preventDefault(); }
+  if (KY[e.key]) { keys.y = KY[e.key]; e.preventDefault(); }
+  if (e.key === ' ' && !e.repeat) { e.preventDefault(); boost(); }
+  if (e.key === 'h' && !e.repeat) horn();
+  if (e.key === 'r' && !e.repeat) flipBack();
+});
+addEventListener('keyup', e => { if (KX[e.key] === keys.x) keys.x = 0; if (KY[e.key] === keys.y) keys.y = 0; });
+addEventListener('blur', () => { keys.x = keys.y = 0; });
+fk.hold($('boostBtn'), () => boost());
+fk.hold($('hornBtn'), horn);
+fk.hold($('flipBtn'), flipBack);
+function boost() { if (car.boost > 0) return; car.boost = 1.6; kit.tones([300, 450, 700], .04, 'sawtooth', .07); }
+function horn() { kit.tones([392, 392], .12, 'square', .1); bodies.forEach(b => { const d = Math.hypot(b.x - car.x, b.z - car.z); if (d < 7 && b.kind !== 'crate') { b.vy += 3; } }); }
+function flipBack() { car.y = Math.max(car.y, rampH(car.x, car.z)); car.vy = 4; car.air = true; car.v *= .3; kit.tones([523, 659], .06); }
+
+// ── Sound: engine hum ──
+let eng = null;
+function engineOn() {
+  if (eng) { if (eng.ctx.state === 'suspended') eng.ctx.resume(); return; }
+  try { const ctx = new (window.AudioContext || window.webkitAudioContext)(), o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 45; f.type = 'lowpass'; f.frequency.value = 320; g.gain.value = 0; o.connect(f).connect(g).connect(ctx.destination); o.start(); eng = { ctx, o, g }; } catch (e) {}
+}
+addEventListener('pointerdown', engineOn, { once: false }); addEventListener('keydown', engineOn);
+addEventListener('pagehide', () => { if (eng) eng.g.gain.value = 0; });
+
+// ── HUD ──
+const hud = fk.hud('ดาว');
+let got = 0, goals = 0, strikes = 0, knocked = 0;
+const showHud = () => hud.set('🔥'.repeat(car.boost > 0 ? 0 : 1) + (car.boost > 0 ? 'ฟิ้ว!' : ''), `${got}<small>/${STAR_N}</small>`, `⚽ ${goals} · 🎳 ${strikes}`);
+hud.show(true); $('pads').classList.add('show');
+function shout(t, en) { const g = $('goal'); g.textContent = t; g.classList.remove('show'); void g.offsetWidth; g.classList.add('show'); kit.cheer(); fx.burst(car.x, 3, car.z); if (en) fk.say(en, ''); }
+
+// ── Physics step ──
+const ACC = 16, MAXV = 20, MAXB = 32, REV = 8, G = 28;
+function stepCar(dt) {
+  const ix = clamp(joy.x + keys.x, -1, 1), iy = clamp(joy.y + keys.y, -1, 1);
+  car.boost = Math.max(0, car.boost - dt);
+  const top = car.boost > 0 ? MAXB : MAXV;
+  if (!car.air) {
+    const want = car.boost > 0 ? top : iy > .1 ? top * iy : iy < -.1 ? -REV * -iy : 0;
+    const k = want === 0 ? 2.2 : (Math.sign(want) !== Math.sign(car.v) && Math.abs(car.v) > .5 ? 5 : ACC / Math.max(6, Math.abs(want)));
+    car.v += (want - car.v) * Math.min(1, dt * k);
+    car.h -= ix * dt * 2.4 * clamp(car.v / 7, -1, 1);
+  }
+  const fx_ = -Math.sin(car.h), fz = -Math.cos(car.h);
+  let nx = car.x + fx_ * car.v * dt, nz = car.z + fz * car.v * dt;
+  const R = Math.hypot(nx, nz); if (R > EDGE) { nx *= EDGE / R; nz *= EDGE / R; car.v *= .5; }
+  // goal posts and the soccer goal back are solid
+  const gh = rampH(nx, nz);
+  if (!car.air) {
+    if (gh < car.y - .35) { car.air = true; car.vy = (car.y - car.lastH) / Math.max(dt, 1e-3) * .9; }   // ran off the top of a ramp
+    else { car.lastH = car.y; car.y = gh; }
+  }
+  if (car.air) {
+    car.vy -= G * dt; car.y += car.vy * dt;
+    if (car.y <= gh) { car.y = gh; car.air = false; car.lastH = gh; if (car.vy < -9) { kit.tones([120, 90], .06, 'square', .1); fx.burst(nx, .4, nz, ['#e8c088', '#f6dcae', '#ffffff'], 8); } car.vy = 0; }
+  }
+  car.x = nx; car.z = nz;
+  // visuals: lean into turns, nose up on a ramp / in the air
+  const slope = car.air ? clamp(car.vy * .03, -.5, .5) : clamp((rampH(car.x + fx_ * 1.2, car.z + fz * 1.2) - rampH(car.x - fx_ * 1.2, car.z - fz * 1.2)) / 2.4, -.8, .8);
+  car.pitch += (Math.atan(slope) - car.pitch) * Math.min(1, dt * 8);
+  car.roll += ((car.air ? 0 : ix * clamp(car.v / MAXV, -1, 1) * .12) - car.roll) * Math.min(1, dt * 6);
+  T.g.position.set(car.x, car.y, car.z); T.g.rotation.set(0, car.h, 0);
+  T.g.rotateX(car.pitch); T.g.rotateZ(car.roll);
+  if (T.wheels) T.wheels.forEach(w => { w.rotation.x -= car.v * dt / (T.R || 1); });
+  if (eng) { const t = eng.ctx.currentTime; eng.g.gain.setTargetAtTime(kit.soundOn() ? .04 : 0, t, .1); eng.o.frequency.setTargetAtTime(38 + Math.abs(car.v) * 2.4 + (car.boost > 0 ? 25 : 0), t, .12); }
+}
+const _n = new THREE.Vector3();
+function stepBodies(dt) {
+  const cvx = -Math.sin(car.h) * car.v, cvz = -Math.cos(car.h) * car.v;
+  for (const b of bodies) {
+    // truck hits it (only when the truck is low enough to touch it)
+    const dx = b.x - car.x, dz = b.z - car.z, d = Math.hypot(dx, dz), min = b.r + CAR_R;
+    if (d < min && car.y < b.y + (b.kind === 'pin' ? 2.2 : 2 * b.r) && d > 1e-4) {
+      const nx = dx / d, nz = dz / d, push = min - d;
+      b.x += nx * push; b.z += nz * push;
+      const rel = cvx * nx + cvz * nz;
+      if (rel > 0) {
+        const k = 1.25 / b.m;
+        b.vx += nx * rel * k + cvx * .25; b.vz += nz * rel * k + cvz * .25; b.vy += Math.min(7, rel * .35) / b.m;
+        car.v *= Math.max(.6, 1 - b.m * .05);
+        hitSound(b, rel);
+      }
+      wake(b);
+    }
+    if (b.sleep) continue;
+    // gravity + ground (ramps count as ground)
+    const gh = rampH(b.x, b.z);
+    b.vy -= G * dt; b.y += b.vy * dt;
+    if (b.y <= gh) { b.y = gh; if (b.vy < -4) b.vy *= -.35; else b.vy = 0; }
+    const onG = b.y <= gh + .02;
+    const fr = Math.exp(-dt * (onG ? (b.kind === 'ball' ? .5 : 2.6) : .1));
+    b.vx *= fr; b.vz *= fr;
+    b.x += b.vx * dt; b.z += b.vz * dt;
+    const R = Math.hypot(b.x, b.z); if (R > EDGE) { b.x *= EDGE / R; b.z *= EDGE / R; b.vx *= -.4; b.vz *= -.4; }
+    const sp = Math.hypot(b.vx, b.vz);
+    // pins and cones tip over when they are hit hard enough
+    if (b.kind === 'pin' && !b.fall && sp > 2.5) { b.fall = .001; b.fallDir = Math.atan2(b.vx, b.vz); }
+    if (b.fall && b.fall < Math.PI / 2) b.fall = Math.min(Math.PI / 2, b.fall + dt * 6);
+    if (b.kind === 'crate' && !onG) { b.spinX += b.vz * dt * .6; b.spinZ -= b.vx * dt * .6; }
+    if (b.kind === 'crate' && onG) { const q = Math.PI / 2; b.spinX += (Math.round(b.spinX / q) * q - b.spinX) * Math.min(1, dt * 8); b.spinZ += (Math.round(b.spinZ / q) * q - b.spinZ) * Math.min(1, dt * 8); }
+    if (b.kind === 'ball' && b.mesh.userData.ball) { b.spinX += b.vz * dt / b.r; b.spinZ -= b.vx * dt / b.r; }
+  }
+  // bodies push each other apart (and pass on some speed)
+  for (let i = 0; i < bodies.length; i++) {
+    const a = bodies[i];
+    for (let j = i + 1; j < bodies.length; j++) {
+      const b = bodies[j], dx = b.x - a.x, dz = b.z - a.z, min = a.r + b.r;
+      if (Math.abs(dx) > min || Math.abs(dz) > min || Math.abs(a.y - b.y) > 1.6) continue;
+      const d = Math.hypot(dx, dz); if (d >= min || d < 1e-4) continue;
+      const nx = dx / d, nz = dz / d, push = (min - d) / 2;
+      if (a.sleep && b.sleep) continue;
+      if (!a.sleep) { a.x -= nx * push; a.z -= nz * push; }
+      if (!b.sleep) { b.x += nx * push; b.z += nz * push; }
+      const rel = (a.vx - b.vx) * nx + (a.vz - b.vz) * nz;
+      if (rel > 0) {
+        const imp = rel * .9 / (1 / a.m + 1 / b.m);
+        if (!a.sleep) { a.vx -= imp / a.m * nx; a.vz -= imp / a.m * nz; }
+        if (!b.sleep) { b.vx += imp / b.m * nx; b.vz += imp / b.m * nz; }
+        if (rel > 2) { wake(a); wake(b); }
+      }
+    }
+  }
+  for (const b of bodies) {
+    b.mesh.position.set(b.x, b.y, b.z);
+    if (b.kind === 'pin') { b.mesh.rotation.set(0, 0, 0); b.mesh.rotateY(b.fallDir); b.mesh.rotateX(b.fall); }
+    else if (b.kind === 'ball' && b.mesh.userData.ball) b.mesh.userData.ball.rotation.set(b.spinX, 0, b.spinZ);
+    else b.mesh.rotation.set(b.spinX, 0, b.spinZ);
+  }
+}
+function wake(b) { if (b.group && !b.group.awake) { b.group.awake = true; bodies.forEach(o => { if (o.group === b.group) o.sleep = false; }); } b.sleep = false; }
+let hitT = 0;
+function hitSound(b, rel) {
+  if (hitT > 0) return; hitT = .08;
+  const v = Math.min(.14, .04 + rel * .006);
+  if (b.kind === 'crate') kit.tones([180, 130], .05, 'square', v);
+  else if (b.kind === 'pin') kit.tones([700, 520], .04, 'triangle', v);
+  else kit.tones([260, 390], .05, 'sine', v);
+  if (b.kind !== 'ball') { knocked++; }
+}
+
+// ── Games inside the world ──
+let bowlCheck = 0, goalLock = 0;
+function games(dt) {
+  hitT -= dt; goalLock -= dt;
+  // stars
+  stars.forEach(s => {
+    if (s.got) return;
+    s.s.position.y = s.y + Math.sin(performance.now() / 300 + s.x) * .2;
+    if (Math.hypot(s.x - car.x, s.z - car.z) < 2.4 && Math.abs(s.y - (car.y + 1.2)) < 2.4) {
+      s.got = true; scene.remove(s.s); got++; kit.tones([1047, 1319, 1568], .05, 'sine', .1); fx.burst(s.x, s.y, s.z, ['#ffd23f', '#fff1a8', '#ffffff'], 10);
+      if (got === STAR_N) { shout('ALL STARS!', 'Wow! You found every star!'); fk.write({ yardStars: STAR_N }); }
+      else if (got % 5 === 0) fk.banner(`⭐ ${got} / ${STAR_N}`);
+    }
+  });
+  // soccer goal
+  if (goalLock <= 0 && soccer.x > GOAL.x - .4 && soccer.x < GOAL.x + 2.6 && Math.abs(soccer.z - GOAL.z) < GOAL.w / 2) {
+    goals++; goalLock = 3; shout('GOAL!', 'Goal! Great shot!');
+    setTimeout(() => { Object.assign(soccer, { x: AREA.soccer.x, z: AREA.soccer.z, vx: 0, vz: 0, y: 3, vy: 0 }); }, 1600);
+  }
+  // goal frame: the ball bounces off the side posts / back
+  if (soccer.x > GOAL.x + 2.6) { soccer.x = GOAL.x + 2.6; soccer.vx *= -.4; }
+  // bowling: once a pin falls, wait a moment, then count
+  if (pins.some(p => p.fall) && !bowlCheck) bowlCheck = 2.5;
+  if (bowlCheck > 0) {
+    bowlCheck -= dt;
+    if (bowlCheck <= 0) {
+      const down = pins.filter(p => p.fall).length;
+      if (down === 10) { strikes++; shout('STRIKE!', 'Strike! All ten pins!'); } else fk.banner(`🎳 ล้ม ${down} พิน!`);
+      bowlCheck = -1;
+      setTimeout(() => { pins.forEach(p => { [p.x, p.z, p.y] = p.home; p.vx = p.vz = p.vy = 0; p.fall = 0; }); Object.assign(bowlBall, { x: bowlBall.home[0], z: bowlBall.home[1], vx: 0, vz: 0 }); bowlCheck = 0; }, 2500);
+    }
+  }
+}
+
+// ── Camera: high and to the side, following the truck (a toy-table view) ──
+const camOff = () => innerWidth < innerHeight ? new THREE.Vector3(14, 26, 22) : new THREE.Vector3(14, 20, 18);
+let camReady = false;
+const want = new THREE.Vector3(), tgt = new THREE.Vector3();
+function setCam(dt) {
+  tgt.set(car.x, car.y * .5, car.z);
+  want.copy(tgt).add(camOff());
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; }
+  else { const k = 1 - Math.exp(-dt * 4); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
+  const fov = innerWidth < innerHeight ? 50 : 40; if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  sun.position.set(car.x + 20, 40, car.z + 14); sun.target.position.set(car.x, 0, car.z); sun.target.updateMatrixWorld();
+}
+
+// ── Little map (top right) ──
+const mapC = $('map'), mg = mapC.getContext('2d');
+function drawMap() {
+  const W = mapC.width, k = W / (EDGE * 2.1), cx = W / 2, cy = W / 2;
+  mg.clearRect(0, 0, W, W);
+  mg.fillStyle = '#f2c48a'; mg.beginPath(); mg.arc(cx, cy, EDGE * k, 0, 7); mg.fill();
+  Object.values(AREA).forEach(a => { mg.font = '30px serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(a.em, cx + a.x * k, cy + a.z * k); });
+  mg.fillStyle = '#ffcf33'; stars.forEach(s => { if (!s.got) { mg.beginPath(); mg.arc(cx + s.x * k, cy + s.z * k, 4, 0, 7); mg.fill(); } });
+  mg.save(); mg.translate(cx + car.x * k, cy + car.z * k); mg.rotate(-car.h); mg.fillStyle = '#e4574f'; mg.beginPath(); mg.moveTo(0, -10); mg.lineTo(7, 8); mg.lineTo(-7, 8); mg.fill(); mg.restore();
+}
+
+// ── Start ──
+let state = 'gate', time = 0, mapT = 0;
+function step(dt) {
+  if (state !== 'run' || fk.paused) return;
+  time += dt;
+  stepCar(dt); stepBodies(dt); games(dt);
+}
+stage.start((dt, t) => {
+  dt = Math.min(dt, .05);
+  step(dt);
+  setCam(dt); fx.update(dt);
+  mapT -= dt; if (mapT <= 0) { mapT = .15; drawMap(); showHud(); }
+  window.__worldReady = true;
+});
+fk.mathGate(() => {
+  state = 'run'; engineOn();
+  fk.banner('🏜️ ลานซิ่ง!', 1400);
+  fk.caption('ขับไปชนของ เก็บ ⭐ เล่นโบว์ลิ่ง ยิงประตู กระโดดทางลาด!', 4200);
+  fk.say('Welcome to the truck playground! Knock things over, find the stars, and try the bowling and the soccer goal!', '');
+});
+addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+document.getElementById('fallback').classList.remove('show');
+// For tests: drive(sec, throttle, steer) runs the world without drawing
+window.__yard = {
+  state: () => state, car: () => ({ x: +car.x.toFixed(2), z: +car.z.toFixed(2), y: +car.y.toFixed(2), v: +car.v.toFixed(2), air: car.air }),
+  info: () => ({ got, STAR_N, goals, strikes, knocked, pinsDown: pins.filter(p => p.fall).length, bodies: bodies.length }),
+  drive(sec, thr = 1, steer = 0, dt = 1 / 60) { keys.y = thr; keys.x = steer; for (let t = 0; t < sec; t += dt) step(dt); keys.x = keys.y = 0; return this.car(); },
+  place(x, z, h) { car.x = x; car.z = z; car.h = h; car.v = 0; car.y = rampH(x, z); car.air = false; camReady = false; },
+  AREA, soccer: () => ({ x: soccer.x, z: soccer.z }), start: () => { state = 'run'; },
+};
+</script>
+</body>
+</html>
