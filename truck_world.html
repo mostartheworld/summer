@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.8">
-<link rel="stylesheet" href="floor-theme.css?v=3.8">
+<link rel="stylesheet" href="world-theme.css?v=3.9">
+<link rel="stylesheet" href="floor-theme.css?v=3.9">
 <style>
   /* v3.8 — an open world to drive a monster truck around (the user showed a playful drive-around website as the
      style: a top-down camera following a toy car that knocks things over). Our own world: bowling, soccer, ramps,
@@ -61,14 +61,14 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.8"></script>
-<script src="world-kit.js?v=3.8"></script>
-<script src="floor-kit.js?v=3.8"></script>
+<script src="voice-kit.js?v=3.9"></script>
+<script src="world-kit.js?v=3.9"></script>
+<script src="floor-kit.js?v=3.9"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TruckLook } from './truck-look.js?v=3.8';
+import { TruckLook } from './truck-look.js?v=3.9';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);

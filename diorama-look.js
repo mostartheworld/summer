@@ -7,6 +7,7 @@
    with sagging wires, cones, post boxes, vending machines, food carts and tuk-tuks.
    Everything is drawn in code (no image files):
      dio.shop(g, p, o)            a shophouse on a 3×2 lot (front = +z, door in the middle) → { top, eave, keep }
+     dio.house(g, p, o)           v3.9: o.form = its own shape (school, dome, pagoda, barn, castle, mill…) → same result
      dio.mascot(kind, o)          the giant rooftop thing → { g, spin: [{ o, axis, speed }], hands }
      dio.pole(parent, x, y, z)    a concrete power pole → the two points where wires hang
      dio.wires(parent, spans)     every wire in one mesh: spans = [[a, b], ...] (Vector3s)
@@ -674,6 +675,389 @@ export function Diorama(THREE, kit, look) {
     floaters.forEach(f => look.bake(f.g));
     return { g, floaters };
   };
+
+  // ════════ v3.9: every house has its own SHAPE (the user found the shophouses too alike) ════════
+  // dio.house(g, p, o): o.form picks the shape below (no form, or 'shop' → the classic shophouse).
+  // Every shape stands on the same 3×2 lot (front = +z, door in the middle) and returns { top, eave, keep, hands }.
+  const B = .12;                                   // top of the pavement
+  const coneG = (r, h, seg) => G(`k${r}|${h}|${seg}`, () => new THREE.ConeGeometry(r, h, seg));
+  const pyrG = G('pyr', () => new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4));   // square base 1×1
+  const cone = (g, r, h, m, x, y, z, seg = 16) => mesh(g, coneG(r, h, seg), m, x, y + h / 2, z);
+  function pyramid(g, w, d, h, m, x, y, z) { const o = mesh(g, pyrG, M(m), x, y + h / 2, z); o.scale.set(w, h, d); return o; }
+  function at(g, x, y, z, ry = 0) { const s = new THREE.Group(); s.position.set(x, y, z); s.rotation.y = ry; g.add(s); return s; }
+  const stoneM = c => kit.surface('stone', c, [2, 1], { bump: .6 });
+  const GOLD = () => chrome('#e8c35a');
+  let clearGlass;
+  const glassClear = () => clearGlass || (clearGlass = new THREE.MeshStandardMaterial({ color: '#bfe6ff', roughness: .05, metalness: .2, transparent: true, opacity: .35 }));
+  function board(g, p, o, w, x, y, z) { box(g, w, .32, .07, signMat(o.sign || p.th, o.signBg || o.accent, '#ffffff'), x, y, z); }
+  function win(g, o, x, y, z, w = .42, h = .42, ry = 0) { look.window(g, x, y, z, { glass: o.glass, w, h, ry, frame: o.frame || '#f6f0e4' }); }
+  function door(g, o, x, z, w = .5, h = .7, y = B) { look.door(g, x, y, z, { w, h, color: shade(o.accent, .85), frame: '#f4ede0', lamp: o.lamp }); }
+  function flag(g, x, y, z, h, c) { box(g, .04, h, .04, '#c9ced6', x, y + h / 2, z, false); box(g, .45, .28, .02, c, x + .24, y + h - .16, z, false); }
+  function crenel(g, m, w, x, y, z, along = 'x') {  // castle teeth along the top of a wall
+    const n = Math.max(2, Math.round(w / .3));
+    for (let i = 0; i < n; i++) { const t = -w / 2 + (i + .5) * w / n; along === 'x' ? box(g, .17, .2, .2, m, x + t, y + .1, z) : box(g, .2, .2, .17, m, x, y + .1, z + t); }
+  }
+  function extrudeX(shapePts, len, m, g, x, y, z) {  // a side profile [[z, y], ...] pulled out along x (centred)
+    const s = new THREE.Shape(shapePts.map(([a, b]) => new THREE.Vector2(a, b)));
+    const geo = new THREE.ExtrudeGeometry(s, { depth: len, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(len / 2, 0, 0);
+    return mesh(g, geo, m, x, y, z);
+  }
+  const numMats = {};
+  const numMat = (n, col) => numMats[n + col] || (numMats[n + col] = new THREE.MeshStandardMaterial({ roughness: .55, map: canvasTex(128, 128, (gg, w, h) => {
+    gg.fillStyle = col; gg.fillRect(0, 0, w, h); gg.strokeStyle = 'rgba(255,255,255,.7)'; gg.lineWidth = 8; gg.strokeRect(8, 8, w - 16, h - 16);
+    gg.fillStyle = '#fff'; gg.font = `900 84px ${FONT}`; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(n, w / 2, h / 2 + 6);
+  }) }));
+
+  const FORMS = {
+    school(g, p, o) {         // 📝 long two-storey school, porch, bell tower, flag pole
+      const wall = PLASTER(o.wall), H = 1.9;
+      box(g, 2.8, H, 1.4, wall, 0, B + H / 2, 0);
+      box(g, 2.86, .07, 1.46, '#f4ede0', 0, B + .97, 0);
+      [-1.05, -.55, .55, 1.05].forEach(x => { win(g, o, x, B + .55, .71, .34, .42); win(g, o, x, B + 1.45, .71, .34, .42); });
+      [-.42, .42].forEach(x => cyl(g, .06, .06, .95, '#f4ede0', x, B + .475, .9, 10));
+      look.roof(at(g, 0, 0, .78), { color: o.tile, wall: o.wall, y: B + .95, w: 1.05, d: .45, h: .3, ridge: 'z', wallW: .95, wallD: .4 });
+      door(g, o, 0, .71);
+      board(g, p, o, .66, 0, B + 1.45, .74);
+      look.roof(g, { color: o.tile, wall: o.wall, y: B + H, w: 3.05, d: 1.75, h: .6, ridge: 'x', wallW: 2.8, wallD: 1.4 });
+      box(g, .5, .6, .5, wall, 0, B + H + .6, 0);
+      box(g, .3, .32, .52, '#3a302b', 0, B + H + .66, 0, false);
+      ball(g, .1, GOLD(), 0, B + H + .62, 0, 10);
+      pyramid(g, .72, .72, .5, look.roofMat(o.tile), 0, B + H + .9, 0);
+      flag(g, 1.32, B, .82, 2.5, o.accent);
+      return { eave: B + H, top: B + H + 1.4 };
+    },
+    dome(g, p, o) {           // 📚 round library with a big dome and a columned porch
+      const wall = PLASTER(o.wall), H = 1.45, R = .82, cz = -.15;
+      cyl(g, R, R, H, wall, 0, B + H / 2, cz, 18);
+      cyl(g, R + .06, R + .06, .1, '#f4ede0', 0, B + H, cz, 18);
+      [-1.15, 1.15, -2.1, 2.1].forEach(a => win(g, o, Math.sin(a) * (R + .01), B + .75, cz + Math.cos(a) * (R + .01), .28, .5, a));
+      mesh(g, G('dome', () => new THREE.SphereGeometry(R, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2)), shiny(o.accent), 0, B + H + .05, cz);
+      cyl(g, .13, .15, .3, '#f4ede0', 0, B + H + R + .15, cz, 10);
+      cone(g, .17, .32, GOLD(), 0, B + H + R + .3, cz, 10);
+      box(g, 1.75, .08, .5, stoneM('#e9e3d6'), 0, B + .04, .76);
+      [-.64, -.22, .22, .64].forEach(x => cyl(g, .07, .08, 1.12, '#fbf6ec', x, B + .64, .88, 10));
+      box(g, 1.75, .22, .42, '#f4ede0', 0, B + 1.3, .78);
+      board(g, p, o, 1.3, 0, B + 1.3, 1.0);
+      look.roof(at(g, 0, 0, .78), { color: o.accent, wall: '#fbf6ec', y: B + 1.41, w: 1.85, d: .5, h: .34, ridge: 'z', wallW: 1.75, wallD: .42 });
+      door(g, o, 0, .67, .5, .8);
+      return { eave: B + H, top: B + H + R + .7 };
+    },
+    cottage(g, p, o) {        // 🗣️ storybook cottage: very steep roof, chimney, flower boxes, picket fence
+      const wall = PLASTER(o.wall);
+      box(g, 2.3, 1.1, 1.3, wall, 0, B + .55, -.1);
+      [-1.12, -.4, .4, 1.12].forEach(x => box(g, .07, 1.1, .03, '#6b4630', x, B + .55, .56, false));
+      box(g, 2.3, .07, .03, '#6b4630', 0, B + 1.05, .56, false);
+      [-.76, .76].forEach(x => {
+        win(g, o, x, B + .62, .56, .4, .4);
+        box(g, .5, .1, .14, '#7a5236', x, B + .34, .63);
+        for (let i = 0; i < 4; i++) ball(g, .055, ['#ff8fbf', '#ffd23f', '#ff6b6b', '#c58fff'][i], x - .18 + i * .12, B + .43, .64, 8);
+      });
+      door(g, o, 0, .56, .46, .62);
+      board(g, p, o, .62, 0, B + .88, .6);
+      look.roof(g, { color: o.tile, wall: o.wall, y: B + 1.1, w: 2.6, d: 1.75, h: 1.25, ridge: 'x', wallW: 2.3, wallD: 1.3 });
+      [-1, 1].forEach(s => { const w = mesh(g, cylG(.17, .17, .04, 16), o.glass, s * 1.16, B + 1.5, -.1); w.rotation.z = Math.PI / 2; const f = mesh(g, G('rimT', () => new THREE.TorusGeometry(.18, .035, 6, 16)), '#f6f0e4', s * 1.18, B + 1.5, -.1); f.rotation.y = Math.PI / 2; });
+      box(g, .32, 1.2, .32, stoneM('#a0523d'), -.7, B + 1.9, -.35);
+      box(g, .4, .08, .4, '#6d655c', -.7, B + 2.52, -.35);
+      [[-1.42, -.36], [.36, 1.42]].forEach(([a, b]) => {
+        for (let x = a; x <= b + .001; x += .153) cube(g, .05, .3, .03, '#fffaf0', x, B + .15, .9, false);
+        cube(g, b - a, .04, .03, '#fffaf0', (a + b) / 2, B + .2, .89, false);
+      });
+      return { eave: B + 1.1, top: B + 2.4 };
+    },
+    pagoda(g, p, o) {         // 🏮 three-tier pagoda with flared roofs and red lanterns
+      const wallM = PLASTER(o.wall), red = '#c9433a';
+      let y = B;
+      [[2.3, 1.5, .95], [1.7, 1.1, .7], [1.15, .8, .6]].forEach(([w, d, h], i) => {
+        box(g, w, h, d, wallM, 0, y + h / 2, 0);
+        [-1, 1].forEach(sx => [-1, 1].forEach(sz => cyl(g, .06, .06, h, red, sx * (w / 2 + .02), y + h / 2, sz * (d / 2 + .02), 8)));
+        if (i) win(g, o, 0, y + h * .5, d / 2 + .01, .34, .3);
+        y += h;
+        look.roof(g, { color: o.tile, y, w: w + .6, d: d + .6, h: .35, ridge: 'both' });
+        [-1, 1].forEach(sx => [-1, 1].forEach(sz => ball(g, .05, GOLD(), sx * (w + .6) / 2, y + .02, sz * (d + .6) / 2, 8)));
+        y += .3;
+      });
+      const s = y + .05;
+      cyl(g, .03, .03, .55, GOLD(), 0, s + .27, 0, 8);
+      [.15, .3, .45].forEach((k, i) => ball(g, .09 - i * .02, GOLD(), 0, s + k, 0, 10));
+      door(g, o, 0, .76, .5, .6);
+      board(g, p, o, 1.1, 0, B + .78, .79);
+      [-1.18, 1.18].forEach(x => { box(g, .02, .14, .02, '#5a2a1a', x, B + .86, .92, false); const l = ball(g, .13, glowMat('#e63946', '#ff4a2a'), x, B + .7, .92, 12); l.scale.y = .85; });
+      return { eave: B + .95, top: s + .6 };
+    },
+    rocket(g, p, o) {         // 🚀 mission control with a radar dish + a real rocket on its pad and gantry
+      const wall = PLASTER(o.wall);
+      box(g, 1.5, 1.05, 1.4, wall, -.65, B + .525, 0);
+      box(g, 1.56, .08, 1.46, '#e9e3d6', -.65, B + 1.05, 0);
+      door(g, o, -.45, .71, .44, .6);
+      win(g, o, -1.12, B + .5, .71, .26, .34);
+      board(g, p, o, 1.3, -.65, B + .86, .74);
+      cyl(g, .05, .05, .4, '#8d949b', -.9, B + 1.27, -.2, 8);
+      const dish = mesh(g, G('dish', () => new THREE.SphereGeometry(.4, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.6)), shiny('#eef1f5'), -.9, B + 1.62, -.2);
+      dish.rotation.x = Math.PI - .55; dish.material.side = THREE.DoubleSide;
+      const rx = .78, y0 = B + .16;
+      cyl(g, .62, .7, .16, stoneM('#9aa0a6'), rx, B + .08, 0, 18);
+      cyl(g, .18, .26, .25, chrome('#8d949b'), rx, y0 + .125, 0, 12);
+      cyl(g, .3, .3, 1.7, shiny('#f6f7f9'), rx, y0 + .25 + .85, 0, 18);
+      cyl(g, .305, .305, .14, shiny(o.accent), rx, y0 + .7, 0, 18);
+      cone(g, .3, .62, shiny(o.accent), rx, y0 + 1.95, 0, 18);
+      ball(g, .11, o.glass, rx, y0 + 1.5, .27, 12).scale.z = .45;
+      for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + Math.PI / 3; box(g, .05, .5, .34, shiny(o.accent), rx + Math.sin(a) * .34, y0 + .5, Math.cos(a) * .34).rotation.y = a; }
+      box(g, .16, 2.7, .16, '#e63946', 1.38, B + 1.35, -.5);
+      for (let k = 0; k < 6; k++) cube(g, .2, .04, .2, '#ffffff', 1.38, B + .3 + k * .42, -.5, false);
+      box(g, .5, .07, .07, '#e63946', 1.15, B + 1.95, -.32).rotation.y = -.6;
+      return { eave: B + 1.05, top: B + 2.8 };
+    },
+    tower(g, p, o) {          // 🕐 a tall clock tower over a little hall
+      const wall = PLASTER(o.wall), H = 3.0, w = 1.1, z0 = -.3;
+      box(g, w, H, w, wall, 0, B + H / 2, z0);
+      [1.0, 2.0].forEach(h => box(g, w + .08, .08, w + .08, '#f4ede0', 0, B + h, z0));
+      win(g, o, 0, B + 1.5, z0 + w / 2 + .01, .24, .45);
+      box(g, 2.6, .85, .65, wall, 0, B + .425, .57);
+      box(g, 2.7, .08, .75, '#e9e3d6', 0, B + .88, .57);
+      door(g, o, 0, .9, .44, .68);
+      [-.85, .85].forEach(x => win(g, o, x, B + .45, .9, .34, .34));
+      board(g, p, o, 1.5, 0, B + 1.08, .88);
+      pyramid(g, 1.35, 1.35, .9, look.roofMat(o.tile), 0, B + H, z0);
+      ball(g, .08, GOLD(), 0, B + H + .95, z0, 10);
+      return { eave: B + .9, top: B + H + 1.05, m: [0, B + 2.5 - .7 * .85, z0 + w / 2 + .01, .85] };
+    },
+    blocks(g, p, o) {         // 🔢 a stack of giant toy number blocks
+      const cols = ['#ff6b6b', '#4dabf7', '#ffd23f', '#69db7c', '#c58fff', '#ff922b'];
+      box(g, .98, 1, .98, shiny(cols[1]), 0, B + .5, -.1);
+      [[-1, '1', 0, 0], [1, '2', 2, 0]].forEach(([x, n, c]) => box(g, .98, 1, .98, numMat(n, cols[c]), x, B + .5, -.1));
+      [[-.5, '3', 3, .15], [.5, '4', 4, -.12]].forEach(([x, n, c, r]) => box(g, .98, .98, .98, numMat(n, cols[c]), x, B + 1.49, -.1).rotation.y = r);
+      box(g, .98, .98, .98, numMat('5', cols[5]), 0, B + 2.47, -.1).rotation.y = .3;
+      door(g, o, 0, .4, .44, .6);
+      board(g, p, o, .82, 0, B + .82, .42);
+      return { eave: B + 1, top: B + 3.0 };
+    },
+    tent(g, p, o) {           // 🎲 a striped round picnic tent with a pennant
+      const st = stripeMat(o.accent, '#fff7ea');
+      cyl(g, .95, .95, .9, st, 0, B + .45, -.05, 16);
+      cone(g, 1.18, 1.2, st, 0, B + .9, -.05, 16);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, t = mesh(g, coneG(.12, .14, 3), i % 2 ? '#fff7ea' : o.accent, Math.sin(a) * 1.17, B + .84, -.05 + Math.cos(a) * 1.17, false); t.rotation.set(Math.PI, -a, 0); }
+      flag(g, 0, B + 2.05, -.05, .6, '#ffd23f');
+      door(g, o, 0, .86, .5, .6);
+      board(g, p, o, .9, 0, B + .78, .9);
+      return { eave: B + .9, top: B + 2.7, m: [1.12, B, .62, .5] };
+    },
+    bank(g, p, o) {           // 🏦 a stone bank: steps, six columns and a triangle pediment
+      const st = stoneM(o.wall);
+      [[2.8, .85], [2.6, .78], [2.4, .71]].forEach(([w, z], i) => box(g, w, .09, .3 + (2 - i) * .1, stoneM('#e9e3d6'), 0, B + .045 + i * .09, z - .05));
+      box(g, 2.4, 1.5, 1.15, st, 0, B + .27 + .75, -.3);
+      for (let i = 0; i < 6; i++) cyl(g, .085, .1, 1.3, '#fbf6ec', -1.1 + i * .44, B + .27 + .65, .62, 12);
+      box(g, 2.75, .24, 1.8, '#f4ede0', 0, B + 1.69, -.05);
+      board(g, p, o, 1.8, 0, B + 1.69, .87);
+      look.roof(g, { color: '#e9e3d6', wall: '#fbf6ec', y: B + 1.81, w: 2.85, d: 1.85, h: .5, ridge: 'z', wallW: 2.7, wallD: 1.75 });
+      door(g, o, 0, .29, .62, .95, B + .27);
+      return { eave: B + 1.8, top: B + 2.3, m: [0, B + 2.2, 0, .8] };
+    },
+    barn(g, p, o) {           // 🌾 red barn with a gambrel roof, big X door and a silo
+      const red = PLASTER(o.wall);
+      box(g, 2.0, 1.1, 1.5, red, -.35, B + .55, 0);
+      look.gambrel(at(g, -.35, 0, 0), { y: B + 1.1, L: 1.75, hw: 1.12, h: .95, color: o.tile, wallMat: red, wallL: 1.5, wallHW: 1.0, turn: true });
+      door(g, o, -.35, .76, .74, .85);
+      [.83, -.83].forEach(r => cube(g, .06, 1.05, .03, '#fffaf0', -.35, B + .45, .84, false).rotation.z = r);
+      win(g, o, -.35, B + 1.45, .76, .34, .28);
+      board(g, p, o, .78, -.35, B + 1.02, .8);
+      cyl(g, .38, .38, 2.0, stoneM('#d9d4c9'), 1.05, B + 1.0, -.2, 14);
+      [.5, 1.0, 1.5].forEach(h => cyl(g, .395, .395, .05, '#8d949b', 1.05, B + h, -.2, 14));
+      mesh(g, G('silo', () => new THREE.SphereGeometry(.4, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2)), shiny('#8d949b'), 1.05, B + 2.0, -.2);
+      return { eave: B + 1.1, top: B + 2.5, m: [-.35, B + 1.95, 0, .7] };
+    },
+    factory(g, p, o) {        // 🤖 a factory with a saw-tooth roof, a striped chimney and a roll-up door
+      const wall = PLASTER(o.wall);
+      box(g, 2.7, 1.3, 1.5, wall, 0, B + .65, -.15);
+      box(g, 2.72, .12, 1.52, stripeMat('#ffd23f', '#2b2f36'), 0, B + 1.25, -.15);
+      box(g, .9, .74, .04, shutterMat, -.68, B + .37, .61);
+      door(g, o, .62, .61, .42, .62);
+      board(g, p, o, 2.0, 0, B + .98, .63);
+      for (let i = 0; i < 2; i++) {
+        const x0 = -.15 + i * .72;
+        const tooth = new THREE.Mesh(G('tooth', () => new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(.72, 0), new THREE.Vector2(0, .5)]), { depth: 1.5, bevelEnabled: false })), mat('#8d949b'));
+        tooth.position.set(x0, B + 1.31, -.9); tooth.castShadow = true; g.add(tooth);
+        box(g, .03, .44, 1.44, o.glass, x0 - .005, B + 1.31 + .24, -.15, false);
+      }
+      cyl(g, .15, .19, 1.5, stoneM('#a0523d'), 1.15, B + 1.31 + .75, -.65, 12);
+      [.1, .3].forEach(k => cyl(g, .155, .155, .1, k > .2 ? '#ffffff' : '#e63946', 1.15, B + 2.6 - k, -.65, 12));
+      return { eave: B + 1.3, top: B + 2.8, m: [-.75, B + 1.31, -.15, .75] };
+    },
+    stage(g, p, o) {          // 📒 a little theatre: red curtains, a gold frame and a lit-up arch
+      const wall = PLASTER(o.wall);
+      box(g, 2.7, 1.6, 1.25, wall, 0, B + .8, -.3);
+      box(g, 2.8, 1.9, .12, PLASTER(shade(o.wall, .92)), 0, B + .95, .38);
+      box(g, 1.8, 1.05, .03, stripeMat('#c0392b', '#a52a2a'), 0, B + .78, .45);
+      [[0, B + 1.32, 1.9, .07], [0, B + .24, 1.9, .07]].forEach(([x, y, w, h]) => box(g, w, h, .06, GOLD(), x, y, .46, false));
+      [-.93, .93].forEach(x => box(g, .07, 1.1, .06, GOLD(), x, B + .78, .46, false));
+      box(g, 2.2, .24, .45, kit.surface('wood', '#7a5236', [2, 1]), 0, B + .12, .72);
+      door(g, o, 0, .47, .48, .62, B + .24);
+      board(g, p, o, 1.6, 0, B + 1.6, .46);
+      const arch = mesh(g, G('arch', () => new THREE.CylinderGeometry(.95, .95, .14, 22, 1, false, -Math.PI / 2, Math.PI)), shiny(o.accent), 0, B + 1.9, .38);
+      arch.rotation.x = Math.PI / 2;
+      const lamp = glowMat('#fff3b0', '#ffd23f');
+      for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + i / 10 * Math.PI; ball(g, .045, lamp, Math.sin(a) * .88, B + 1.9 + Math.cos(a) * .88, .47, 8); }
+      return { eave: B + 1.9, top: B + 2.85, m: [0, B + 2.78, .38, .6] };
+    },
+    castle(g, p, o) {         // 🏆 a small castle: a keep, a front wall with a gate and two round towers
+      const st = stoneM(o.wall);
+      box(g, 1.6, 1.7, 1.1, st, 0, B + .85, -.35);
+      crenel(g, st, 1.6, 0, B + 1.7, .18); crenel(g, st, 1.6, 0, B + 1.7, -.88);
+      box(g, 2.2, .9, .3, st, 0, B + .45, .6);
+      crenel(g, st, 1.4, 0, B + .9, .66);
+      door(g, o, 0, .76, .52, .7);
+      board(g, p, o, 1.15, 0, B + 1.3, .21);
+      [-1.1, 1.1].forEach(x => {
+        cyl(g, .38, .38, 1.7, st, x, B + .85, .5, 14);
+        cone(g, .48, .8, look.roofMat(o.tile), x, B + 1.7, .5, 14);
+        flag(g, x, B + 2.45, .5, .5, o.tile);
+        win(g, o, x, B + 1.15, .89, .18, .3);
+      });
+      return { eave: B + .9, top: B + 2.95, m: [0, B + 1.7, -.35, .8] };
+    },
+    studio(g, p, o) {         // 🎨 an artist's studio: a sloping glass roof and paint splashes on the walls
+      const wall = PLASTER(o.wall);
+      extrudeX([[.6, 0], [.6, 1.2], [-.8, 1.9], [-.8, 0]], 2.4, wall, g, 0, B, -.1);
+      const glassRoof = box(g, 2.2, .04, 1.4, o.glass, 0, B + 1.58, -.18); glassRoof.rotation.x = .4636;
+      const frameRoof = box(g, 2.5, .05, 1.62, shiny(o.accent), 0, B + 1.54, -.18); frameRoof.rotation.x = .4636;
+      const r = rng(o.seed || 3);
+      ['#ff6b6b', '#4dabf7', '#ffd23f', '#69db7c', '#c58fff', '#ff922b'].forEach((c, i) => {
+        const s = mesh(g, cylG(.09 + r() * .08, .09 + r() * .08, .02, 10), c, -1.05 + i * .42 + (r() - .5) * .1, B + .2 + r() * .15, .51, false); s.rotation.x = Math.PI / 2;
+      });
+      [-.72, .72].forEach(x => win(g, o, x, B + .66, .51, .56, .52));
+      door(g, o, 0, .51, .44, .62);
+      board(g, p, o, .7, 0, B + .98, .53);
+      return { eave: B + 1.2, top: B + 2.1, m: [1.18, B, .68, .5] };
+    },
+    power(g, p, o) {          // 💡 a power station with a crackling coil tower
+      const wall = PLASTER(o.wall);
+      box(g, 1.85, 1.1, 1.3, wall, -.42, B + .55, -.1);
+      box(g, 1.89, .14, 1.34, stripeMat('#ffd23f', '#2b2f36'), -.42, B + 1.05, -.1);
+      const bolt = new THREE.Shape([[.1, .5], [-.12, 0], [.02, 0], [-.1, -.5], [.14, .08], [0, .08], [.12, .5]].map(([a, b]) => new THREE.Vector2(a, b)));
+      mesh(g, G('bolt', () => new THREE.ExtrudeGeometry(bolt, { depth: .04, bevelEnabled: false })), glowMat('#ffd23f', '#ffcc00'), -1.0, B + .55, .55);
+      door(g, o, 0, .56, .42, .6);
+      board(g, p, o, .8, 0, B + .82, .58);
+      const cx = 1.0, cz = -.2;
+      cyl(g, .26, .34, .3, '#5b6470', cx, B + .15, cz, 12);
+      cyl(g, .1, .14, 1.5, '#e9e3d6', cx, B + 1.05, cz, 10);
+      const copper = chrome('#c77d3a');
+      for (let k = 0; k < 8; k++) mesh(g, G('coilT', () => new THREE.TorusGeometry(.15, .03, 6, 14)), copper, cx, B + .45 + k * .14, cz).rotation.x = Math.PI / 2;
+      mesh(g, G('coilTop', () => new THREE.TorusGeometry(.3, .1, 8, 20)), chrome('#d9dde2'), cx, B + 1.85, cz).rotation.x = Math.PI / 2;
+      ball(g, .14, glowMat('#bfe6ff', '#7fd0ff'), cx, B + 1.95, cz, 12);
+      return { eave: B + 1.1, top: B + 2.2, m: [-.65, B + 1.12, -.15, .75] };
+    },
+    mill(g, p, o, keep) {     // ⚙️ a windmill workshop: the sails really turn
+      const wall = PLASTER(o.wall);
+      cyl(g, .55, .85, 2.0, wall, -.25, B + 1.0, -.15, 8);
+      cone(g, .72, .62, look.roofMat(o.tile), -.25, B + 2.0, -.15, 8);
+      door(g, o, -.25, .66, .4, .6);
+      win(g, o, -.25, B + 1.2, .5, .26, .3);
+      cyl(g, .06, .06, .5, '#6b4630', -.25, B + 1.7, .55, 8).rotation.x = Math.PI / 2;
+      const sails = at(g, -.25, B + 1.7, .82);
+      cyl(sails, .1, .1, .08, '#6b4630', 0, 0, 0, 10).rotation.x = Math.PI / 2;
+      for (let k = 0; k < 4; k++) {
+        const arm = at(sails, 0, 0, 0); arm.rotation.z = k * Math.PI / 2 + .3;
+        cube(arm, .05, 1.0, .04, '#6b4630', 0, .55, 0);
+        cube(arm, .2, .78, .02, '#fffaf0', .12, .62, 0);
+      }
+      keep.push(sails);
+      box(g, 1.0, .85, 1.3, wall, 1.0, B + .425, -.1);
+      box(g, 1.08, .08, 1.38, '#e9e3d6', 1.0, B + .87, -.1);
+      board(g, p, o, .9, 1.0, B + .6, .56);
+      return { eave: B + .85, top: B + 2.7, spin: [{ o: sails, axis: 'z', speed: .9 }], m: [1.0, B + .9, -.15, .65] };
+    },
+    watertower(g, p, o) {     // 💧 a pump house under a big water tank on legs
+      const wall = PLASTER(o.wall);
+      box(g, 1.6, .95, 1.2, wall, -.3, B + .475, .1);
+      box(g, 1.68, .08, 1.28, '#e9e3d6', -.3, B + .95, .1);
+      door(g, o, 0, .71, .42, .6);
+      const port = mesh(g, cylG(.15, .15, .04, 14), o.glass, -.75, B + .55, .71); port.rotation.x = Math.PI / 2;
+      board(g, p, o, .9, -.45, B + .82, .73);
+      const tx = .95, tz = -.4;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, .07, 1.7, .07, '#8d949b', tx + a * .32, B + .85, tz + b * .32));
+      box(g, .74, .05, .74, '#8d949b', tx, B + 1.7, tz);
+      cyl(g, .55, .55, .8, shiny(o.accent), tx, B + 2.12, tz, 18);
+      cyl(g, .56, .56, .05, '#ffffff', tx, B + 2.12, tz, 18);
+      cone(g, .6, .35, shiny(shade(o.accent, .8)), tx, B + 2.52, tz, 18);
+      cyl(g, .06, .06, 1.6, '#2a8fd6', tx - .45, B + .9, tz + .2, 8);
+      return { eave: B + .95, top: B + 3.0 };
+    },
+    observatory(g, p, o, keep) {   // 🌦️ a round weather station with a dome, a telescope and a spinning wind gauge
+      const wall = PLASTER(o.wall), cx = -.25, cz = -.1;
+      cyl(g, .9, .9, 1.2, wall, cx, B + .6, cz, 18);
+      mesh(g, G('obsDome', () => new THREE.SphereGeometry(.92, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2)), shiny('#f2f4f7'), cx, B + 1.2, cz);
+      const tel = cyl(g, .1, .12, .9, '#3b4256', cx + .1, B + 1.85, cz + .45, 12); tel.rotation.x = .8;
+      door(g, o, 0, .74, .42, .6);
+      board(g, p, o, .8, 0, B + .92, .77);
+      const mx = 1.08, mz = -.3;
+      box(g, .06, 2.3, .06, '#8d949b', mx, B + 1.15, mz);
+      const cups = at(g, mx, B + 2.3, mz);
+      for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3; cube(cups, .3, .02, .02, '#5b6470', Math.cos(a) * .15, 0, Math.sin(a) * .15).rotation.y = -a; ball(cups, .06, o.accent, Math.cos(a) * .3, 0, Math.sin(a) * .3, 8); }
+      keep.push(cups);
+      const sock = mesh(g, coneG(.09, .4, 10), stripeMat('#ff7a1a', '#ffffff'), mx + .22, B + 1.95, mz); sock.rotation.z = -Math.PI / 2 - .3;
+      return { eave: B + 1.2, top: B + 2.5, spin: [{ o: cups, axis: 'y', speed: 3 }], m: [-.25, B + 2.05, -.1, .55] };
+    },
+    shell(g, p, o) {          // 🔊 a band shell: a half dome over a little stage, speakers on each side
+      box(g, 2.6, .3, 1.6, kit.surface('wood', '#7a5236', [2, 1]), 0, B + .15, .05);
+      const sh = mesh(g, G('shell', () => new THREE.SphereGeometry(1.1, 22, 10, Math.PI, Math.PI, 0, Math.PI / 2)), shiny(o.accent), 0, B + .3, .05);
+      sh.material = sh.material.clone(); sh.material.side = THREE.DoubleSide;
+      [.75, .95].forEach(r => { const t = mesh(g, G('rib' + r, () => new THREE.TorusGeometry(r, .03, 6, 20, Math.PI)), '#fff7ea', 0, B + .3, .05); t.rotation.y = 0; });
+      door(g, o, 0, -.8, .44, .62, B + .3);
+      [-1.18, 1.18].forEach(x => {
+        box(g, .45, .85, .4, '#2b2f36', x, B + .3 + .42, .55);
+        [.25, .6].forEach((h, i) => { const w = mesh(g, cylG(i ? .08 : .15, i ? .08 : .15, .03, 14), '#5b6470', x, B + .3 + h, .76); w.rotation.x = Math.PI / 2; });
+      });
+      board(g, p, o, 1.4, 0, B + .17, .88);
+      return { eave: B + 1.4, top: B + 1.5, m: [0, B + 1.38, -.15, .7] };
+    },
+    puzzlecube(g, p, o) {     // 🧩 a giant twisty puzzle cube (the top layer is half-turned)
+      const cols = ['#ff6b6b', '#4dabf7', '#ffd23f', '#69db7c', '#ff922b', '#ffffff'], r = rng(o.seed || 5), s = .58, cy = B + .95, cz = -.1;
+      const top = at(g, 0, cy + s, cz, .32);
+      for (let iy = -1; iy <= 1; iy++) for (let ix = -1; ix <= 1; ix++) for (let iz = -1; iz <= 1; iz++) {
+        if (iy === -1 && ix === 0 && iz === 1) continue;     // the doorway
+        const parent = iy === 1 ? top : g, y = iy === 1 ? 0 : cy + iy * s;
+        box(parent, s - .04, s - .04, s - .04, shiny(cols[Math.floor(r() * 6)]), ix * s, y, iy === 1 ? iz * s : cz + iz * s);
+      }
+      box(g, s - .04, s - .04, .04, '#2b2f36', 0, cy - s, cz + s * .5);
+      door(g, o, 0, cz + s * .55, .4, .5);
+      board(g, p, o, .9, 0, B + .17, cz + s * 1.6);
+      return { eave: cy + s * 1.5, top: cy + s * 1.5 + .2, m: [0, cy + s * 1.5, cz, .7] };
+    },
+    glasslift(g, p, o) {      // 🛗 a glass lift tower to the Arcade, on top of a lobby with a neon sign
+      const wall = PLASTER(o.wall);
+      box(g, 2.6, .95, 1.3, wall, 0, B + .475, 0);
+      box(g, 2.68, .08, 1.38, '#3b4256', 0, B + .95, 0);
+      door(g, o, 0, .66, .6, .7);
+      [-.9, .9].forEach(x => win(g, o, x, B + .5, .66, .4, .4));
+      board(g, p, o, 1.0, 0, B + .82, .68);
+      const sx = 0, sz = -.25, H = 2.7, y0 = B + .99;
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => box(g, .07, H, .07, chrome('#d9dde2'), sx + a * .45, y0 + H / 2, sz + b * .45));
+      [.9, 1.8].forEach(h => box(g, .95, .05, .95, chrome('#d9dde2'), sx, y0 + h, sz));
+      const glassBox = new THREE.Mesh(G('liftGlass', () => new THREE.BoxGeometry(.88, H, .88)), glassClear()); glassBox.position.set(sx, y0 + H / 2, sz); g.add(glassBox);
+      box(g, .7, .75, .7, shiny(o.accent), sx, y0 + 1.3, sz);
+      box(g, 1.1, .3, 1.1, '#3b4256', sx, y0 + H + .15, sz);
+      return { eave: B + .95, top: y0 + H + .3, m: [0, y0 + H + .3, sz, .7] };
+    },
+  };
+
+  dio.house = function (g, p, o = {}) {
+    const f = FORMS[o.form];
+    if (!f) return dio.shop(g, p, o);
+    o = Object.assign({}, o, { wall: o.wall || p.color, accent: o.accent || p.roof, tile: o.tile || p.roof, glass: o.glass || look.glassMat() });
+    box(g, 2.96, .12, 1.96, kit.surface('stone', '#cfc8bb', [3, 2], { bump: .6 }), 0, .06, 0);   // pavement
+    const keep = [], res = f(g, p, o, keep);
+    const spin = (res.spin || []).slice();
+    let top = res.top, hands = null;
+    if (res.m && o.mascot) {
+      const [x, y, z, K] = res.m, ms = dio.mascot(o.mascot, { color: o.accent, wall: o.wall });
+      ms.g.position.set(x, y, z); ms.g.scale.setScalar(K); g.add(ms.g);
+      top = Math.max(top, y + ms.h * K);
+      ms.spin.forEach(s => { keep.push(s.o); spin.push(s); });
+      if (ms.hands) { hands = ms.hands; keep.push(hands.hour, hands.minute); }
+    }
+    g.userData.spin = spin;
+    return { top, eave: res.eave, keep, hands };
+  };
+
 
   return dio;
 }
