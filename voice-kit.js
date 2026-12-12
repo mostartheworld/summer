@@ -10,6 +10,9 @@
    ========================================================= */
 (function () {
   if (window.SummerVoice) return;
+  // v3.8: a note that Summer is inside the world on some other page, so coming back to the island skips the sunrise
+  // landing (which shows every time the game is opened fresh)
+  try { if (!/(^|\/)(index\.html)?$/.test(location.pathname)) sessionStorage.setItem('summerWorld.innerNav', String(Date.now())); } catch (e) {}
   const best = { th: null, en: null };
   const score = {
     // Thai: a young, bright female voice (the user asked for "a teenage girl, not AI"). Female neural/premium voices first

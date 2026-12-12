@@ -36,6 +36,7 @@
     { isNew: true, id: 'sky', n: 8, href: 'sky.html', emoji: '✈️', th: 'นักบินเวหา', en: 'SKY ACE', color: '#2f9be0', news: 'ใหม่! เลือกยาน 9 ลำแบบตู้เกม แต่ละลำมีท่าพิเศษ แล้วบินยิงบอส', newsEn: 'New! Select your fighter from nine ships, each with a special move, then fly and beat the boss' },
     { isNew: true, id: 'neon', n: 9, href: 'neon.html', emoji: '🏍️', th: 'มอเตอร์ไซค์แสง', en: 'NEON BIKES', color: '#7a5cff', bestKeys: ['neon_road', 'neon_paint'], news: 'แต่งมอเตอร์ไซค์แสง แล้วเลือกโหมด ระบายสีสนาม (ง่ายมาก) ทางตรง (ง่าย) หรือสนามสี่เหลี่ยม (ยาก)', newsEn: 'Build a light bike, then pick a mode: paint the floor, the straight road, or the hard square arena' },
     { isNew: true, id: 'astro', n: 10, href: 'astro.html', emoji: '🧑‍🚀', th: 'นักบินอวกาศ', en: 'ASTRONAUT', color: '#2e4fb8', news: 'แต่งชุดนักบินอวกาศ แล้วบินขึ้นไปอวกาศ ผ่านดวงจันทร์', newsEn: 'Dress up an astronaut, then fly up into space and past the Moon' },
+    { isNew: true, id: 'yard', n: 11, href: 'truck_world.html', emoji: '🏜️', th: 'ลานซิ่งมอนสเตอร์', en: 'TRUCK PLAYGROUND', color: '#e8762f', news: 'ขับมอนสเตอร์ทรัคไปไหนก็ได้ ชนกล่อง เล่นโบว์ลิ่ง ยิงประตู กระโดดทางลาด เก็บดาว', newsEn: 'Drive your monster truck anywhere: knock over crates, bowl, score goals, jump ramps and find the stars' },
   ];
   // 15 colours, the same in every game (ids stay stable: they are saved)
   window.FLOOR_COLORS = [

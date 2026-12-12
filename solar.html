@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🪐 ระบบสุริยะ · Solar System — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;300;400;600&family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* v3.8 — a dark "mission control" look for the solar system (the user showed a space-agency planet viewer as the
+     style to follow; this is our own design: thin type, glass panels, label dots, a time bar) */
+  :root { --ink: #e9eef7; --dim: #8a96ad; --line: rgba(160,190,255,.22); --glass: rgba(10,14,26,.62); --acc: #7fd4ff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--ink); overflow: hidden; font-family: 'Exo 2', 'Noto Sans Thai', sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas#sky { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; touch-action: none; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .glass { background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+  /* top bar */
+  .top { position: fixed; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; z-index: 5; pointer-events: none;
+    background: linear-gradient(rgba(0,0,0,.7), transparent); }
+  .top > * { pointer-events: auto; }
+  .back { border: 1px solid var(--line); background: var(--glass); border-radius: 999px; height: 44px; padding: 0 16px; font-size: 15px; display: flex; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); }
+  .brand { flex: 1; min-width: 0; }
+  .brand b { display: block; font-weight: 300; font-size: clamp(16px, 3.4vw, 24px); letter-spacing: .32em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand small { font-size: 13px; color: var(--dim); letter-spacing: .08em; }
+  .icon { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); font-size: 18px; }
+  .icon.off { opacity: .45; }
+
+  /* labels that follow the planets */
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  .lab { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; pointer-events: auto; cursor: pointer; white-space: nowrap; will-change: transform; padding: 6px; margin: -6px; }
+  .lab i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+  .lab span { font-size: 13px; letter-spacing: .18em; text-transform: uppercase; font-weight: 400; text-shadow: 0 1px 4px #000; }
+  .lab.on i { background: var(--c); }
+  .lab.small span { display: none; }
+  .lab.hide { display: none; }
+
+  /* planet strip */
+  .strip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 4; display: flex; gap: 6px; padding: 6px; border-radius: 999px; max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  .strip::-webkit-scrollbar { display: none; }
+  .chip { border: 1px solid transparent; background: none; border-radius: 999px; height: 40px; padding: 0 12px 0 6px; display: flex; align-items: center; gap: 7px; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; flex: none; touch-action: pan-x; }
+  .chip i { width: 26px; height: 26px; border-radius: 50%; background: var(--bg); box-shadow: inset -5px -4px 8px rgba(0,0,0,.55); flex: none; }
+  .chip.on { border-color: var(--acc); background: rgba(127,212,255,.12); }
+
+  /* time bar */
+  .time { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; white-space: nowrap; }
+  .time .play { width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--acc); color: #04121c; font-size: 16px; }
+  .time .date { min-width: 128px; text-align: center; font-size: 15px; letter-spacing: .08em; padding: 0 6px; }
+  .time .date small { display: block; font-size: 11px; color: var(--dim); letter-spacing: .14em; }
+  .time .sp { border: none; background: none; border-radius: 999px; height: 38px; padding: 0 11px; font-size: 13px; color: var(--dim); letter-spacing: .06em; }
+  .time .sp.on { color: var(--ink); background: rgba(255,255,255,.1); }
+
+  /* info panel */
+  .info { position: fixed; z-index: 6; right: 14px; top: calc(70px + env(safe-area-inset-top)); width: min(360px, calc(100vw - 28px)); border-radius: 18px; padding: 18px 18px 14px;
+    transform: translateX(calc(100% + 30px)); transition: transform .45s cubic-bezier(.2,.8,.2,1); max-height: calc(100dvh - 190px); overflow-y: auto; touch-action: pan-y; }
+  .info.show { transform: none; }
+  .info .kind { font-size: 12px; color: var(--acc); letter-spacing: .28em; text-transform: uppercase; }
+  .info h1 { margin: 2px 0 0; font-weight: 200; font-size: 40px; letter-spacing: .18em; text-transform: uppercase; line-height: 1.05; }
+  .info h2 { margin: 2px 0 12px; font-weight: 600; font-size: 20px; color: #ffd98a; font-family: 'Noto Sans Thai', sans-serif; }
+  .info .x { position: absolute; right: 10px; top: 10px; }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .row span { color: var(--dim); font-family: 'Noto Sans Thai', sans-serif; }
+  .row b { font-weight: 400; text-align: right; }
+  .fact { margin: 12px 0 10px; font: 400 16px/1.6 'Noto Sans Thai', sans-serif; color: #dfe6f2; }
+  .acts { display: flex; gap: 8px; }
+  .acts button { flex: 1; height: 44px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.06); font-size: 14px; letter-spacing: .06em; }
+  .compare { display: flex; align-items: flex-end; gap: 12px; margin: 6px 0 2px; height: 74px; }
+  .compare div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--dim); letter-spacing: .1em; }
+  .compare i { display: block; border-radius: 50%; box-shadow: inset -6px -5px 10px rgba(0,0,0,.55); }
+
+  .hint { position: fixed; left: 50%; top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; font-size: 13px; color: var(--dim); letter-spacing: .12em; text-align: center; pointer-events: none; transition: opacity .6s; }
+  .fallback { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; z-index: 9; background: #000; font-family: 'Noto Sans Thai', sans-serif; padding: 20px; }
+  .fallback.show { display: flex; }
+  .fade { position: fixed; inset: 0; background: #000; z-index: 20; pointer-events: none; animation: fadeOut 1.2s ease forwards; }
+  @keyframes fadeOut { to { opacity: 0; } }
+
+  @media (max-width: 640px) {
+    .info { left: 10px; right: 10px; width: auto; top: auto; bottom: calc(130px + env(safe-area-inset-bottom)); transform: translateY(calc(100% + 160px)); max-height: 40dvh; padding: 14px; }
+    .info .compare { display: none; }
+    .info h1 { font-size: 30px; }
+    .time .sp { padding: 0 8px; font-size: 12px; }
+    .time .date { min-width: 104px; font-size: 13px; }
+    .brand small { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="fade"></div>
+<canvas id="sky"></canvas>
+<div id="labels"></div>
+
+<div class="top">
+  <a class="back" id="back" href="gravity.html">‹ <span>ฐานจรวด</span></a>
+  <div class="brand"><b>Solar System</b><small>ระบบสุริยะของ Summer · แตะดาวเพื่อดูใกล้ ๆ</small></div>
+  <button class="icon" id="orbBtn" title="เส้นวงโคจร Orbits">◎</button>
+  <button class="icon" id="sndBtn" title="เสียง Sound">🔊</button>
+</div>
+<div class="hint" id="hint">ลากเพื่อหมุน · ถ่างสองนิ้วหรือเลื่อนเมาส์เพื่อซูม<br>DRAG TO TURN · PINCH TO ZOOM</div>
+
+<div class="info glass" id="info">
+  <button class="icon x" id="infoX" aria-label="ปิด">✕</button>
+  <div class="kind" id="iKind">PLANET</div>
+  <h1 id="iName">EARTH</h1>
+  <h2 id="iTh">โลก</h2>
+  <div class="compare" id="iCmp"></div>
+  <div id="iRows"></div>
+  <div class="fact" id="iFact"></div>
+  <div class="acts"><button id="iPrev">‹ ก่อนหน้า</button><button id="iSay">🔊 ฟัง</button><button id="iNext">ถัดไป ›</button></div>
+</div>
+
+<div class="strip glass" id="strip"></div>
+<div class="time glass">
+  <button class="play" id="play" aria-label="เล่น/หยุด">❚❚</button>
+  <div class="date" id="date">—<small id="perSec">1 เดือน ต่อวินาที</small></div>
+  <button class="sp" data-s="1">วัน</button>
+  <button class="sp" data-s="7">สัปดาห์</button>
+  <button class="sp on" data-s="30">เดือน</button>
+  <button class="sp" data-s="365">ปี</button>
+</div>
+<div class="fallback" id="fallback"><div><div style="font-size:60px">🪐</div><h2>โหลดฉาก 3D ไม่ได้</h2><div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="voice-kit.js?v=3.8"></script>
+<script src="world-kit.js?v=3.8"></script>
+<script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const $ = id => document.getElementById(id);
+const save = () => { try { return JSON.parse(localStorage.getItem('summerWorld.v1')) || {}; } catch (e) { return {}; } };
+const writeSave = p => { try { localStorage.setItem('summerWorld.v1', JSON.stringify(Object.assign(save(), p))); } catch (e) {} };
+const soundOn = () => save().sound !== false;
+if (/from=island/.test(location.search)) { $('back').href = 'index.html'; $('back').querySelector('span').textContent = 'กลับเกาะ'; }
+
+// ── Speech (English only — Thai speech is off in the whole world) ──
+function say(en) {
+  if (!soundOn() || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(en);
+  if (window.SummerVoice) SummerVoice.tune(u, 'en', .95); else { u.lang = 'en-US'; u.rate = .95; }
+  speechSynthesis.speak(u);
+}
+const showSnd = () => { $('sndBtn').textContent = soundOn() ? '🔊' : '🔇'; };
+$('sndBtn').onclick = () => { writeSave({ sound: !soundOn() }); showSnd(); if (!soundOn()) speechSynthesis.cancel(); };
+showSnd();
+
+// ── The bodies. Sizes and distances are squeezed so everything fits on one screen (real numbers are in the panel) ──
+// period = days for one trip round the Sun, day = hours for one spin, tilt = degrees, d = million km from the Sun, km = diameter
+const SUN = { id: 'sun', en: 'Sun', th: 'ดวงอาทิตย์', kind: 'STAR · ดาวฤกษ์', c: '#ffcf5a', r: 6, km: 1392700,
+  rows: [['ประเภท', 'ดาวฤกษ์ (ลูกไฟยักษ์)'], ['ขนาด', 'ใส่โลกได้ 1 ล้านใบ'], ['ความร้อนผิว', 'ประมาณ 5,500 °C'], ['แสงมาถึงโลก', '8 นาที 20 วินาที']],
+  fact: 'ดวงอาทิตย์เป็นดาวฤกษ์ ส่องแสงและให้ความอบอุ่นกับดาวทุกดวง ห้ามมองดวงอาทิตย์ตรง ๆ นะ แสบตา!',
+  sayEn: 'The Sun is a star, a giant ball of hot glowing gas. It gives light and warmth to every planet. Never look straight at the Sun!' };
+const PLANETS = [
+  { id: 'mercury', en: 'Mercury', th: 'ดาวพุธ', c: '#b9b2a8', r: .55, orbit: 13, period: 88, day: 1408, tilt: 0, d: 58, km: 4879, moons: 0,
+    fact: 'ดาวพุธอยู่ใกล้ดวงอาทิตย์ที่สุดและเล็กที่สุด วิ่งรอบดวงอาทิตย์เร็วที่สุด ปีหนึ่งมีแค่ 88 วัน', sayEn: 'Mercury is the smallest planet and the closest to the Sun. One year there is only 88 days!' },
+  { id: 'venus', en: 'Venus', th: 'ดาวศุกร์', c: '#e8c487', r: .95, orbit: 17.5, period: 225, day: -5832, tilt: 177, d: 108, km: 12104, moons: 0,
+    fact: 'ดาวศุกร์ร้อนที่สุด เพราะเมฆหนาเก็บความร้อนไว้ และหมุนกลับด้านกับดาวดวงอื่น', sayEn: 'Venus is the hottest planet, because its thick clouds trap the heat. It spins the other way round!' },
+  { id: 'earth', en: 'Earth', th: 'โลก', c: '#4fa3ff', r: 1, orbit: 22.5, period: 365.25, day: 24, tilt: 23.4, d: 150, km: 12742, moons: 1,
+    fact: 'โลกคือบ้านของเรา ดาวดวงเดียวที่รู้ว่ามีสิ่งมีชีวิต มีน้ำ อากาศ ต้นไม้ สัตว์ และ Summer!', sayEn: 'Earth is our home! It is the only planet we know with living things: water, air, trees, animals, and Summer!' },
+  { id: 'mars', en: 'Mars', th: 'ดาวอังคาร', c: '#e0704a', r: .75, orbit: 28, period: 687, day: 24.6, tilt: 25, d: 228, km: 6779, moons: 2,
+    fact: 'ดาวอังคารเป็นสีแดงเพราะดินมีสนิมเหล็ก มีภูเขาไฟที่สูงที่สุดในระบบสุริยะ และมีรถหุ่นยนต์สำรวจอยู่', sayEn: 'Mars is red because its dust is rusty. It has the tallest volcano in the solar system, and robot rovers drive there.' },
+  { id: 'jupiter', en: 'Jupiter', th: 'ดาวพฤหัสบดี', c: '#d9a77a', r: 2.7, orbit: 38, period: 4333, day: 9.9, tilt: 3, d: 778, km: 139820, moons: 95,
+    fact: 'ดาวพฤหัสบดีใหญ่ที่สุด ใส่โลกได้มากกว่า 1,000 ใบ จุดแดงใหญ่คือพายุที่ใหญ่กว่าโลกทั้งใบ', sayEn: 'Jupiter is the biggest planet. More than a thousand Earths could fit inside! Its great red spot is a storm bigger than Earth.' },
+  { id: 'saturn', en: 'Saturn', th: 'ดาวเสาร์', c: '#e6cf8f', r: 2.3, orbit: 49, period: 10759, day: 10.7, tilt: 27, d: 1434, km: 116460, moons: 146, ring: true,
+    fact: 'ดาวเสาร์มีวงแหวนสวยที่สุด วงแหวนทำจากก้อนน้ำแข็งและหินเล็ก ๆ นับล้านก้อน', sayEn: 'Saturn has the most beautiful rings, made of millions of pieces of ice and rock.' },
+  { id: 'uranus', en: 'Uranus', th: 'ดาวยูเรนัส', c: '#9fe3e8', r: 1.6, orbit: 59, period: 30687, day: -17.2, tilt: 98, d: 2871, km: 50724, moons: 28, ring: 'thin',
+    fact: 'ดาวยูเรนัสหนาวมาก สีฟ้าอมเขียว และหมุนตัวแบบนอนตะแคง เหมือนลูกบอลกลิ้ง', sayEn: 'Uranus is icy cold and blue-green. It spins on its side, like a rolling ball!' },
+  { id: 'neptune', en: 'Neptune', th: 'ดาวเนปจูน', c: '#4f6fff', r: 1.55, orbit: 68, period: 60190, day: 16.1, tilt: 28, d: 4495, km: 49244, moons: 16,
+    fact: 'ดาวเนปจูนอยู่ไกลที่สุด สีน้ำเงินเข้ม มีลมแรงที่สุดในระบบสุริยะ เร็วกว่าเครื่องบินไอพ่น', sayEn: 'Neptune is the farthest planet. It is deep blue and has the fastest winds in the solar system.' },
+];
+const BODIES = [SUN, ...PLANETS];
+
+// ── Three.js ──
+const canvas = $('sky');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, .05, 4000);
+camera.position.set(0, 70, 120);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = .08; controls.enablePan = false; controls.minDistance = 2; controls.maxDistance = 320; controls.rotateSpeed = .6;
+scene.add(new THREE.AmbientLight('#8090b0', .3));
+const sunLight = new THREE.PointLight('#fff4e0', 3.2, 0, 0); scene.add(sunLight);
+
+// stars: a big sphere of points + the faint band of the Milky Way
+{
+  const n = 5000, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const band = i < 2200, u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2;
+    let y = band ? (Math.random() - .5) * .22 : u, s = Math.sqrt(1 - y * y);
+    const R = 1500 + Math.random() * 400;
+    const v = new THREE.Vector3(Math.cos(a) * s, y, Math.sin(a) * s).applyAxisAngle(new THREE.Vector3(1, 0, .3).normalize(), .9).multiplyScalar(R);
+    pos.set([v.x, v.y, v.z], i * 3);
+    c.setHSL(.55 + Math.random() * .12, .3, .55 + Math.random() * .45); col.set([c.r, c.g, c.b], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: .9 })));
+}
+
+// ── Painted textures (made on a canvas — no picture files) ──
+let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
+function paint(w, h, draw) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; draw(cv.getContext('2d'), w, h); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+function bands(g, w, h, cols, wobble = 6) {
+  const n = cols.length * 3;
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; const y = i / n * h; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 16) g.lineTo(x, y + Math.sin(x / 40 + i) * wobble); g.lineTo(w, y + h / n + 2); g.lineTo(0, y + h / n + 2); g.fill(); }
+  g.globalAlpha = .07; for (let i = 0; i < 200; i++) { g.fillStyle = rnd() < .5 ? '#fff' : '#6a4a2a'; g.fillRect(rnd(0, w), rnd(0, h), rnd(20, 90), rnd(1, 3)); } g.globalAlpha = 1;
+}
+function spots(g, w, h, base, cols, n, r0, r1) {
+  g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) { g.fillStyle = cols[i % cols.length]; g.globalAlpha = rnd(.25, .7); g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(r0, r1) * 1.5, rnd(r0, r1), 0, 0, Math.PI * 2); g.fill(); }
+  g.globalAlpha = 1;
+}
+const SKIN = {
+  sun: (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffb43a'); gr.addColorStop(.5, '#ffd36a'); gr.addColorStop(1, '#ffad33'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '255,240,180' : '230,120,30'},${rnd(.15, .4)})`; g.beginPath(); g.arc(rnd(0, w), rnd(0, h), rnd(1, 5), 0, 7); g.fill(); } },
+  mercury: (g, w, h) => { spots(g, w, h, '#9d968c', ['#7c766e', '#bdb6aa', '#6c665f'], 260, 3, 14); },
+  venus: (g, w, h) => { bands(g, w, h, ['#e9cc94', '#d9b277', '#f0dcb0', '#cfa368'], 14); },
+  earth: (g, w, h) => { g.fillStyle = '#1f5fbf'; g.fillRect(0, 0, w, h); g.fillStyle = '#3c9a4c';
+    for (let i = 0; i < 26; i++) { const x = rnd(0, w), y = rnd(h * .15, h * .85); g.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, rr = rnd(14, 46); g.lineTo(x + Math.cos(a) * rr * 1.6, y + Math.sin(a) * rr); } g.fill(); }
+    g.fillStyle = '#c9a46a'; for (let i = 0; i < 10; i++) { g.globalAlpha = .5; g.beginPath(); g.arc(rnd(0, w), rnd(h * .3, h * .7), rnd(5, 16), 0, 7); g.fill(); } g.globalAlpha = 1;
+    g.fillStyle = '#f4f8ff'; g.fillRect(0, 0, w, h * .07); g.fillRect(0, h * .93, w, h * .07); },
+  clouds: (g, w, h) => { for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(255,255,255,${rnd(.15, .5)})`; g.beginPath(); g.ellipse(rnd(0, w), rnd(0, h), rnd(10, 46), rnd(3, 9), 0, 0, 7); g.fill(); } },
+  mars: (g, w, h) => { spots(g, w, h, '#c1562f', ['#8d3a1f', '#e08050', '#a8461f'], 200, 4, 20); g.fillStyle = '#f2e9e2'; g.fillRect(0, 0, w, h * .05); g.fillRect(0, h * .96, w, h * .04); },
+  jupiter: (g, w, h) => { bands(g, w, h, ['#e9d6b8', '#c99a6c', '#f4e7d0', '#b37a50', '#dcc0a0'], 7); g.fillStyle = '#c4553a'; g.beginPath(); g.ellipse(w * .62, h * .64, 30, 15, 0, 0, 7); g.fill(); g.fillStyle = '#e07a5a'; g.beginPath(); g.ellipse(w * .62, h * .64, 18, 8, 0, 0, 7); g.fill(); },
+  saturn: (g, w, h) => { bands(g, w, h, ['#f0dca6', '#d8bd84', '#f6e8c4', '#c8a868'], 4); },
+  uranus: (g, w, h) => { bands(g, w, h, ['#a7e8ec', '#94dade', '#b8eef0'], 2); },
+  neptune: (g, w, h) => { bands(g, w, h, ['#4466ee', '#3a55d0', '#5b7cff', '#3148b8'], 5); g.fillStyle = '#1e2c80'; g.beginPath(); g.ellipse(w * .3, h * .4, 20, 10, 0, 0, 7); g.fill(); },
+  moon: (g, w, h) => { spots(g, w, h, '#b9b9b9', ['#8f8f8f', '#d2d2d2'], 120, 3, 12); },
+};
+function glowTex(inner, outer) { return paint(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, inner); gr.addColorStop(1, outer); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); }); }
+
+// sun
+const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(SUN.r, 64, 40), new THREE.MeshBasicMaterial({ map: paint(512, 256, SKIN.sun), color: '#ffffff' }));
+scene.add(sunMesh); SUN.mesh = sunMesh; SUN.pivot = sunMesh;
+[[SUN.r * 3.4, 'rgba(255,220,140,.75)', .9], [SUN.r * 7, 'rgba(255,170,60,.35)', .6]].forEach(([s, c, o]) => {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(c, 'rgba(255,140,0,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: o }));
+  sp.scale.setScalar(s); scene.add(sp);
+});
+
+// planets
+const orbitLines = [];
+PLANETS.forEach((P, i) => {
+  P.angle = rnd(0, Math.PI * 2);
+  P.pivot = new THREE.Group(); scene.add(P.pivot);
+  P.tiltG = new THREE.Group(); P.tiltG.rotation.z = THREE.MathUtils.degToRad(P.tilt); P.pivot.add(P.tiltG);
+  P.mesh = new THREE.Mesh(new THREE.SphereGeometry(P.r, 48, 32), new THREE.MeshStandardMaterial({ map: paint(512, 256, SKIN[P.id]), roughness: .95, metalness: 0 }));
+  P.tiltG.add(P.mesh);
+  if (P.id === 'earth') {
+    const cl = new THREE.Mesh(new THREE.SphereGeometry(P.r * 1.02, 48, 32), new THREE.MeshStandardMaterial({ map: paint(512, 256, SKIN.clouds), transparent: true, depthWrite: false }));
+    P.tiltG.add(cl); P.clouds = cl;
+    const atm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(120,180,255,.5)', 'rgba(80,140,255,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    atm.scale.setScalar(P.r * 2.9); P.pivot.add(atm);
+    P.moon = new THREE.Mesh(new THREE.SphereGeometry(.27, 24, 16), new THREE.MeshStandardMaterial({ map: paint(128, 64, SKIN.moon), roughness: 1 }));
+    P.pivot.add(P.moon);
+  }
+  if (P.ring) {
+    const inner = P.r * 1.25, outer = P.r * (P.ring === 'thin' ? 1.7 : 2.3);
+    const tex = paint(256, 8, (g, w) => { for (let x = 0; x < w; x++) { const a = P.ring === 'thin' ? (x % 40 < 6 ? .5 : .05) : .25 + .6 * Math.abs(Math.sin(x * .09) * Math.cos(x * .023)); g.fillStyle = `rgba(230,210,170,${x > w * .62 && x < w * .68 ? .05 : a})`; g.fillRect(x, 0, 1, 8); } });
+    const geo = new THREE.RingGeometry(inner, outer, 96, 1), pos = geo.attributes.position, uv = geo.attributes.uv, v = new THREE.Vector3();
+    for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k); uv.setXY(k, (v.length() - inner) / (outer - inner), .5); }
+    const ring = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, transparent: true, depthWrite: false, roughness: 1 }));
+    ring.rotation.x = -Math.PI / 2; P.tiltG.add(ring);
+  }
+  const pts = []; for (let k = 0; k <= 256; k++) { const a = k / 256 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * P.orbit, 0, Math.sin(a) * P.orbit)); }
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: P.c, transparent: true, opacity: .32 }));
+  scene.add(line); orbitLines.push(line);
+});
+let showOrbits = save().solarOrbits !== false;
+const applyOrbits = () => { orbitLines.forEach(l => { l.visible = showOrbits; }); $('orbBtn').classList.toggle('off', !showOrbits); };
+$('orbBtn').onclick = () => { showOrbits = !showOrbits; writeSave({ solarOrbits: showOrbits }); applyOrbits(); };
+applyOrbits();
+
+// ── Labels + strip ──
+const labels = BODIES.map(B => {
+  const el = document.createElement('div'); el.className = 'lab'; el.style.setProperty('--c', B.c);
+  el.innerHTML = `<i></i><span>${B.en}</span>`; el.onclick = e => { e.stopPropagation(); focus(B); };
+  $('labels').appendChild(el); B.lab = el; return el;
+});
+BODIES.forEach(B => {
+  const b = document.createElement('button'); b.className = 'chip'; b.style.setProperty('--bg', `radial-gradient(circle at 35% 35%, #fff8, ${B.c} 45%)`);
+  b.innerHTML = `<i></i>${B.en}`; b.onclick = () => focus(B); $('strip').appendChild(b); B.chip = b;
+});
+
+// ── Time ──
+const DAY0 = new Date(); let days = 0, speed = 30, playing = true;
+const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+function showDate() { const d = new Date(DAY0.getTime() + days * 864e5); $('date').firstChild.textContent = `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`; }
+document.querySelectorAll('.time .sp').forEach(b => b.onclick = () => { speed = +b.dataset.s; $('perSec').textContent = `1 ${b.textContent} ต่อวินาที`; document.querySelectorAll('.time .sp').forEach(x => x.classList.toggle('on', x === b)); if (!playing) togglePlay(); });
+function togglePlay() { playing = !playing; $('play').textContent = playing ? '❚❚' : '▶'; }
+$('play').onclick = togglePlay;
+
+// with the panel open, move the picture over (left on a wide screen, up on a phone) so the planet stays in view
+let shift = 0, shiftWant = 0;
+const phone = () => innerWidth <= 640;
+function viewShift(on) { shiftWant = on ? 1 : 0; }
+function applyShift(dt) {
+  shift += (shiftWant - shift) * Math.min(1, dt * 4);
+  const W = innerWidth, H = innerHeight;
+  if (shift < .001) { if (camera.view && camera.view.enabled) { camera.clearViewOffset(); } return; }
+  camera.setViewOffset(W, H, phone() ? 0 : W * .17 * shift, phone() ? H * .2 * shift : 0, W, H);
+}
+// ── Focus: fly the camera to a body and open its panel ──
+let focused = null, fly = null;
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+const fmt = n => n.toLocaleString('en-US');
+function rowsFor(P) {
+  if (P === SUN) return P.rows;
+  const yr = P.period < 400 ? `${fmt(Math.round(P.period))} วัน` : `${(P.period / 365.25).toFixed(P.period > 20000 ? 0 : 1)} ปีโลก`;
+  const dy = Math.abs(P.day) > 48 ? `${fmt(Math.round(Math.abs(P.day) / 24))} วันโลก` : `${Math.abs(P.day)} ชั่วโมง`;
+  const size = P.km / 12742;
+  return [['ห่างดวงอาทิตย์', `${fmt(P.d)} ล้าน กม.`], ['ใหญ่กว่าโลก', size >= 1.05 ? `${size.toFixed(1)} เท่า` : size > .95 ? 'เท่ากับโลก' : `เล็กกว่า (${Math.round(size * 100)}%)`],
+    ['หนึ่งปี (รอบดวงอาทิตย์)', yr], ['หนึ่งวัน (หมุนรอบตัว)', dy + (P.day < 0 ? ' · หมุนกลับด้าน' : '')], ['ดวงจันทร์', P.moons ? `${P.moons} ดวง` : 'ไม่มี']];
+}
+function focus(B, quiet) {
+  focused = B;
+  BODIES.forEach(x => { x.lab.classList.toggle('on', x === B); x.chip.classList.toggle('on', x === B); });
+  if (B.chip.scrollIntoView) B.chip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  const r = B.r, dist = (B === SUN ? r * 5 : r * 6.5 + 2.5) * (phone() ? 1.4 : 1);
+  B.mesh.getWorldPosition(tmp);
+  // look from the sunny side (a little to one side and above), so the planet is lit, not a dark night side
+  const dir = B === SUN ? camera.position.clone().sub(controls.target).normalize() : tmp.clone().setY(0).negate().normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), .6);
+  dir.y = Math.max(dir.y, .32); dir.normalize();
+  fly = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), dist, dir };
+  controls.minDistance = r * 1.6;
+  $('iKind').textContent = B.kind || `PLANET ${PLANETS.indexOf(B) + 1} · ดาวเคราะห์ดวงที่ ${PLANETS.indexOf(B) + 1}`;
+  $('iName').textContent = B.en; $('iTh').textContent = B.th;
+  $('iRows').innerHTML = rowsFor(B).map(([a, b]) => `<div class="row"><span>${a}</span><b>${b}</b></div>`).join('');
+  $('iFact').textContent = B.fact;
+  // size next to the Earth (the Sun is far too big — it shows a slice of its edge)
+  const E = PLANETS[2], px = k => Math.max(6, Math.min(70, 14 * k / E.km));
+  $('iCmp').innerHTML = B === E ? '' : B === SUN
+    ? `<div><i style="width:70px;height:70px;background:radial-gradient(circle at 35% 35%,#fff6,${B.c} 50%)"></i>SUN</div><div><i style="width:3px;height:3px;background:${E.c}"></i>EARTH</div>`
+    : `<div><i style="width:${px(B.km)}px;height:${px(B.km)}px;background:radial-gradient(circle at 35% 35%,#fff6,${B.c} 50%)"></i>${B.en.toUpperCase()}</div><div><i style="width:14px;height:14px;background:radial-gradient(circle at 35% 35%,#fff6,${E.c} 50%)"></i>EARTH</div>`;
+  $('info').classList.add('show'); viewShift(true);
+  $('hint').style.opacity = 0;
+  if (!quiet) say(`${B.en}. ${B.sayEn}`);
+  window.__solarFocus = B.id;
+}
+function overview() {
+  focused = null; $('info').classList.remove('show'); controls.minDistance = 2; viewShift(false);
+  BODIES.forEach(x => { x.lab.classList.remove('on'); x.chip.classList.remove('on'); });
+  fly = { t: 0, from: camera.position.clone(), fromT: controls.target.clone(), to: new THREE.Vector3(0, 70, 120), toT: new THREE.Vector3() };
+}
+$('infoX').onclick = overview;
+$('iSay').onclick = () => focused && say(`${focused.en}. ${focused.sayEn}`);
+const step = d => { const i = BODIES.indexOf(focused); focus(BODIES[(i + d + BODIES.length) % BODIES.length]); };
+$('iPrev').onclick = () => step(-1); $('iNext').onclick = () => step(1);
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'Escape') overview(); else if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+});
+
+// tap a planet in 3D (a small tap, not a drag)
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let down = null;
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, performance.now()]; });
+canvas.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8 || performance.now() - down[2] > 450) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(BODIES.map(B => B.mesh))[0];
+  if (hit) focus(BODIES.find(B => B.mesh === hit.object));
+});
+controls.addEventListener('start', () => { $('hint').style.opacity = 0; });
+
+// ── Loop ──
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), .1);
+  if (playing) days += dt * speed;
+  showDate();
+  PLANETS.forEach(P => {
+    const a = P.angle + days / P.period * Math.PI * 2;
+    P.pivot.position.set(Math.cos(a) * P.orbit, 0, -Math.sin(a) * P.orbit);
+    P.mesh.rotation.y = (days * 24 / P.day) * Math.PI * 2 * (playing ? 1 : 1) * Math.min(1, 6 / speed + .02);   // spins slower on fast time so it doesn't blur
+    if (P.clouds) P.clouds.rotation.y = P.mesh.rotation.y * 1.1;
+    if (P.moon) { const m = days / 27.3 * Math.PI * 2; P.moon.position.set(Math.cos(m) * 2.2, .2, -Math.sin(m) * 2.2); }
+  });
+  sunMesh.rotation.y += dt * .05;
+  // follow the focused body
+  if (focused) {
+    focused.mesh.getWorldPosition(tmp);
+    if (fly) {
+      fly.t = Math.min(1, fly.t + dt / 1.6); const k = fly.t < .5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;
+      tmp2.copy(tmp).addScaledVector(fly.dir, fly.dist);
+      controls.target.lerpVectors(fly.fromT, tmp, k); camera.position.lerpVectors(fly.from, tmp2, k);
+      if (fly.t >= 1) fly = null;
+    } else {
+      const delta = tmp.clone().sub(controls.target); controls.target.add(delta); camera.position.add(delta);   // ride along with the planet
+    }
+  } else if (fly) {
+    fly.t = Math.min(1, fly.t + dt / 1.6); const k = fly.t < .5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;
+    controls.target.lerpVectors(fly.fromT, fly.toT, k); camera.position.lerpVectors(fly.from, fly.to, k);
+    if (fly.t >= 1) fly = null;
+  }
+  applyShift(dt);
+  controls.update();
+  // labels
+  const W = innerWidth, H = innerHeight, camD = camera.position.distanceTo(controls.target);
+  BODIES.forEach(B => {
+    B.mesh.getWorldPosition(tmp); const d = camera.position.distanceTo(tmp);
+    tmp.project(camera);
+    const behind = tmp.z > 1, x = (tmp.x * .5 + .5) * W, y = (-tmp.y * .5 + .5) * H;
+    const px = B.r / d * H / (2 * Math.tan(camera.fov * Math.PI / 360));   // radius on screen
+    B.lab.classList.toggle('hide', behind || (focused === B && px > 40));
+    B.lab.classList.toggle('small', !focused && camD > 230 && B.r < 1.2);
+    B.lab.style.transform = `translate(${x + Math.max(px, 6) * .75 - 6}px, ${y - Math.max(px, 6) * .75 - 6}px)`;
+  });
+  renderer.render(scene, camera);
+  window.__worldReady = true;
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+frame();
+setTimeout(() => say('Welcome to the solar system! Tap a planet to fly to it.'), 900);
+const want = new URLSearchParams(location.search).get('p');
+if (want) { const B = BODIES.find(x => x.id === want); if (B) setTimeout(() => focus(B, true), 300); }
+window.__solar = { focus: id => focus(BODIES.find(B => B.id === id)), overview, state: () => ({ focused: focused && focused.id, days, speed, playing }), BODIES };
+</script>
+</body>
+</html>
