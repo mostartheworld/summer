@@ -21,10 +21,11 @@
   //    (e.g. focusing an input), snap back to 1×. Double-tap zoom: touch-action: manipulation on everything (page rules like touch-action: none still win).
   (function noZoom() {
     const css = document.createElement('style');
-    css.textContent = '* { touch-action: manipulation; }';
+    css.textContent = '* { touch-action: pan-x pan-y; }';   // pan only: no pinch zoom, no double-tap zoom
     (document.head || document.documentElement).prepend(css);
     const stop = e => e.preventDefault();
     ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, stop, { passive: false }));
+    document.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
     document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
     const vv = window.visualViewport;
     if (!vv) return;
@@ -32,12 +33,14 @@
     const unzoom = () => {
       const meta = document.querySelector('meta[name=viewport]');
       if (!meta || vv.scale <= 1.02) return;
-      const keep = meta.content;
-      meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
-      setTimeout(() => { meta.content = keep; }, 400);
+      // the new content must differ from the old one, or Safari ignores it (pages that already said maximum-scale=1 stayed zoomed)
+      const keep = meta.content, flip = /minimum-scale/.test(keep) ? 'width=device-width, initial-scale=1, maximum-scale=1' : 'width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1';
+      meta.content = flip;
+      setTimeout(() => { meta.content = keep; if (vv.scale > 1.02) meta.content = flip; }, 400);
       scrollTo(0, 0);
     };
     vv.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(unzoom, 350); });
+    document.addEventListener('touchend', e => { if (!e.touches.length && vv.scale > 1.02) { clearTimeout(t); t = setTimeout(unzoom, 150); } });
   })();
 
   window.WorldKit = function (THREE, OrbitControls) {
@@ -63,6 +66,7 @@
 
     // ── Sound: Thai speech + small synth tones ──
     kit.speak = function (text) {
+      return;   // v3.7.2: these lines are Thai only, and Thai speech is switched off (the user asked)
       if (!kit.soundOn() || !('speechSynthesis' in window)) return;
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);

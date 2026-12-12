@@ -52,7 +52,7 @@
 .f-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .f-keys button {
   min-height: 58px; border: none; border-radius: 18px; background: #fff3d6; color: var(--ink); cursor: pointer;
-  font: 700 26px Fredoka, sans-serif; box-shadow: 0 4px 0 #ecd9ac; touch-action: manipulation;
+  font: 700 26px Fredoka, sans-serif; box-shadow: 0 4px 0 #ecd9ac; touch-action: none;
 }
 .f-keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 #ecd9ac; }
 .f-keys .ok { background: #2fb36a; color: #fff; box-shadow: 0 4px 0 #1f8a4f; }

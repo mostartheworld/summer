@@ -65,7 +65,7 @@
     fk.colorOf = (id, fallback = '#c9ced6') => (fk.COLORS.find(c => c.id === id) || { color: fallback }).color;
 
     // ── Voice: spoken lines are English unless the player picks ไทย (saved, shared by every floor) ──
-    fk.voice = () => load().voice === 'th' ? 'th' : 'en';
+    fk.voice = () => 'en';   // v3.7.2: Thai speech removed at the user's request (it sounded like a slow AI voice)
     let enVoice = null;
     const pickVoice = () => {
       const vs = speechSynthesis.getVoices();
@@ -85,6 +85,7 @@
       speechSynthesis.cancel(); speechSynthesis.speak(fk.utter(en, th));
     };
     fk.langButton = function (onChange) {
+      return null;   // no EN/ไทย switch any more — the voice is English only
       if (document.querySelector('.f-lang')) return;
       const b = el('button', 'w-pill w-icon f-lang'); b.title = 'ภาษาเสียงพูด Voice language';
       const show = () => { b.textContent = fk.voice() === 'th' ? 'ไทย' : 'EN'; };
