@@ -14,7 +14,7 @@
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const write = patch => { const s = Object.assign(load(), patch); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} return s; };
   const soundOn = () => load().sound !== false;
-  const voice = () => (load().voice === 'th' ? 'th' : 'en');
+  const voice = () => 'en';   // v3.7.2: English voice only (Thai speech removed at the user's request)
   const NS = 'http://www.w3.org/2000/svg';
 
   let ctx = null;
@@ -86,7 +86,7 @@
     const lang = el('button', 's-pill s-icon', icons); lang.title = 'ภาษาเสียงพูด Voice language';
     const showLang = () => { lang.textContent = voice() === 'th' ? 'ไทย' : 'EN'; };
     lang.onclick = () => { write({ voice: voice() === 'th' ? 'en' : 'th' }); showLang(); tone([660], .06); lastSay = ''; say('I will speak English', 'พูดภาษาไทยนะ'); };
-    showLang();
+    showLang(); lang.style.display = 'none';
     if (window.SummerVoice && SummerVoice.picker) {
       const mic = el('button', 's-pill s-icon', icons, '🎙️'); mic.title = 'เลือกเสียงพูด Choose the voice';
       mic.onclick = () => SummerVoice.picker(voice());

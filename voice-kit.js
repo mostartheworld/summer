@@ -72,7 +72,7 @@
       card.innerHTML = '';
       const head = document.createElement('div'); head.style.cssText = 'display:flex;align-items:center;gap:8px;margin-bottom:10px';
       head.innerHTML = `<b style="flex:1;font-size:22px">🎙️ เลือกเสียง${lang === 'th' ? 'ภาษาไทย' : 'ภาษาอังกฤษ'}</b>`;
-      const sw = document.createElement('button'); sw.textContent = lang === 'th' ? 'EN' : 'ไทย';
+      lang = 'en'; const sw = document.createElement('button'); sw.textContent = 'ไทย'; sw.style.display = 'none';
       const x = document.createElement('button'); x.textContent = '✕';
       [sw, x].forEach(b => { b.style.cssText = 'border:none;background:#fff;border-radius:999px;min-width:48px;height:48px;font:700 18px inherit;font-family:inherit;box-shadow:0 4px 0 #e6dcc9;cursor:pointer'; head.appendChild(b); });
       sw.onclick = () => { lang = lang === 'th' ? 'en' : 'th'; draw(); };
@@ -107,6 +107,13 @@
       .replace(/นะครับ/g, 'นะคะ').replace(/ครับ/g, 'ค่ะ')
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, ' ')
       .replace(/[~*#_|<>\[\]{}]/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  }
+  // v3.7.2: no Thai speech anywhere — the user found it a slow, robotic "AI" voice. Every page speaks through
+  // speechSynthesis.speak, so any utterance in Thai (lang th or Thai letters) is dropped here.
+  const NO_THAI = true;
+  if (NO_THAI && 'speechSynthesis' in window) {
+    const speak0 = speechSynthesis.speak.bind(speechSynthesis);
+    try { speechSynthesis.speak = u => { if (u && (/^th/i.test(u.lang || '') || /[\u0E00-\u0E7F]/.test(u.text || ''))) return; speak0(u); }; } catch (e) {}
   }
   if ('speechSynthesis' in window) { pick(); speechSynthesis.addEventListener('voiceschanged', pick); }
   window.SummerVoice = {
