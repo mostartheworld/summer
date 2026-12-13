@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧪 เทน้ำแยกสี · Water Sort — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.11">
+<link rel="stylesheet" href="floor-theme.css?v=3.11">
+<style>
+  /* v3.11 — a pour-the-colours puzzle (the user showed the kind of game on a phone). Our own look: magic test tubes
+     in a night lab, 100 levels made from a seed (each one checked by a little solver so it can always be finished). */
+  html, body { background: radial-gradient(ellipse at 50% 20%, #3a2f7a 0%, #1d1747 55%, #120e30 100%); min-height: 100%; overflow: hidden; }
+  body { margin: 0; color: #fff; font-family: 'Noto Sans Thai', Fredoka, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .stars { position: fixed; inset: 0; pointer-events: none; }
+  .stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: .5; animation: tw 3s infinite alternate; }
+  @keyframes tw { to { opacity: .1; } }
+  .lvl { position: fixed; top: calc(72px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 4; display: flex; gap: 8px; align-items: center; }
+  .lvl .tag { background: #4b3c9a; border: 2px solid #8f7dff; border-radius: 14px; padding: 6px 18px; font: 400 22px 'Bungee', sans-serif; letter-spacing: 1px; box-shadow: 0 4px 0 #2a1f66; cursor: pointer; }
+  .lvl .moves { font: 700 15px 'Noto Sans Thai', sans-serif; opacity: .8; }
+  .board { position: fixed; left: 0; right: 0; top: calc(130px + env(safe-area-inset-top)); bottom: calc(110px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--rg, 36px); }
+  .row { display: flex; gap: var(--g, 18px); justify-content: center; }
+  .tube { position: relative; width: var(--w, 58px); height: var(--h, 210px); cursor: pointer; transition: transform .22s cubic-bezier(.3,1.4,.5,1); z-index: 1; }
+  .tube.up { transform: translateY(-22px); }
+  .tube .glass { position: absolute; left: 0; right: 0; bottom: 0; top: calc(var(--w) * .22); border: 3px solid rgba(190,210,255,.75); border-top: 0; border-radius: 0 0 calc(var(--w) / 2) calc(var(--w) / 2); overflow: hidden;
+    background: linear-gradient(90deg, rgba(255,255,255,.08), rgba(255,255,255,.02) 40%, rgba(255,255,255,.12)); box-shadow: inset 0 -4px 10px rgba(0,0,0,.3), 0 0 14px rgba(120,140,255,.25); display: flex; flex-direction: column-reverse; }
+  .tube .lip { position: absolute; left: -6px; right: -6px; top: calc(var(--w) * .22 - 7px); height: 10px; border-radius: 6px; border: 3px solid rgba(190,210,255,.85); background: rgba(255,255,255,.08); }
+  .tube .shine { position: absolute; left: 18%; top: calc(var(--w) * .4); width: 12%; height: 45%; border-radius: 6px; background: linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,0)); pointer-events: none; z-index: 2; }
+  .seg { flex: 0 0 auto; height: var(--s, 44px); position: relative; transition: height .3s; }
+  .seg::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: rgba(255,255,255,.28); }
+  .seg.top { border-radius: 40% 40% 0 0 / 6px 6px 0 0; }
+  .seg .ic { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--s) * .38); opacity: .55; filter: grayscale(1) brightness(3); }
+  body.shapes .seg .ic { display: flex; } body:not(.shapes) .seg .ic { display: none; }
+  .tube.done .lip { background: #ffd23f; border-color: #ffd23f; box-shadow: 0 0 12px #ffd23f; }
+  .tube.done .cork { opacity: 1; transform: translateY(0); }
+  .tube .cork { position: absolute; left: 8%; right: 8%; top: calc(var(--w) * .22 - 20px); height: 16px; border-radius: 5px 5px 3px 3px; background: linear-gradient(#e0a86a, #a8703a); opacity: 0; transform: translateY(-20px); transition: all .35s cubic-bezier(.3,1.6,.5,1); }
+  .tube.pour { transition: transform .32s ease-in-out; z-index: 5; }
+  .tube.shake { animation: shk .3s; }
+  @keyframes shk { 25% { translate: -6px 0; } 75% { translate: 6px 0; } }
+  .stream { position: fixed; width: 8px; border-radius: 4px; z-index: 4; pointer-events: none; transform-origin: top; animation: st .45s ease-in-out forwards; }
+  @keyframes st { 0% { transform: scaleY(0); } 30% { transform: scaleY(1); } 75% { transform: scaleY(1); opacity: 1; } 100% { transform: scaleY(1); opacity: 0; } }
+  .bar { position: fixed; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 16px; z-index: 6; }
+  .bar button { position: relative; width: 76px; height: 70px; border-radius: 20px; border: 3px solid #ffb84d; background: linear-gradient(#8a5cff, #5a35d0); color: #fff; font-size: 30px; box-shadow: 0 5px 0 #3a1f8a; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .bar button span { font: 700 12px 'Noto Sans Thai', sans-serif; margin-top: 3px; }
+  .bar button:active { transform: translateY(3px); box-shadow: 0 2px 0 #3a1f8a; }
+  .bar button:disabled { filter: grayscale(.8); opacity: .5; }
+  .bar button b { position: absolute; right: -6px; top: -8px; background: #ff3d6e; border-radius: 12px; min-width: 22px; height: 22px; font: 700 13px Fredoka, sans-serif; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; }
+  .win { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(10,8,40,.6); }
+  .win.show { display: flex; }
+  .win .card { text-align: center; background: linear-gradient(160deg, #4b3c9a, #2a1f66); border: 3px solid #ffd23f; border-radius: 26px; padding: 22px 30px; box-shadow: 0 0 40px rgba(255,210,63,.5); animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pop { from { transform: scale(.4); } }
+  .win h2 { margin: 0; font: 400 34px 'Bungee', sans-serif; color: #ffd23f; text-shadow: 0 4px 0 #7a3a00; }
+  .win .sub { font-size: 20px; margin: 8px 0 14px; }
+  .win button { font: 700 22px 'Noto Sans Thai', sans-serif; border: 0; border-radius: 16px; padding: 12px 26px; background: #ffd23f; color: #3a2000; box-shadow: 0 5px 0 #b38600; cursor: pointer; margin: 4px; }
+  .win button.w2 { background: #e8edf3; box-shadow: 0 5px 0 #9aa4b1; }
+  .pick { position: fixed; inset: 0; z-index: 25; display: none; flex-direction: column; align-items: center; background: rgba(18,14,48,.96); padding: calc(70px + env(safe-area-inset-top)) 12px 20px; overflow-y: auto; }
+  .pick.show { display: flex; }
+  .pick h2 { font: 400 26px 'Bungee', sans-serif; margin: 6px 0 12px; color: #ffd23f; }
+  .pick .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; width: min(640px, 100%); }
+  .pick .grid button { aspect-ratio: 1; border-radius: 12px; border: 2px solid #8f7dff; background: #3a2f7a; color: #fff; font: 700 16px Fredoka, sans-serif; cursor: pointer; }
+  .pick .grid button.ok { background: #2fb36a; border-color: #8ff0b0; }
+  .pick .grid button.cur { background: #ffd23f; color: #3a2000; border-color: #fff; }
+  .pick .grid button:disabled { opacity: .35; }
+  @media (max-width: 480px) { .pick .grid { grid-template-columns: repeat(6, 1fr); } .bar button { width: 64px; height: 60px; font-size: 26px; } .bar { gap: 10px; } }
+  .w-top .w-icon.on { background: #ffd23f; }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#120e30"></div>
+<div class="stars" id="stars"></div>
+<div class="w-top">
+  <div class="w-pill w-title">🧪 เทน้ำแยกสี <span class="en">· WATER SORT</span></div>
+  <div class="w-icons">
+    <button class="w-pill w-icon" id="shapeBtn" title="ใส่รูปช่วยดูสี Shapes">🔷</button>
+    <button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button>
+  </div>
+</div>
+<div class="w-caption" id="caption"></div>
+<div class="w-banner" id="banner"></div>
+<div class="lvl"><div class="tag" id="lvlTag" title="เลือกด่าน">LEVEL 1</div><div class="moves">🧪 <span id="moves">0</span></div></div>
+<div class="board" id="board"></div>
+<div class="bar">
+  <button id="undoBtn" title="ย้อน Undo">↩️<span>ย้อน</span></button>
+  <button id="resetBtn" title="เริ่มใหม่ Restart">🔄<span>เริ่มใหม่</span></button>
+  <button id="addBtn" title="เพิ่มขวด Add a tube">🧪<span>เพิ่มขวด</span><b id="addN">1</b></button>
+  <button id="hintBtn" title="ช่วยหน่อย Hint">💡<span>ช่วย</span></button>
+</div>
+<div class="win" id="win"><div class="card">
+  <h2 id="winT">LEVEL 1</h2>
+  <div class="sub" id="winS">ผ่านแล้ว! เก่งมาก 🎉</div>
+  <button id="nextBtn">ด่านต่อไป ▶</button><br><button class="w2" id="pickBtn2">🗂️ เลือกด่าน</button>
+</div></div>
+<div class="pick" id="pick"><h2>เลือกด่าน · LEVELS</h2><div class="grid" id="pickGrid"></div></div>
+
+<div class="w-fallback" id="fallback">
+  <div class="big">🧪</div>
+  <h2>โหลดเกมไม่ได้</h2>
+  <div>ต้องต่ออินเทอร์เน็ตนะ / This page needs internet</div>
+  <a class="w-btn" href="menu.html">ไปหน้าเมนู ▶</a>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="voice-kit.js?v=3.11"></script>
+<script src="world-kit.js?v=3.11"></script>
+<script src="floor-kit.js?v=3.11"></script>
+<script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
+<script type="module">
+/* =========================================================
+   เทน้ำแยกสี · Water Sort (v3.11)
+   Tap a tube, then tap another: the top colour pours over if the other tube is empty or has the same colour on top
+   and has room. Fill every tube with one colour to win. 100 levels: more colours as you go (3 → 12).
+   Each level is made from its number (same level = same puzzle) and checked by a solver, so it can always be won.
+   ↩️ undo (as many as you like) · 🔄 restart · 🧪 one extra empty tube per level · 💡 shows a good next pour.
+   Saved in floor-kit save: waterLevel (the highest open level), waterDone [levels passed]
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(12);
+kit.bindSoundButton(document.getElementById('soundBtn'));
+kit.bindFadeLinks && kit.bindFadeLinks();
+const $ = id => document.getElementById(id);
+const tones = kit.tones;
+
+// stars in the sky
+for (let i = 0; i < 60; i++) { const s = document.createElement('i'); s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.animationDelay = (Math.random() * 3) + 's'; $('stars').appendChild(s); }
+
+// 12 colours that are easy to tell apart (+ a shape on each, for the 🔷 helper)
+const COLORS = [
+  ['#ff3d5a', '❤'], ['#2f7bff', '◆'], ['#ffd23f', '★'], ['#2fd36a', '♣'], ['#b04dff', '●'], ['#ff8a1f', '▲'],
+  ['#33e0ff', '■'], ['#ff6fd0', '✿'], ['#8a5a33', '♠'], ['#c9f23a', '✚'], ['#f4f6fa', '☾'], ['#1f9a8a', '♦'],
+];
+const CAP = 4;
+
+// ── level maker ──
+function rng(seed) { let s = seed * 2654435761 % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function levelInfo(n) {   // how many colours and empty tubes level n has
+  const colors = Math.min(12, n <= 2 ? 3 : n <= 5 ? 4 : 4 + Math.floor((n - 5) / 9) + 1);
+  return { colors, empty: 2 };
+}
+const key = tubes => tubes.map(t => t.join('')).sort().join('|');
+const topRun = t => { if (!t.length) return 0; let k = 1; while (k < t.length && t[t.length - 1 - k] === t[t.length - 1]) k++; return k; };
+function canPour(a, b) { return a.length && b.length < CAP && (!b.length || b[b.length - 1] === a[a.length - 1]); }
+const solved = tubes => tubes.every(t => !t.length || (t.length === CAP && t.every(c => c === t[0])));
+// a depth-first solver with a "seen" set (gives up after a while: then the level is made again)
+function solve(start, limit = 60000) {
+  const seen = new Set(), path = [];
+  let steps = 0;
+  function useful(t, a, b) {   // skip pours that can't help
+    const A = t[a], B = t[b];
+    if (!canPour(A, B)) return false;
+    if (!B.length && A.every(c => c === A[0])) return false;     // moving a one-colour tube into an empty one
+    return true;
+  }
+  function dfs(t) {
+    if (solved(t)) return true;
+    if (++steps > limit) return false;
+    const k = key(t); if (seen.has(k)) return false; seen.add(k);
+    // try pours onto a matching colour first, empty tubes last
+    const moves = [];
+    for (let a = 0; a < t.length; a++) for (let b = 0; b < t.length; b++) if (a !== b && useful(t, a, b)) moves.push([a, b, t[b].length ? 0 : 1]);
+    moves.sort((x, y) => x[2] - y[2]);
+    let emptyTried = false;
+    for (const [a, b, e] of moves) {
+      if (e) { if (emptyTried) continue; emptyTried = true; }   // all empty tubes are the same
+      const n = t.map(x => x.slice()); pour(n, a, b);
+      path.push([a, b]);
+      if (dfs(n)) return true;
+      path.pop();
+    }
+    return false;
+  }
+  return dfs(start.map(x => x.slice())) ? path.slice() : null;
+}
+function pour(t, a, b) {   // pours as much of the top colour as fits; returns how many
+  const A = t[a], B = t[b]; let n = 0;
+  while (canPour(A, B) && (n === 0 || A[A.length - 1] === B[B.length - 1])) { B.push(A.pop()); n++; }
+  return n;
+}
+function makeLevel(n) {
+  const { colors, empty } = levelInfo(n), r = rng(n * 7919 + 13);
+  for (let tries = 0; tries < 60; tries++) {
+    const bag = []; for (let c = 0; c < colors; c++) for (let i = 0; i < CAP; i++) bag.push(c);
+    for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    const tubes = []; for (let c = 0; c < colors; c++) tubes.push(bag.slice(c * CAP, c * CAP + CAP));
+    // not too easy: no tube already finished, and few same-colour neighbours
+    if (tubes.some(t => t.every(x => x === t[0]))) continue;
+    let pairs = 0; tubes.forEach(t => { for (let i = 1; i < CAP; i++) if (t[i] === t[i - 1]) pairs++; });
+    if (pairs > Math.max(1, colors * (n < 20 ? .6 : .35))) continue;
+    for (let e = 0; e < empty; e++) tubes.push([]);
+    if (solve(tubes, colors > 9 ? 40000 : 60000)) return tubes;
+  }
+  // fallback (never seen in tests): a gentle mix
+  const tubes = []; for (let c = 0; c < colors; c++) tubes.push([c, c, (c + 1) % colors, (c + 1) % colors]);
+  for (let e = 0; e < empty; e++) tubes.push([]);
+  return tubes;
+}
+
+// ── game state ──
+let save = fk.load();
+let maxLvl = Math.max(1, Math.min(100, save.waterLevel || 1));
+let level = maxLvl, tubes = [], start = [], history = [], sel = -1, moves = 0, extra = 1, busy = false, palette = [];
+function load(n) {
+  level = n; start = makeLevel(n); tubes = start.map(t => t.slice()); history = []; sel = -1; moves = 0; extra = 1; busy = false;
+  // a different colour order each level so it doesn't always start with red
+  const r = rng(n * 31 + 5); palette = COLORS.map((c, i) => i); for (let i = palette.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [palette[i], palette[j]] = [palette[j], palette[i]]; }
+  $('lvlTag').textContent = 'LEVEL ' + n; $('win').classList.remove('show');
+  layout(); draw(); updBar();
+}
+// ── drawing ──
+const board = $('board');
+let els = [];
+function layout() {
+  const n = tubes.length, W = innerWidth, H = board.clientHeight || innerHeight - 250;
+  const perRow = n <= 6 ? n : Math.ceil(n / 2);
+  const rows = Math.ceil(n / perRow);
+  const w = Math.max(38, Math.min(66, (W - 30) / (perRow * 1.55)));
+  const s = Math.max(24, Math.min(50, (H / rows - 40 - w * .4) / CAP));
+  board.style.setProperty('--w', w + 'px'); board.style.setProperty('--g', (w * .55) + 'px');
+  board.style.setProperty('--s', s + 'px'); board.style.setProperty('--h', (s * CAP + w * .22 + 6) + 'px');
+  board.style.setProperty('--rg', Math.min(48, Math.max(26, H / rows - (s * CAP + w * .5))) + 'px');
+  board.innerHTML = ''; els = [];
+  let row = null;
+  tubes.forEach((t, i) => {
+    if (i % perRow === 0) { row = document.createElement('div'); row.className = 'row'; board.appendChild(row); }
+    const e = document.createElement('div'); e.className = 'tube'; e.dataset.i = i;
+    e.innerHTML = '<div class="cork"></div><div class="glass"></div><div class="lip"></div><div class="shine"></div>';
+    e.onpointerdown = ev => { ev.preventDefault(); tap(i); };
+    row.appendChild(e); els.push(e);
+  });
+}
+function draw() {
+  tubes.forEach((t, i) => {
+    const g = els[i].querySelector('.glass'); g.innerHTML = '';
+    t.forEach((c, k) => {
+      const s = document.createElement('div'); s.className = 'seg' + (k === t.length - 1 ? ' top' : '');
+      const [col, ic] = COLORS[palette[c]]; s.style.background = `linear-gradient(90deg, ${col}, ${col} 60%, ${shade(col)})`;
+      s.innerHTML = `<span class="ic">${ic}</span>`;
+      g.appendChild(s);
+    });
+    els[i].classList.toggle('done', t.length === CAP && t.every(c => c === t[0]));
+    els[i].classList.toggle('up', i === sel);
+  });
+  $('moves').textContent = moves;
+}
+function shade(hex) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.round(v * .78)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
+function updBar() { $('undoBtn').disabled = !history.length; $('addN').textContent = extra; $('addBtn').disabled = !extra; }
+
+// ── playing ──
+function tap(i) {
+  if (busy) return;
+  if (sel < 0) {
+    if (!tubes[i].length || els[i].classList.contains('done')) { els[i].classList.remove('shake'); void els[i].offsetWidth; els[i].classList.add('shake'); return; }
+    sel = i; tones([520], .04, 'sine', .08); draw(); return;
+  }
+  if (sel === i) { sel = -1; draw(); return; }
+  const a = sel;
+  if (!canPour(tubes[a], tubes[i])) {
+    els[i].classList.remove('shake'); void els[i].offsetWidth; els[i].classList.add('shake'); tones([200, 150], .05, 'square', .07);
+    sel = tubes[i].length && !els[i].classList.contains('done') ? i : -1; draw(); return;
+  }
+  doPour(a, i);
+}
+function doPour(a, b) {
+  busy = true; sel = -1;
+  const A = els[a], B = els[b], ra = A.getBoundingClientRect(), rb = B.getBoundingClientRect();
+  const left = rb.left < ra.left ? 1 : -1;            // tip towards the other tube
+  const dx = rb.left + rb.width / 2 - (ra.left + ra.width / 2) + left * ra.width * .75, dy = rb.top - ra.top - ra.height * .55;
+  A.classList.remove('up'); A.classList.add('pour');
+  A.style.transform = `translate(${dx}px, ${dy}px) rotate(${-left * 72}deg)`;
+  const col = COLORS[palette[tubes[a][tubes[a].length - 1]]][0];
+  setTimeout(() => {
+    const s = document.createElement('div'); s.className = 'stream'; s.style.background = col;
+    s.style.left = (rb.left + rb.width / 2 - 4) + 'px'; s.style.top = (rb.top - 8) + 'px'; s.style.height = (rb.height * .9) + 'px';
+    document.body.appendChild(s); setTimeout(() => s.remove(), 500);
+    history.push(tubes.map(t => t.slice()));
+    const n = pour(tubes, a, b); moves++;
+    for (let k = 0; k < n; k++) setTimeout(() => tones([340 + k * 90 + tubes[b].length * 40], .05, 'sine', .07), k * 90);
+    draw();
+  }, 300);
+  setTimeout(() => {
+    A.style.transform = '';
+    setTimeout(() => {
+      A.classList.remove('pour'); busy = false; updBar();
+      const t = tubes[b];
+      if (t.length === CAP && t.every(c => c === t[0])) { tones([784, 1047, 1319], .07, 'triangle', .12); sparkle(B, COLORS[palette[t[0]]][0]); }
+      if (solved(tubes)) win();
+    }, 330);
+  }, 800);
+}
+function sparkle(el, col) {
+  const r = el.getBoundingClientRect();
+  for (let i = 0; i < 14; i++) {
+    const d = document.createElement('div');
+    d.style.cssText = `position:fixed;z-index:9;left:${r.left + r.width / 2}px;top:${r.top + 10}px;width:8px;height:8px;border-radius:50%;background:${i % 2 ? '#fff' : col};pointer-events:none;transition:all .7s ease-out`;
+    document.body.appendChild(d);
+    requestAnimationFrame(() => { const a = Math.random() * 6.28, R = 30 + Math.random() * 50; d.style.transform = `translate(${Math.cos(a) * R}px, ${Math.sin(a) * R - 30}px)`; d.style.opacity = 0; });
+    setTimeout(() => d.remove(), 800);
+  }
+}
+function win() {
+  busy = true;
+  const done = new Set(fk.load().waterDone || []); done.add(level);
+  if (level >= maxLvl && level < 100) maxLvl = level + 1;
+  fk.write({ waterLevel: maxLvl, waterDone: [...done] });
+  els.forEach((e, i) => setTimeout(() => sparkle(e, '#ffd23f'), i * 60));
+  kit.cheer && kit.cheer();
+  tones([523, 659, 784, 1047, 1319], .09, 'triangle', .15);
+  $('winT').textContent = level === 100 ? '🏆 LEVEL 100!' : `LEVEL ${level} ✓`;
+  $('winS').textContent = level === 100 ? 'ผ่านครบ 100 ด่านแล้ว! สุดยอด!' : `ผ่านแล้ว! ใช้ ${moves} ครั้ง 🎉`;
+  $('nextBtn').textContent = level === 100 ? '🔁 เล่นด่าน 1 อีก' : 'ด่านต่อไป ▶';
+  fk.say(level === 100 ? 'Amazing! You finished all one hundred levels!' : 'Level complete! Great job!', '');
+  setTimeout(() => $('win').classList.add('show'), 700);
+}
+$('nextBtn').onclick = () => load(level === 100 ? 1 : level + 1);
+$('undoBtn').onclick = () => { if (busy || !history.length) return; tubes = history.pop(); while (tubes.length < els.length) tubes.push([]); moves = Math.max(0, moves - 1); sel = -1; draw(); updBar(); tones([400, 300], .04, 'sine', .07); };
+$('resetBtn').onclick = () => { if (busy) return; load(level); tones([500, 400], .04, 'sine', .07); };
+$('addBtn').onclick = () => {
+  if (busy || !extra) return;
+  extra--; tubes.push([]); history = history.map(h => h.concat([[]])); layout(); draw(); updBar();
+  tones([600, 900], .05, 'triangle', .1);
+};
+$('hintBtn').onclick = () => {
+  if (busy) return;
+  const p = solve(tubes, 40000);
+  if (!p || !p.length) { fk.banner(p ? '🎉 เสร็จแล้ว' : '↩️ ลองย้อนกลับดูนะ', 1600); tones([300, 200], .06, 'sine', .08); return; }
+  const [a, b] = p[0];
+  sel = -1; draw();
+  [els[a], els[b]].forEach((e, k) => setTimeout(() => { e.animate([{ filter: 'drop-shadow(0 0 0 #ffd23f)' }, { filter: 'drop-shadow(0 0 16px #ffd23f) brightness(1.3)' }, { filter: 'drop-shadow(0 0 0 #ffd23f)' }], { duration: 700, iterations: 2 }); }, k * 350));
+  els[a].classList.add('up'); setTimeout(() => els[a].classList.remove('up'), 1200);
+  tones([880, 1100], .05, 'sine', .08);
+};
+$('shapeBtn').onclick = () => { document.body.classList.toggle('shapes'); $('shapeBtn').classList.toggle('on'); fk.write({ waterShapes: document.body.classList.contains('shapes') }); };
+if (save.waterShapes) { document.body.classList.add('shapes'); $('shapeBtn').classList.add('on'); }
+// level picker
+function showPick() {
+  const g = $('pickGrid'); g.innerHTML = ''; const done = new Set(fk.load().waterDone || []);
+  for (let n = 1; n <= 100; n++) {
+    const b = document.createElement('button'); b.textContent = n;
+    b.className = (done.has(n) ? 'ok' : '') + (n === level ? ' cur' : ''); b.disabled = n > maxLvl;
+    b.onclick = () => { $('pick').classList.remove('show'); load(n); };
+    g.appendChild(b);
+  }
+  $('pick').classList.add('show'); $('win').classList.remove('show');
+}
+$('lvlTag').onclick = showPick; $('pickBtn2').onclick = showPick;
+$('pick').onclick = e => { if (e.target.id === 'pick') { $('pick').classList.remove('show'); if (solved(tubes)) $('win').classList.add('show'); } };
+addEventListener('resize', () => { layout(); draw(); });
+
+fk.mathGate(() => {
+  load(level);
+  fk.banner('🧪 เทน้ำแยกสี!', 1400);
+  fk.say('Pour the colours so every tube has just one colour!', '');
+});
+// test hooks
+window.__water = { makeLevel, solve, levelInfo, load, tubes: () => tubes, level: () => level, tap, pourNow: (a, b) => doPour(a, b), solved: () => solved(tubes) };
+window.__worldReady = true;
+</script>
+</body>
+</html>
