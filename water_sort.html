@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.11">
-<link rel="stylesheet" href="floor-theme.css?v=3.11">
+<link rel="stylesheet" href="world-theme.css?v=3.12">
+<link rel="stylesheet" href="floor-theme.css?v=3.12">
 <style>
   /* v3.11 — a pour-the-colours puzzle (the user showed the kind of game on a phone). Our own look: magic test tubes
      in a night lab, 100 levels made from a seed (each one checked by a little solver so it can always be finished). */
@@ -67,6 +67,11 @@
   .pick .grid button:disabled { opacity: .35; }
   @media (max-width: 480px) { .pick .grid { grid-template-columns: repeat(6, 1fr); } .bar button { width: 64px; height: 60px; font-size: 26px; } .bar { gap: 10px; } }
   .w-top .w-icon.on { background: #ffd23f; }
+  /* white cards (math gate, exit card) keep the normal dark text — the page's own text is white on the night sky */
+  .w-card, .w-modal-bg .w-card, .f-gate .w-card { color: var(--ink); }
+  /* while the math gate is up, hide the game's level tag and buttons so nothing sits over it */
+  @media (max-width: 440px) { .w-title { display: none; } }
+  body:has(.f-gate.show) .bar, body:has(.f-gate.show) .lvl, body:has(.f-gate.show) .board { visibility: hidden; }
 </style>
 </head>
 <body>
@@ -109,9 +114,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.11"></script>
-<script src="world-kit.js?v=3.11"></script>
-<script src="floor-kit.js?v=3.11"></script>
+<script src="voice-kit.js?v=3.12"></script>
+<script src="world-kit.js?v=3.12"></script>
+<script src="floor-kit.js?v=3.12"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 /* =========================================================
