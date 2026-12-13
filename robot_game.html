@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.10">
-<link rel="stylesheet" href="floor-theme.css?v=3.10">
+<link rel="stylesheet" href="world-theme.css?v=3.11">
+<link rel="stylesheet" href="floor-theme.css?v=3.11">
 <style>
   /* ── SELECT YOUR MECHA (same arcade select screen idea as the trucks and Sky Ace, in hangar blue) ── */
   .sel { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; color: #fff; overflow: hidden;
@@ -77,6 +77,24 @@
     text-shadow: 0 0 10px #3db8ff, 0 4px 0 rgba(0,0,0,.35); opacity: 0; transition: opacity .2s; }
   .big.show { opacity: 1; animation: bigIn .5s ease-out both; }
   @keyframes bigIn { from { transform: scale(1.4); } }
+  /* ── open world (v3.11): 10 hearts, distance, game over card ── */
+  .hearts { position: fixed; top: calc(112px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 6; display: none; font-size: 22px; letter-spacing: -2px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.35)); white-space: nowrap; }
+  .hearts.show { display: block; }
+  .hearts i { font-style: normal; transition: opacity .3s, transform .3s; display: inline-block; }
+  .hearts i.off { opacity: .22; filter: grayscale(1); transform: scale(.8); }
+  .hearts.hit { animation: hShake .35s; }
+  @keyframes hShake { 25% { transform: translateX(calc(-50% - 8px)); } 75% { transform: translateX(calc(-50% + 8px)); } }
+  .hurt { position: fixed; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 90px 30px rgba(255,40,60,.75); opacity: 0; transition: opacity .35s; }
+  .hurt.show { opacity: 1; transition: none; }
+  #wBtn { display: none; } body.inworld #wBtn { display: inline-flex; }
+  .over { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(10,14,40,.55); }
+  .over.show { display: flex; }
+  .over .card2 { background: linear-gradient(160deg, #1b2a5a, #2a1a4a); border: 3px solid #9ff0ff; border-radius: 22px; padding: 20px 24px; text-align: center; color: #fff; box-shadow: 0 0 30px #3db8ff; max-width: 92vw; }
+  .over h2 { margin: 0 0 6px; font-family: 'Bungee', sans-serif; color: #ff8fbf; font-size: 30px; }
+  .over .num { font: 700 20px 'Noto Sans Thai', sans-serif; margin: 4px 0; }
+  .over .btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 14px; }
+  .over button { font: 700 18px 'Noto Sans Thai', sans-serif; border: 0; border-radius: 14px; padding: 12px 16px; cursor: pointer; background: #ffd23f; color: #2a1a00; }
+  .over button.b2 { background: #3d8bff; color: #fff; } .over button.b3 { background: #e8edf3; color: #223; }
 </style>
 </head>
 <body>
@@ -90,6 +108,7 @@
     <div class="tools" id="tools">
       <button class="w-pill w-icon" id="pickBtn" title="เลือกหุ่น Select">🤖</button>
       <button class="w-pill w-icon" id="garBtn" title="แต่งหุ่น Customise">🔧</button>
+      <button class="w-pill w-icon" id="wBtn" title="แผนที่ใหม่ New map">🗺️</button>
     </div>
     <button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button>
   </div>
@@ -97,7 +116,16 @@
 <div class="w-caption" id="caption"></div>
 <div class="w-banner" id="banner"></div>
 <div class="big" id="big"></div>
-<div class="score" id="score"><div class="w-pill">🎯 <b id="hits">0</b></div><div class="w-pill">🌊 <b id="wave">1</b></div></div>
+<div class="score" id="score"><div class="w-pill">🎯 <b id="hits">0</b></div><div class="w-pill" id="waveP">🌊 <b id="wave">1</b></div><div class="w-pill" id="distP" style="display:none">📏 <b id="dist">0</b> ม.</div></div>
+<div class="hearts" id="hearts"></div>
+<div class="hurt" id="hurt"></div>
+<div class="over" id="over"><div class="card2">
+  <h2>GAME OVER</h2>
+  <div class="num" id="ovMap"></div>
+  <div class="num">🎯 ยิงได้ <b id="ovKills">0</b> · 📏 <b id="ovDist">0</b> ม.</div>
+  <div class="num" id="ovBest"></div>
+  <div class="btns"><button id="ovAgain">🔁 เล่นอีก</button><button class="b2" id="ovNew">🎲 แผนที่ใหม่</button><button class="b3" id="ovHome">🏭 โรงงาน</button></div>
+</div></div>
 
 <div class="f-pads" id="pads">
   <div id="joy"></div>
@@ -149,9 +177,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.10"></script>
-<script src="world-kit.js?v=3.10"></script>
-<script src="floor-kit.js?v=3.10"></script>
+<script src="voice-kit.js?v=3.11"></script>
+<script src="world-kit.js?v=3.11"></script>
+<script src="floor-kit.js?v=3.11"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -167,11 +195,13 @@
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MechaLook } from './mecha-look.js?v=3.10';
+import { MechaLook } from './mecha-look.js?v=3.11';
+import { MechaWorld } from './mecha-world.js?v=3.11';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
 const mecha = MechaLook(THREE, kit);
+const mw = MechaWorld(THREE, kit);
 const $ = id => document.getElementById(id);
 const stage = kit.createStage({ canvas: $('world'), dress: true, shadowSize: 30 });
 const { scene, camera, controls } = stage;
@@ -184,21 +214,22 @@ const tones = kit.tones;
 
 // ── the arena: a round launch deck on a floating rock, a ring of little city blocks ──
 const ARENA = 23;
+const arenaG = new THREE.Group(); scene.add(arenaG);   // hidden while out in the open world
 {
   const deck = new THREE.Mesh(new THREE.CylinderGeometry(ARENA + 1, ARENA + 1.6, 1, 64), kit.surface('stone', '#b9c2cc', [8, 1], { bump: .6 }));
-  deck.position.y = -.5; deck.receiveShadow = true; scene.add(deck);
-  kit.rock(scene, 40, 40, 0, -1, 0, 9, 7);
+  deck.position.y = -.5; deck.receiveShadow = true; arenaG.add(deck);
+  kit.rock(arenaG, 40, 40, 0, -1, 0, 9, 7);
   const lineMat = new THREE.MeshBasicMaterial({ color: '#ffd23f' });
-  [8, 16, ARENA].forEach(r => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), lineMat); t.rotation.x = Math.PI / 2; t.position.y = .02; scene.add(t); });
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const b = kit.box(scene, .16, .02, 15, '#ffffff', Math.sin(a) * 15.5, .02, Math.cos(a) * 15.5, false); b.rotation.y = a; }
+  [8, 16, ARENA].forEach(r => { const t = new THREE.Mesh(new THREE.TorusGeometry(r, .08, 6, 96), lineMat); t.rotation.x = Math.PI / 2; t.position.y = .02; arenaG.add(t); });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; const b = kit.box(arenaG, .16, .02, 15, '#ffffff', Math.sin(a) * 15.5, .02, Math.cos(a) * 15.5, false); b.rotation.y = a; }
   // the turntable in the middle (where the robot is shown in the select / garage)
-  const tt = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .3, 40), kit.shiny('#e8edf3')); tt.position.y = .15; tt.receiveShadow = true; scene.add(tt);
+  const tt = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.6, .3, 40), kit.shiny('#e8edf3')); tt.position.y = .15; tt.receiveShadow = true; arenaG.add(tt);
   const r = (a, b) => a + Math.random() * (b - a);
   for (let i = 0; i < 22; i++) {
     const a = i / 22 * Math.PI * 2 + r(-.05, .05), d = ARENA + 3.5 + r(0, 3), h = r(2, 7);
     const c = ['#cfd8e3', '#b8c7da', '#e3d6c3', '#c9d9cf'][i % 4];
-    kit.box(scene, r(2.4, 4), h, r(2.4, 4), c, Math.sin(a) * d, h / 2 - .6, Math.cos(a) * d);
-    for (let k = 0; k < Math.floor(h / 1.3); k++) kit.box(scene, 1.6, .3, .1, '#7fb8e8', Math.sin(a) * (d - 1.3), .6 + k * 1.2, Math.cos(a) * (d - 1.3), false).rotation.y = a;
+    kit.box(arenaG, r(2.4, 4), h, r(2.4, 4), c, Math.sin(a) * d, h / 2 - .6, Math.cos(a) * d);
+    for (let k = 0; k < Math.floor(h / 1.3); k++) kit.box(arenaG, 1.6, .3, .1, '#7fb8e8', Math.sin(a) * (d - 1.3), .6 + k * 1.2, Math.cos(a) * (d - 1.3), false).rotation.y = a;
   }
 }
 
@@ -244,7 +275,7 @@ function makeThumbs(ids) {
 const sel = $('sel'), grid = $('selGrid');
 const bars = n => Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 function showSelect() {
-  state = 'select'; closeGarage(); setPlay(false);
+  leaveWorld(); state = 'select'; closeGarage(); setPlay(false);
   if (!thumbs.nova) makeThumbs(mecha.PRESETS.map(p => p.id));
   if (!thumbs.custom) makeThumbs(['custom']);
   grid.innerHTML = '';
@@ -286,7 +317,7 @@ $('selGo').onclick = choose;
 const gar = $('gar');
 let garSlot = 'head', garFilter = '';
 function openGarage() {
-  state = 'garage'; setPlay(false); sel.classList.remove('show');
+  leaveWorld(); state = 'garage'; setPlay(false); sel.classList.remove('show');
   targets.forEach(t => scene.remove(t.g)); targets.length = 0;
   st.x = st.z = 0; st.yaw = 0; st.y = 0;
   setRobot(custom);
@@ -342,7 +373,7 @@ $('garGo').onclick = () => { pickId = 'custom'; kit.writeSave({ mechaPick: 'cust
 
 // ══════════ PLAY ══════════
 const pads = $('pads'), score = $('score'), tools = $('tools');
-function setPlay(on) { pads.classList.toggle('show', on); score.classList.toggle('show', on); tools.classList.toggle('show', on || state === 'garage'); }
+function setPlay(on) { pads.classList.toggle('show', on); score.classList.toggle('show', on); tools.classList.toggle('show', on || state === 'garage'); $('hearts').classList.toggle('show', on && state === 'world'); }
 const joy = fk.joystick($('joy'));
 let hits = 0, wave = 1;
 const targets = [];
@@ -372,10 +403,12 @@ function spawnWave() {
 }
 function kill(t) {
   if (!t.alive) return;
+  if (t.hp > 1) { t.hp--; t.flash = .15; fx.burst(t.g.position.x, t.g.position.y + (t.aimY || 0), t.g.position.z, ['#ffffff', t.c], 6); tones([500, 300], .03, 'square', .08); return; }
   t.alive = false; scene.remove(t.g);
   fx.burst(t.g.position.x, t.g.position.y + (t.crate ? .7 : 0), t.g.position.z, [t.c, '#ffffff', '#ffd23f'], 16);
   tones([880, 660, 440], .03, 'square', .12);
   hits++; $('hits').textContent = hits;
+  if (state === 'world') { const i = targets.indexOf(t); if (i >= 0) targets.splice(i, 1); if (Math.random() < .12) dropHeart(t.g.position.x, t.g.position.z); return; }
   if (targets.every(q => !q.alive)) {
     wave++;
     big(`WAVE ${wave}!`); tones([523, 659, 784, 1047, 1319], .07, 'square', .16);
@@ -387,6 +420,7 @@ let bigT = null;
 function big(text, ms = 1300) { const b = $('big'); b.textContent = text; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); clearTimeout(bigT); bigT = setTimeout(() => b.classList.remove('show'), ms); }
 
 function startPlay() {
+  leaveWorld();
   state = 'play'; sel.classList.remove('show'); closeGarage();
   st.x = 0; st.z = 0; st.yaw = 0; st.y = 0; st.vy = 0;
   setRobot(cfgOf(pickId));
@@ -398,6 +432,7 @@ function startPlay() {
   kit.flyTo(stage, new THREE.Vector3(0, 10, -17), new THREE.Vector3(0, 3, 4), 800);
 }
 const vehicleOn = () => st.kTo === 1;
+const playing = () => (state === 'play' || state === 'world') && !W.over;
 const busy = () => st.k > .02 && st.k < .98;
 // where shots come from: the right hand (robot), the nose (vehicle)
 function muzzle() {
@@ -407,11 +442,11 @@ function muzzle() {
 const beams = [];
 const beamMat = () => new THREE.MeshBasicMaterial({ color: rig.P.s.E === '#ffffff' ? '#9ff0ff' : rig.P.s.E, transparent: true, opacity: .95 });
 function shoot() {
-  if (state !== 'play' || busy()) return;
+  if (!playing() || busy()) return;
   const from = muzzle();
   const fwd = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
   // aim at the nearest target in front
-  let best = null, bd = 34;
+  let best = null, bd = state === 'world' ? 44 : 34;
   targets.forEach(t => {
     if (!t.alive) return;
     const d = new THREE.Vector3(t.g.position.x - st.x, 0, t.g.position.z - st.z), L = d.length();
@@ -420,7 +455,7 @@ function shoot() {
   if (best && st.k < .5) st.yaw = Math.atan2(best.g.position.x - st.x, best.g.position.z - st.z);
   rig.root.rotation.y = st.yaw; rig.root.updateMatrixWorld(true);
   const p0 = muzzle();
-  const p1 = best ? best.g.position.clone().add(new THREE.Vector3(0, best.crate ? .7 : 0, 0)) : p0.clone().add(new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)).multiplyScalar(26));
+  const p1 = best ? best.g.position.clone().add(new THREE.Vector3(0, best.aimY ?? (best.crate ? .7 : 0), 0)) : p0.clone().add(new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw)).multiplyScalar(26));
   const len = p0.distanceTo(p1);
   const m = new THREE.Mesh(new THREE.CylinderGeometry(.12, .12, 1, 8), beamMat());
   m.position.copy(p0).lerp(p1, .5); m.scale.y = len; m.lookAt(p1); m.rotateX(Math.PI / 2);
@@ -431,7 +466,7 @@ function shoot() {
   void from;
 }
 function slash() {
-  if (state !== 'play' || busy()) return;
+  if (!playing() || busy()) return;
   st.slash = .5;
   tones([300, 600, 1200], .03, 'triangle', .14);
   const fwd = new THREE.Vector3(Math.sin(st.yaw), 0, Math.cos(st.yaw));
@@ -444,21 +479,185 @@ function slash() {
   if (st.k > .5) st.spinT = .5;   // a vehicle does a spin attack
 }
 function boost() {
-  if (state !== 'play' || busy()) return;
+  if (!playing() || busy()) return;
   if (st.k < .5) { if (st.y > .05) return; st.vy = 13; tones([200, 400, 800], .05, 'sawtooth', .12); }
   else tones([300, 500, 900], .04, 'sawtooth', .12);
   st.boost = 1.1;
 }
 function transform() {
-  if (state !== 'play' || busy() || st.y > .05) return;
+  if (!playing() || busy() || st.y > .05) return;
   st.kTo = st.kTo ? 0 : 1;
   big(st.kTo ? (rig.mode === 'car' ? 'CAR MODE!' : 'JET MODE!') : 'ROBOT MODE!', 1100);
   [0, 140, 280, 420, 600].forEach((t, i) => setTimeout(() => tones([220 + i * 90, 330 + i * 110], .03, 'square', .12), t));
 }
-fk.hold($('shootBtn'), shoot); fk.hold($('slashBtn'), slash); fk.hold($('boostBtn'), boost); fk.hold($('tfBtn'), transform);
+let shootHeld = false, shootCd = 0;
+fk.hold($('shootBtn'), () => { shoot(); shootHeld = true; shootCd = .28; }, () => { shootHeld = false; }); fk.hold($('slashBtn'), slash); fk.hold($('boostBtn'), boost); fk.hold($('tfBtn'), transform);
 addEventListener('keydown', e => { if (e.key === ' ') shoot(); if (e.key === 'x') slash(); if (e.key === 'c') boost(); if (e.key === 't') transform(); });
 $('pickBtn').onclick = () => showSelect();
 $('garBtn').onclick = () => { if (pickId !== 'custom') custom = JSON.parse(JSON.stringify({ scheme: cfgOf(pickId).scheme, parts: cfgOf(pickId).parts })); openGarage(); };   // start from the robot you were playing
+
+
+// ══════════ OPEN WORLD (v3.11) ══════════
+// When the transform finishes in the arena you drive out into a never-ending world (one of 20 maps, picked at random).
+// Robots keep coming: 🛸 drones shoot slow glowing balls, 🔴 rollers chase you, 🟣 big walkers (after a while) take 3 hits.
+// You have 10 hearts; ❤️ pickups give one back. Ram rollers at speed to smash them; a ⚔️ slash knocks balls away.
+const W = { world: null, idx: -1, over: false, going: false, life: 10, dist: 0, t: 0, inv: 0, spawnT: 2, heartT: 18, grav: 1, orbs: [], hearts: [] };
+const sun0 = stage.sun.position.clone();
+const heartTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.font = '100px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('❤️', 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+function renderHearts() { $('hearts').innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < W.life ? '' : 'off'}">❤️</i>`).join(''); }
+function enterWorld(idx) {
+  if (idx == null) { do idx = Math.floor(Math.random() * mw.MAPS.length); while (idx === W.idx && mw.MAPS.length > 1); }
+  clearWorld();
+  targets.forEach(t => scene.remove(t.g)); targets.length = 0;
+  state = 'world'; W.idx = idx; W.over = false; W.life = 10; W.dist = 0; W.t = 0; W.inv = 0; W.spawnT = 2.5; W.heartT = 18;
+  W.world = mw.create(scene, idx);
+  const m = W.world.map; W.grav = m.grav || 1;
+  scene.background = new THREE.Color(m.sky); scene.fog = new THREE.Fog(m.sky, 45, 112);
+  arenaG.visible = false; floaters.list.forEach(o => o.visible = false);
+  document.body.classList.add('inworld'); $('over').classList.remove('show');
+  $('waveP').style.display = 'none'; $('distP').style.display = ''; hits = 0; $('hits').textContent = 0; $('dist').textContent = 0;
+  st.x = st.z = 0; st.y = 0; st.vy = 0;
+  rig.root.position.set(0, 0, 0); camera.position.set(-Math.sin(st.yaw) * 17, 10, -Math.cos(st.yaw) * 17); controls.target.set(0, 3, 0);
+  renderHearts(); setPlay(true);
+  big(m.en, 1600); kit.writeSave({ mechaMap: m.id });
+}
+function clearWorld() {
+  if (!W.world) return;
+  W.world.dispose(); W.world = null;
+  targets.forEach(t => scene.remove(t.g)); targets.length = 0;
+  W.orbs.forEach(o => scene.remove(o.m)); W.orbs.length = 0;
+  W.hearts.forEach(h => scene.remove(h.m)); W.hearts.length = 0;
+}
+function leaveWorld() {
+  if (!W.world) return;
+  clearWorld();
+  scene.background = null; scene.fog = null;
+  arenaG.visible = true; floaters.list.forEach(o => o.visible = true);
+  stage.sun.position.copy(sun0); stage.sun.target.position.set(0, 0, 0);
+  document.body.classList.remove('inworld'); $('over').classList.remove('show'); $('hearts').classList.remove('show');
+  $('waveP').style.display = ''; $('distP').style.display = 'none';
+  W.over = false; if (rig) rig.root.visible = true;
+}
+// ── the enemies ──
+function makeEnemy(kind) {
+  const g = new THREE.Group(), c = DRONE_COLS[Math.floor(Math.random() * DRONE_COLS.length)];
+  if (kind === 'drone') {
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(.6, 16, 12), kit.shiny(c)));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.9, .08, 6, 24), kit.shiny('#e8edf3')); ring.rotation.x = Math.PI / 2; g.add(ring);
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.2, 10, 8), new THREE.MeshBasicMaterial({ color: '#ff3355' })); eye.position.z = .52; g.add(eye);
+  } else if (kind === 'roller') {
+    kit.box(g, 1.5, 1.1, 1.6, c, 0, .85, 0);
+    [-1, 1].forEach(sx => { const w = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .3, 14), kit.shiny('#2a2d33')); w.rotation.z = Math.PI / 2; w.position.set(sx * .85, .45, 0); g.add(w); });
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(.24, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffef5a' })); eye.position.set(0, 1, .8); g.add(eye);
+    [-.4, .4].forEach(x => kit.box(g, .12, .5, .12, '#3a3f4b', x, 1.55, 0));
+  } else {
+    kit.box(g, 2.4, 1.8, 1.8, c, 0, 2.7, 0);
+    const eye = new THREE.Mesh(new THREE.BoxGeometry(1.4, .3, .1), new THREE.MeshBasicMaterial({ color: '#ff3355' })); eye.position.set(0, 3, .92); g.add(eye);
+    [-.7, .7].forEach(x => { const l = kit.box(g, .45, 1.8, .45, '#3a3f4b', x, .9, 0); l.userData.leg = x; });
+    [-1.45, 1.45].forEach(x => kit.box(g, .4, 1.2, .4, '#5c6675', x, 2.5, .2));
+  }
+  return { g, c };
+}
+function spawnEnemy() {
+  const late = W.t > 40, r = Math.random();
+  const kind = late && r < .18 ? 'walker' : r < .55 ? 'drone' : 'roller';
+  const { g, c } = makeEnemy(kind);
+  const a = st.yaw + (Math.random() - .5) * 3.4, d = 42 + Math.random() * 10;
+  const x = st.x + Math.sin(a) * d, z = st.z + Math.cos(a) * d, y = kind === 'drone' ? 2.6 + Math.random() * 1.6 : 0;
+  g.position.set(x, y, z); scene.add(g);
+  targets.push({ g, c, w: true, kind, alive: true, y, hp: kind === 'walker' ? 3 : 1, aimY: kind === 'roller' ? .9 : kind === 'walker' ? 2.6 : 0,
+    sp: kind === 'roller' ? 7 + Math.random() * 3 + W.t / 30 : kind === 'drone' ? 5 : 2.6, fire: 2 + Math.random() * 2, ph: Math.random() * 6, flash: 0 });
+}
+const orbGeo = new THREE.SphereGeometry(.38, 12, 10), orbMat = new THREE.MeshBasicMaterial({ color: '#ff4dd2' });
+function playerY() { return st.y + (st.k > .5 ? (rig.mode === 'car' ? 1.2 : 3.2) : 2.4); }
+function fireOrb(t) {
+  const from = t.g.position.clone(); from.y += t.aimY || 0;
+  const to = new THREE.Vector3(st.x + Math.sin(st.yaw) * st.speed * .4, playerY(), st.z + Math.cos(st.yaw) * st.speed * .4);
+  const v = to.sub(from).normalize().multiplyScalar(11);
+  const m = new THREE.Mesh(orbGeo, orbMat); m.position.copy(from); scene.add(m);
+  W.orbs.push({ m, v, life: 4.5 });
+  tones([700, 500], .03, 'triangle', .06);
+}
+function dropHeart(x, z) {
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, depthWrite: false })); m.scale.setScalar(2.4); m.position.set(x, 1.6, z); scene.add(m);
+  W.hearts.push({ m, x, z, t: Math.random() * 6 });
+}
+function hurt() {
+  if (W.inv > 0 || W.over) return;
+  W.life--; W.inv = 1.4; renderHearts();
+  const h = $('hearts'); h.classList.remove('hit'); void h.offsetWidth; h.classList.add('hit');
+  const o = $('hurt'); o.classList.add('show'); setTimeout(() => o.classList.remove('show'), 60);
+  tones([220, 140], .08, 'sawtooth', .16);
+  fx.burst(st.x, playerY(), st.z, ['#ff3355', '#ffffff'], 12);
+  if (W.life <= 0) gameOver();
+}
+function gameOver() {
+  W.over = true; shootHeld = false;
+  fx.burst(st.x, 2, st.z, ['#ff3355', '#ffd23f', '#ffffff'], 40); tones([523, 392, 330, 262], .12, 'triangle', .16);
+  const m = W.world.map, best = (kit.loadSave().mechaBest || {}), d = Math.round(W.dist), b = best[m.id] || 0;
+  if (d > b) { best[m.id] = d; kit.writeSave({ mechaBest: best }); }
+  $('ovMap').textContent = `🗺️ ${m.th} · ${m.en}`; $('ovKills').textContent = hits; $('ovDist').textContent = d;
+  $('ovBest').textContent = d > b ? '🏆 สถิติใหม่ของแผนที่นี้!' : `🏆 สถิติ ${b} ม.`;
+  setTimeout(() => { if (W.over) $('over').classList.add('show'); }, 900);
+}
+$('ovAgain').onclick = () => enterWorld(W.idx);
+$('ovNew').onclick = () => enterWorld();
+$('ovHome').onclick = () => showSelect();
+$('wBtn').onclick = () => { if (state === 'world') enterWorld(); };
+const ePos = new THREE.Vector3();
+function worldStep(dt, time) {
+  const w = W.world; if (!w) return;
+  // solid things (buildings, trees, rocks) push you back
+  if (st.y < 4) { const [nx, nz] = w.push(st.x, st.z, st.k > .5 ? 1.5 : 1); if (Math.hypot(nx - st.x, nz - st.z) > .01) { st.x = nx; st.z = nz; st.speed *= .9; } }
+  w.update(st.x, st.z);
+  stage.sun.position.set(st.x + sun0.x, sun0.y, st.z + sun0.z); stage.sun.target.position.set(st.x, 0, st.z);
+  if (W.over) return;
+  W.t += dt; W.dist += st.speed * dt; $('dist').textContent = Math.round(W.dist);
+  W.inv = Math.max(0, W.inv - dt); rig.root.visible = W.inv <= 0 || Math.floor(time * 14) % 2 === 0;
+  // more and more robots
+  if ((W.spawnT -= dt) <= 0) {
+    W.spawnT = Math.max(.7, 2.3 - W.t / 70);
+    if (targets.length < Math.min(18, 5 + W.t / 12)) spawnEnemy();
+  }
+  if ((W.heartT -= dt) <= 0) { W.heartT = 16 + Math.random() * 10; const a = st.yaw + (Math.random() - .5); dropHeart(st.x + Math.sin(a) * 30, st.z + Math.cos(a) * 30); }
+  const py = playerY();
+  for (let i = targets.length - 1; i >= 0; i--) {
+    const t = targets[i], p = t.g.position;
+    const dx = st.x - p.x, dz = st.z - p.z, L = Math.hypot(dx, dz);
+    if (L > 95) { scene.remove(t.g); targets.splice(i, 1); continue; }
+    t.g.rotation.y = Math.atan2(dx, dz);
+    let mv = t.sp;
+    if (t.kind === 'drone') { if (L < 13) mv = -2; p.y = t.y + Math.sin(time * 2 + t.ph) * .4; }
+    if (t.kind === 'walker') { if (L < 10) mv = 0; t.g.children.forEach(o => { if (o.userData.leg) o.rotation.x = Math.sin(time * 5 + o.userData.leg * 4) * .5; }); }
+    if (L > .1) { p.x += dx / L * mv * dt; p.z += dz / L * mv * dt; }
+    if (t.kind !== 'drone') { const [nx, nz] = w.push(p.x, p.z, 1); p.x = nx; p.z = nz; }
+    if (t.flash > 0) { t.flash -= dt; t.g.scale.setScalar(1.15); } else t.g.scale.setScalar(1);
+    if (t.kind !== 'roller' && L < 34 && (t.fire -= dt) <= 0) { t.fire = (t.kind === 'walker' ? 2.2 : 3.2) + Math.random() * 1.5 - Math.min(1, W.t / 120); fireOrb(t); }
+    // bump into the player
+    ePos.set(p.x, p.y + (t.aimY || 0), p.z);
+    if (L < (t.kind === 'walker' ? 2.6 : 2) && Math.abs(ePos.y - py) < 3) {
+      if (st.k > .9 && st.speed > 6 && t.kind !== 'walker') { t.hp = 1; kill(t); }
+      else { hurt(); t.hp = 1; kill(t); }
+    }
+  }
+  for (let i = W.orbs.length - 1; i >= 0; i--) {
+    const o = W.orbs[i]; o.life -= dt; o.m.position.addScaledVector(o.v, dt);
+    const d = Math.hypot(o.m.position.x - st.x, o.m.position.y - py, o.m.position.z - st.z);
+    let gone = o.life <= 0;
+    if (!gone && st.slash > 0 && d < 4.5) { gone = true; fx.burst(o.m.position.x, o.m.position.y, o.m.position.z, ['#ff4dd2', '#ffffff'], 6); }
+    else if (!gone && d < 1.5) { gone = true; hurt(); }
+    if (gone) { scene.remove(o.m); W.orbs.splice(i, 1); }
+  }
+  for (let i = W.hearts.length - 1; i >= 0; i--) {
+    const h = W.hearts[i]; h.t += dt; h.m.position.y = 1.6 + Math.sin(h.t * 3) * .3;
+    const d = Math.hypot(h.x - st.x, h.z - st.z);
+    if (d < 2.8) {
+      scene.remove(h.m); W.hearts.splice(i, 1);
+      if (W.life < 10) { W.life++; renderHearts(); }
+      tones([660, 880, 1320], .05, 'triangle', .14); fx.burst(h.x, 2, h.z, ['#ff3355', '#ff8fbf', '#ffffff'], 14);
+    } else if (d > 100) { scene.remove(h.m); W.hearts.splice(i, 1); }
+  }
+}
 
 // ── animation ──
 const pops = [];
@@ -496,14 +695,14 @@ function poseRig(dt, time) {
 }
 stage.start((dt, time) => {
   if (rig) {
-    if (state === 'play') {
+    if (state === 'play' || state === 'world') {
       const kStep = dt / 1.1;
       st.k = st.kTo > st.k ? Math.min(st.kTo, st.k + kStep) : Math.max(st.kTo, st.k - kStep);
       // move relative to the camera
       camera.getWorldDirection(camF); camF.y = 0; camF.normalize();
       const right = tmp.set(-camF.z, 0, camF.x);
       const mx = (joy.x * right.x + joy.y * camF.x), mz = (joy.x * right.z + joy.y * camF.z);
-      const want = Math.hypot(mx, mz);
+      const want = state === 'world' && W.over ? 0 : Math.hypot(mx, mz);
       const s = statsOf(cfgOf(pickId)).speed;
       const top = (st.k > .5 ? (rig.mode === 'car' ? 15 : 13) : 5.5) * (.7 + s * .05) * (st.boost > 0 && st.k > .5 ? 1.9 : 1);
       st.moving = want > .15 && !busy();
@@ -515,11 +714,15 @@ stage.start((dt, time) => {
       } else st.speed = lerp(st.speed, 0, dt * 5);
       if (st.boost > 0 && st.k > .5) st.speed = Math.max(st.speed, top * .9);
       st.x += Math.sin(st.yaw) * st.speed * dt; st.z += Math.cos(st.yaw) * st.speed * dt;
-      const L = Math.hypot(st.x, st.z), lim = ARENA - 1.5;
-      if (L > lim) { st.x *= lim / L; st.z *= lim / L; }
+      if (state === 'play') {
+        const L = Math.hypot(st.x, st.z), lim = ARENA - 1.5;
+        if (L > lim) { st.x *= lim / L; st.z *= lim / L; }
+        // the transform is finished → off to the open world!
+        if (st.k >= 1 && st.kTo === 1 && !W.going) { W.going = true; big('OPEN WORLD!', 1200); tones([392, 523, 659, 784, 1047], .08, 'square', .14); setTimeout(() => { W.going = false; if (state === 'play') enterWorld(); }, 1100); }
+      } else worldStep(dt, time);
       // jump (robot)
       if (st.y > 0 || st.vy > 0) {
-        st.vy -= 26 * dt; st.y += st.vy * dt;
+        st.vy -= 26 * (state === 'world' ? W.grav : 1) * dt; st.y += st.vy * dt;
         if (st.y <= 0) {
           st.y = 0; st.vy = 0;
           fx.burst(st.x, .3, st.z, ['#ffffff', '#cfd8e3', '#ffd23f'], 20); tones([90, 60], .06, 'square', .16);
@@ -527,10 +730,11 @@ stage.start((dt, time) => {
         }
       }
       // ram / fly into things in a vehicle
+      if (shootHeld && (shootCd -= dt) <= 0) { shoot(); shootCd = .28; }
       if (st.k > .9 && st.speed > 3) targets.forEach(t => {
         if (!t.alive) return;
         const dy = t.g.position.y - (rig.mode === 'car' ? .6 : 3.2);
-        if (Math.hypot(t.g.position.x - st.x, t.g.position.z - st.z) < 2.4 && Math.abs(dy) < 2.2) kill(t);
+        if (Math.hypot(t.g.position.x - st.x, t.g.position.z - st.z) < 2.4 && Math.abs(dy) < 2.2) { t.hp = 1; kill(t); }
       });
       st.aim -= dt; st.slash = Math.max(0, st.slash - dt); st.boost -= dt; st.spinT = Math.max(0, st.spinT - dt);
       rig.root.position.set(st.x, st.y, st.z);
@@ -547,8 +751,8 @@ stage.start((dt, time) => {
   }
   for (let i = beams.length - 1; i >= 0; i--) { const b = beams[i]; b.t -= dt; b.m.material.opacity = Math.max(0, b.t / .28); if (b.t <= 0) { scene.remove(b.m); b.m.geometry.dispose(); beams.splice(i, 1); } }
   for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i]; p.t = Math.min(1, p.t + dt * 4); p.o.scale.setScalar(.85 + .15 * p.t + Math.sin(p.t * Math.PI) * .08); if (p.t >= 1) pops.splice(i, 1); }
-  targets.forEach(t => { if (!t.alive) return; if (!t.crate) { t.g.position.y = t.y + Math.sin(time * 2 + t.ph) * .35; t.g.rotation.y = time + t.ph; } });
-  floaters.update(dt, time);
+  targets.forEach(t => { if (!t.alive || t.w) return; if (!t.crate) { t.g.position.y = t.y + Math.sin(time * 2 + t.ph) * .35; t.g.rotation.y = time + t.ph; } });
+  if (state !== 'world') floaters.update(dt, time);
   fx.update(dt);
 });
 
@@ -556,7 +760,7 @@ camera.position.set(0, 7, 16); controls.target.set(0, 2.6, 0);
 showSelect();
 
 // test hooks
-window.__robot = { mecha, state: () => state, st, rig: () => rig, cursor, choose, startPlay, openGarage, shoot, slash, boost, transform, targets, joy, hits: () => hits, wave: () => wave, custom: () => custom, thumbs };
+window.__robot = { W, mw, enterWorld, leaveWorld, spawnEnemy, hurt, mecha, state: () => state, st, rig: () => rig, cursor, choose, startPlay, openGarage, shoot, slash, boost, transform, targets, joy, hits: () => hits, wave: () => wave, custom: () => custom, thumbs };
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');   // a slow connection may have shown it already
 </script>

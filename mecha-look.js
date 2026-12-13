@@ -1,6 +1,6 @@
 /* =========================================================
    mecha-look.js — the giant robots of the Robot Factory (v3.10)
-   ES module:  import { MechaLook } from './mecha-look.js?v=3.10';
+   ES module:  import { MechaLook } from './mecha-look.js?v=3.11';
                const mecha = MechaLook(THREE, kit);
    Every design here is original (no real show's robots, names or logos): two families,
      🛡️ MECHA     armoured knights with V-fins, visors, shields, beam sabers and thruster packs (they turn into jets)
@@ -385,7 +385,9 @@ export function MechaLook(THREE, kit) {
   ];
 
   // 20 ready robots (part numbers are indexes into PARTS[slot]: 0–9 mecha, 10–19 transform)
-  const R = (id, en, th, scheme, head, chest, arms, legs, back, power, speed, armor) => ({ id, en, th, scheme, parts: { head, chest, arms, legs, back }, power, speed, armor });
+  const R = (id, en, th, scheme, head, chest, arms, legs, back, power, speed, armor, car) => ({ id, en, th, scheme, parts: { head, chest, arms, legs, back }, power, speed, armor, car });
+  // car looks (v3.11): each car-bot turns into its own kind of car; a custom robot gets one from its back part
+  M.CARS = ['sport', 'muscle', 'truck', 'dozer', 'police', 'racer', 'tanker', 'rally', 'roadster', 'fire'];
   M.PRESETS = [
     R('nova',    'NOVA STRIKER',   'โนวา สไตรเกอร์',   'hero',    0, 0, 0, 0, 0, 7, 7, 7),
     R('azure',   'AZURE KNIGHT',   'อัศวินฟ้าคราม',     'frost',   5, 8, 9, 8, 6, 6, 6, 9),
@@ -397,17 +399,32 @@ export function MechaLook(THREE, kit) {
     R('samurai', 'JADE SAMURAI',   'ซามูไรหยก',          'sea',     6, 4, 3, 3, 5, 9, 7, 7),
     R('spartan', 'SUN SPARTAN',    'สปาร์ตันสุริยะ',     'fire',    7, 0, 7, 4, 1, 8, 7, 7),
     R('owl',     'FROST OWL',      'นกฮูกน้ำแข็ง',       'frost',   8, 3, 1, 2, 9, 6, 8, 6),
-    R('blazer',  'ROAD BLAZER',    'โรดเบลเซอร์',        'crimson', 11, 11, 10, 10, 11, 7, 9, 6),
-    R('wolf',    'TURBO WOLF',     'หมาป่าเทอร์โบ',      'steel',   14, 15, 11, 12, 15, 8, 8, 7),
-    R('highway', 'HIGHWAY HERO',   'ฮีโร่ทางด่วน',       'hero',    10, 10, 15, 18, 10, 7, 8, 8),
-    R('dozer',   'DOZER MAX',      'โดเซอร์แม็กซ์',      'gold',    12, 12, 13, 16, 18, 10, 3, 10),
-    R('patrol',  'SIREN PATROL',   'สายตรวจไซเรน',       'police',  16, 14, 10, 10, 12, 7, 9, 7),
-    R('hornet',  'NITRO HORNET',   'แตนไนโตร',           'lime',    17, 17, 19, 19, 14, 8, 10, 5),
-    R('tanker',  'SKY TANKER',     'สกายแทงเกอร์',       'sea',     18, 18, 17, 11, 19, 9, 5, 9),
-    R('storm',   'STORM RACER',    'สตอร์มเรเซอร์',      'night',   19, 19, 16, 15, 11, 7, 10, 6),
-    R('sunset',  'SUNSET ROADSTER','โรดสเตอร์แสงอาทิตย์', 'sunset', 15, 13, 14, 13, 13, 7, 9, 6),
-    R('rescue',  'RESCUE TITAN',   'ไททันกู้ภัย',        'fire',    13, 16, 12, 17, 16, 8, 6, 9),
+    R('blazer',  'ROAD BLAZER',    'โรดเบลเซอร์',        'crimson', 11, 11, 10, 10, 11, 7, 9, 6, 'sport'),
+    R('wolf',    'TURBO WOLF',     'หมาป่าเทอร์โบ',      'steel',   14, 15, 11, 12, 15, 8, 8, 7, 'muscle'),
+    R('highway', 'HIGHWAY HERO',   'ฮีโร่ทางด่วน',       'hero',    10, 10, 15, 18, 10, 7, 8, 8, 'truck'),
+    R('dozer',   'DOZER MAX',      'โดเซอร์แม็กซ์',      'gold',    12, 12, 13, 16, 18, 10, 3, 10, 'dozer'),
+    R('patrol',  'SIREN PATROL',   'สายตรวจไซเรน',       'police',  16, 14, 10, 10, 12, 7, 9, 7, 'police'),
+    R('hornet',  'NITRO HORNET',   'แตนไนโตร',           'lime',    17, 17, 19, 19, 14, 8, 10, 5, 'racer'),
+    R('tanker',  'SKY TANKER',     'สกายแทงเกอร์',       'sea',     18, 18, 17, 11, 19, 9, 5, 9, 'tanker'),
+    R('storm',   'STORM RACER',    'สตอร์มเรเซอร์',      'night',   19, 19, 16, 15, 11, 7, 10, 6, 'rally'),
+    R('sunset',  'SUNSET ROADSTER','โรดสเตอร์แสงอาทิตย์', 'sunset', 15, 13, 14, 13, 13, 7, 9, 6, 'roadster'),
+    R('rescue',  'RESCUE TITAN',   'ไททันกู้ภัย',        'fire',    13, 16, 12, 17, 16, 8, 6, 9, 'fire'),
   ];
+
+
+  // ── the extra bits for each kind of car (added to the vehicle group; the robot's back is the roof, about y 2) ──
+  const CARKIT = {
+    sport(v, P) { [-1, 1].forEach(s => B(v, .14, .5, 4.2, P.C, s * 1.32, .95, .1)); B(v, 2.8, .1, .7, P.D, 0, 2.35, -2.5); [-1, 1].forEach(s => B(v, .1, .45, .1, P.D, s * 1, 2.1, -2.5)); },
+    muscle(v, P) { B(v, 1, .35, 1.1, P.D, 0, 1.6, 2.1); B(v, .7, .1, .1, glow('#ffb23d'), 0, 1.7, 2.66); [-1, 1].forEach(s => C(v, .14, .9, CHROME, s * .7, .7, -2.9, 'z')); },
+    truck(v, P) { [-1, 1].forEach(s => { C(v, .16, 2.6, CHROME, s * 1.35, 2.2, .9); C(v, .2, .2, metal('#333'), s * 1.35, 3.5, .9); }); B(v, 2.9, .5, .4, CHROME, 0, .9, 2.85); [-1, 1].forEach(s => B(v, .5, .3, .08, glow('#fff3c4'), s * .9, 1.4, 2.9)); },
+    dozer(v, P) { B(v, 3.6, 1.3, .25, P.Y, 0, .95, 3.25, -.25); [-1, 1].forEach(s => B(v, .2, .2, 1, P.D, s * 1.2, .9, 2.7)); C(v, .2, .3, glow('#ffb23d'), 0, 2.35, .4); },
+    police(v, P) { B(v, 1.6, .16, .4, P.D, 0, 2.3, .3); B(v, .6, .2, .34, glow('#ff2f4a'), -.42, 2.44, .3); B(v, .6, .2, .34, glow('#2f8cff'), .42, 2.44, .3); [-1, 1].forEach(s => B(v, .06, .4, 3.6, glow('#ffffff'), s * 1.33, 1.05, 0)); },
+    racer(v, P) { B(v, 3.2, .12, .9, P.C, 0, 2.7, -2.6); [-1, 1].forEach(s => B(v, .12, .9, .9, P.D, s * 1.4, 2.25, -2.6)); B(v, 2.6, .1, .8, P.D, 0, .35, 3); [-1, 1].forEach(s => B(v, .1, .18, 4.4, glow(P.s.E), s * 1.2, .25, 0)); },
+    tanker(v, P) { C(v, .95, 2.6, CHROME, 0, 2.75, -1.4, 'z', 20); [-1.4, -.2].forEach(z => C(v, 1, .1, P.C, 0, 2.75, z - .4, 'z', 20)); B(v, .6, .2, .6, P.D, 0, 3.75, -1.4); },
+    rally(v, P) { B(v, 2, .12, 1, P.D, 0, 2.3, .4); [-.75, -.25, .25, .75].forEach(x => S(v, .17, glow('#fff3a0'), x, 2.42, .95)); [-1, 1].forEach(s => B(v, .5, .5, .06, P.D, s * 1.45, .5, -2.4)); },
+    roadster(v, P) { [-1, 1].forEach(s => { S(v, .3, CHROME, s * .85, 1.25, 2.55); S(v, .2, glow('#fff3c4'), s * .85, 1.25, 2.72); }); B(v, 2.4, .5, .08, GLASS, 0, 2.2, 1.4, -.5); B(v, 2.8, .2, .2, CHROME, 0, .55, 2.8); },
+    fire(v, P) { [-1, 1].forEach(s => B(v, .1, .1, 4.4, metal('#c9ccd2'), s * .5, 2.45, -.4)); for (let i = 0; i < 8; i++) B(v, 1.05, .08, .08, metal('#c9ccd2'), 0, 2.45, -2.4 + i * .55); B(v, .6, .22, .3, glow('#ff2f4a'), -.4, 2.35, 1.6); B(v, .6, .22, .3, glow('#ff2f4a'), .4, 2.35, 1.6); },
+  };
 
   // ════════════════ build a whole robot ════════════════
   M.palette = function (sid) {
@@ -442,6 +459,9 @@ export function MechaLook(THREE, kit) {
       B(veh, 2.4, .45, .35, P.B, 0, .75, 2.55); [-1, 1].forEach(s => B(veh, .45, .2, .06, glow('#fff3c4'), s * .75, .82, 2.74));
       B(veh, 2.3, .12, .55, P.C, 0, 1.95, -2.35); [-1, 1].forEach(s => B(veh, .1, .5, .1, P.D, s * .8, 1.72, -2.35));
       [-1, 1].forEach(s => B(veh, .3, .14, .06, glow('#ff3344'), s * .8, 1.05, -2.62));
+      const car = cfg.car || M.CARS[(cfg.parts.back ?? 0) % 10];
+      CARKIT[car](veh, P);
+      veh.userData.car = car;
     } else {
       [-1, 1].forEach(s => { B(veh, 2.6, .12, 1.7, P.A, s * 2.2, 3.05, -.2, 0, s * .25, 0); B(veh, 1.6, .13, .3, P.C, s * 2.4, 3.06, .45, 0, s * .25, 0); B(veh, .12, 1.1, .9, P.B, s * .7, 3.9, -2.2, 0, 0, s * .3); });
     }
