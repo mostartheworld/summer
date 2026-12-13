@@ -9,13 +9,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&family=Noto+Sans+TC:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.11">
+<link rel="stylesheet" href="world-theme.css?v=3.12">
 <style>
   .w-mode { font-size: 13px; }
+  /* v3.12: 9 lessons → two rows of buttons on narrow screens */
+  .w-modes { grid-auto-flow: row; grid-template-columns: repeat(9, 1fr); }
+  @media (max-width: 760px) { .w-modes { grid-template-columns: repeat(5, 1fr); } .w-mode { min-height: 54px; } }
+  .w-caption { font-size: 22px; }
+  .w-caption .py { font: 700 30px Fredoka, sans-serif; color: #c2410c; }
+  .w-caption .en { font: 700 30px Fredoka, sans-serif; color: #1d6fd8; }
+  .w-caption .zh { font-size: 30px; }
   /* quiz answers */
   #answers { display: none; gap: 10px; }
   #answers.show { display: flex; }
-  #answers .w-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 22px; min-height: 64px; }
+  #answers .w-btn { flex: 1 1 0; min-width: 0; padding: 0 8px; font-size: 24px; min-height: 68px; font-family: Fredoka, 'Noto Sans Thai', 'Noto Sans TC', sans-serif; }
   #answers .w-btn.ok { background: #2fb36a; box-shadow: 0 6px 0 #1f8a4f; color: #fff; }
   #answers .w-btn.no { background: #e5d9c4; box-shadow: 0 6px 0 #cbbda4; color: #fff; }
   .qnum { font-weight: 900; color: var(--orange-dark); }
@@ -67,8 +74,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.11"></script>
-<script src="world-kit.js?v=3.11"></script>
+<script src="voice-kit.js?v=3.12"></script>
+<script src="world-kit.js?v=3.12"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -94,34 +101,85 @@ kit.bindFadeLinks();
 const fx = kit.createConfetti(scene);
 const floaters = kit.createFloaters(scene, { count: 16, radius: 15, spread: 10, y0: -2 });
 
-// ── Words ── (zh = Traditional characters, py = pinyin, th = Thai meaning)
+// ── Words ── (zh = Traditional characters, py = pinyin, en = English, th = Thai, em = picture)
+// v3.12: the Grade 1 (ป.1) Chinese topics: greetings, me & family, numbers, colours, animals, body, food, school.
+// The child can't read the characters yet, so every lantern shows the pinyin and the English in big letters.
+const W = (list) => list.map(([zh, py, en, th, em, o]) => Object.assign({ zh, py, en, th, em }, o || {}));
 const WORDS = {
-  hello:  [
-    { zh: '你好', py: 'Nǐ hǎo', th: 'สวัสดี' },
-    { zh: '謝謝', py: 'Xiè xiè', th: 'ขอบคุณ' },
-    { zh: '再見', py: 'Zài jiàn', th: 'ลาก่อน' },
-    { zh: '我愛你', py: 'Wǒ ài nǐ', th: 'ฉันรักเธอ' },
-    { zh: '夏天', py: 'Xià tiān', th: 'ฤดูร้อน · Summer', gold: true },
-  ],
-  family: [
-    { zh: '媽媽', py: 'Mā ma', th: 'แม่' },
-    { zh: '爸爸', py: 'Bà ba', th: 'พ่อ' },
-  ],
-  numbers: ['一 Yī หนึ่ง', '二 Èr สอง', '三 Sān สาม', '四 Sì สี่', '五 Wǔ ห้า', '六 Liù หก', '七 Qī เจ็ด', '八 Bā แปด', '九 Jiǔ เก้า', '十 Shí สิบ']
-    .map((s, i) => { const [zh, py, th] = s.split(' '); return { zh, py, th, n: i + 1 }; }),
+  hello: W([
+    ['你好', 'Nǐ hǎo', 'Hello', 'สวัสดี', '👋'],
+    ['老師好', 'Lǎoshī hǎo', 'Hello, teacher', 'สวัสดีคุณครู', '👩‍🏫'],
+    ['早安', 'Zǎo ān', 'Good morning', 'อรุณสวัสดิ์', '🌅'],
+    ['謝謝', 'Xièxie', 'Thank you', 'ขอบคุณ', '🙏'],
+    ['不客氣', 'Bú kèqi', "You're welcome", 'ไม่เป็นไร ยินดี', '😊'],
+    ['對不起', 'Duìbuqǐ', 'Sorry', 'ขอโทษ', '🙇'],
+    ['沒關係', 'Méi guānxi', "It's OK", 'ไม่เป็นไร', '👌'],
+    ['再見', 'Zàijiàn', 'Goodbye', 'ลาก่อน', '👋'],
+    ['我愛你', 'Wǒ ài nǐ', 'I love you', 'ฉันรักเธอ', '❤️'],
+    ['夏天', 'Xiàtiān', 'Summer', 'ฤดูร้อน', '☀️', { gold: true }],
+  ]),
+  family: W([
+    ['我', 'Wǒ', 'Me', 'ฉัน', '🙋'],
+    ['媽媽', 'Māma', 'Mom', 'แม่', '👩'],
+    ['爸爸', 'Bàba', 'Dad', 'พ่อ', '👨'],
+    ['哥哥', 'Gēge', 'Big brother', 'พี่ชาย', '👦'],
+    ['姐姐', 'Jiějie', 'Big sister', 'พี่สาว', '👧'],
+    ['弟弟', 'Dìdi', 'Little brother', 'น้องชาย', '👶'],
+    ['妹妹', 'Mèimei', 'Little sister', 'น้องสาว', '👶'],
+    ['爺爺', 'Yéye', 'Grandpa', 'ปู่', '👴'],
+    ['奶奶', 'Nǎinai', 'Grandma', 'ย่า', '👵'],
+  ]),
+  numbers: ['一 Yī one หนึ่ง', '二 Èr two สอง', '三 Sān three สาม', '四 Sì four สี่', '五 Wǔ five ห้า', '六 Liù six หก', '七 Qī seven เจ็ด', '八 Bā eight แปด', '九 Jiǔ nine เก้า', '十 Shí ten สิบ']
+    .map((s, i) => { const [zh, py, en, th] = s.split(' '); return { zh, py, en, th, n: i + 1 }; }),
+  colors: W([
+    ['紅色', 'Hóngsè', 'Red', 'สีแดง', '', { col: '#e0283f' }],
+    ['橙色', 'Chéngsè', 'Orange', 'สีส้ม', '', { col: '#ff8a1f' }],
+    ['黃色', 'Huángsè', 'Yellow', 'สีเหลือง', '', { col: '#ffd23f' }],
+    ['綠色', 'Lǜsè', 'Green', 'สีเขียว', '', { col: '#2fb36a' }],
+    ['藍色', 'Lánsè', 'Blue', 'สีน้ำเงิน', '', { col: '#2f6fe0' }],
+    ['紫色', 'Zǐsè', 'Purple', 'สีม่วง', '', { col: '#8a4fd8' }],
+    ['粉紅色', 'Fěnhóngsè', 'Pink', 'สีชมพู', '', { col: '#ff8fbf' }],
+    ['白色', 'Báisè', 'White', 'สีขาว', '', { col: '#f4f6fa' }],
+    ['黑色', 'Hēisè', 'Black', 'สีดำ', '', { col: '#2a2d33' }],
+  ]),
+  animals: W([
+    ['貓', 'Māo', 'Cat', 'แมว', '🐱'], ['狗', 'Gǒu', 'Dog', 'หมา', '🐶'], ['魚', 'Yú', 'Fish', 'ปลา', '🐟'],
+    ['鳥', 'Niǎo', 'Bird', 'นก', '🐦'], ['兔子', 'Tùzi', 'Rabbit', 'กระต่าย', '🐰'], ['馬', 'Mǎ', 'Horse', 'ม้า', '🐴'],
+    ['牛', 'Niú', 'Cow', 'วัว', '🐮'], ['熊貓', 'Xióngmāo', 'Panda', 'แพนด้า', '🐼'], ['老虎', 'Lǎohǔ', 'Tiger', 'เสือ', '🐯'], ['大象', 'Dàxiàng', 'Elephant', 'ช้าง', '🐘'],
+  ]),
+  body: W([
+    ['頭', 'Tóu', 'Head', 'หัว', '🙂'], ['眼睛', 'Yǎnjing', 'Eyes', 'ตา', '👀'], ['耳朵', 'Ěrduo', 'Ears', 'หู', '👂'],
+    ['鼻子', 'Bízi', 'Nose', 'จมูก', '👃'], ['嘴巴', 'Zuǐba', 'Mouth', 'ปาก', '👄'], ['手', 'Shǒu', 'Hand', 'มือ', '✋'], ['腳', 'Jiǎo', 'Foot', 'เท้า', '🦶'],
+  ]),
+  food: W([
+    ['蘋果', 'Píngguǒ', 'Apple', 'แอปเปิล', '🍎'], ['香蕉', 'Xiāngjiāo', 'Banana', 'กล้วย', '🍌'], ['西瓜', 'Xīguā', 'Watermelon', 'แตงโม', '🍉'],
+    ['葡萄', 'Pútao', 'Grapes', 'องุ่น', '🍇'], ['橘子', 'Júzi', 'Orange', 'ส้ม', '🍊'], ['米飯', 'Mǐfàn', 'Rice', 'ข้าวสวย', '🍚'],
+    ['水', 'Shuǐ', 'Water', 'น้ำ', '💧'], ['牛奶', 'Niúnǎi', 'Milk', 'นม', '🥛'],
+  ]),
+  school: W([
+    ['學校', 'Xuéxiào', 'School', 'โรงเรียน', '🏫'], ['老師', 'Lǎoshī', 'Teacher', 'คุณครู', '👩‍🏫'], ['學生', 'Xuésheng', 'Student', 'นักเรียน', '🧒'],
+    ['朋友', 'Péngyou', 'Friend', 'เพื่อน', '🤝'], ['書', 'Shū', 'Book', 'หนังสือ', '📖'], ['筆', 'Bǐ', 'Pen', 'ปากกา', '🖊️'], ['書包', 'Shūbāo', 'School bag', 'กระเป๋านักเรียน', '🎒'],
+  ]),
 };
-const QUIZ = [
-  { q: 'คำว่า 你好 อ่านว่าอะไร?', zh: '你好', options: ['Nǐ hǎo', 'Xiè xiè', 'Zài jiàn'], answer: 0 },
-  { q: 'คำว่า 謝謝 แปลว่าอะไร?', zh: '謝謝', options: ['สวัสดี', 'ขอบคุณ', 'ลาก่อน'], answer: 1 },
-  { q: 'เลข 五 คือเลขอะไร?', zh: '五', options: ['3', '5', '8'], answer: 1 },
-  { q: 'คำว่า 媽媽 หมายถึงใคร?', zh: '媽媽', options: ['พ่อ', 'แม่', 'พี่สาว'], answer: 1 },
-  { q: 'เลข 八 อ่านว่าอะไร?', zh: '八', options: ['Bā', 'Liù', 'Qī'], answer: 0 },
-  { q: 'คำว่า 我愛你 แปลว่าอะไร?', zh: '我愛你', options: ['ขอบคุณ', 'ฉันรักเธอ', 'สวัสดี'], answer: 1 },
-  { q: 'คำว่า 再見 แปลว่าอะไร?', zh: '再見', options: ['ลาก่อน', 'สวัสดี', 'แม่'], answer: 0 },
-  { q: 'คำว่า 爸爸 หมายถึงใคร?', zh: '爸爸', options: ['แม่', 'น้อง', 'พ่อ'], answer: 2 },
-  { q: 'เลข 三 คือเลขอะไร?', zh: '三', options: ['1', '3', '10'], answer: 1 },
-  { q: 'คำว่า 夏天 คือชื่อใครเอ่ย?', zh: '夏天', options: ['Summer', 'แม่', 'พ่อ'], answer: 0 },
-];
+// ── Quiz: 10 questions picked at random from every lesson (read it / what does it mean / which one is it) ──
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function makeQuiz() {
+  const cats = Object.keys(WORDS), qs = [];
+  const used = new Set();
+  while (qs.length < 10) {
+    const cat = cats[Math.floor(Math.random() * cats.length)], list = WORDS[cat];
+    const w = list[Math.floor(Math.random() * list.length)];
+    if (used.has(w.zh)) continue; used.add(w.zh);
+    const others = shuffle(list.filter(x => x !== w)).slice(0, 2), opts = shuffle([w, ...others]);
+    const kind = Math.floor(Math.random() * 3);
+    const mean = x => `${x.em ? x.em + ' ' : ''}${x.en}`;
+    if (kind === 0) qs.push({ q: `${w.zh} อ่านว่าอะไร?`, zh: w.zh, lan: { ...w, py: '?' }, options: opts.map(x => x.py), answer: opts.indexOf(w) });
+    else if (kind === 1) qs.push({ q: `${w.zh} (${w.py}) แปลว่าอะไร?`, zh: w.zh, lan: w, options: opts.map(mean), answer: opts.indexOf(w), thAns: w.th });
+    else qs.push({ q: `ข้อไหนคือ "${w.en}" · ${w.th}?`, zh: w.zh, lan: { zh: '?', py: '?', en: w.en, th: w.th, em: w.em }, options: opts.map(x => `${x.zh} ${x.py}`), answer: opts.indexOf(w) });
+  }
+  return qs;
+}
+let QUIZ = makeQuiz();
 
 // ── Speech: Chinese words in a zh-TW voice; Thai captions in the usual Thai voice ──
 function sayZh(text) {
@@ -169,25 +227,28 @@ const ZH_FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
 function faceTexture(w) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 300;
   const g = c.getContext('2d');
-  g.fillStyle = w.gold ? '#f4c430' : '#e0283f'; g.fillRect(0, 0, 256, 300);
-  g.strokeStyle = 'rgba(255,230,150,.9)'; g.lineWidth = 8; g.strokeRect(14, 14, 228, 272);
-  g.fillStyle = w.gold ? '#7a1020' : '#fff6d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const bg = lanternCol(w), light = new THREE.Color(bg).getHSL({}).l > .6;
+  g.fillStyle = bg; g.fillRect(0, 0, 256, 300);
+  g.strokeStyle = light ? 'rgba(120,80,20,.6)' : 'rgba(255,230,150,.9)'; g.lineWidth = 8; g.strokeRect(14, 14, 228, 272);
+  g.fillStyle = light ? '#5a1020' : '#fff6d8'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const n = [...w.zh].length;
-  g.font = `700 ${n >= 3 ? 76 : n === 2 ? 104 : 150}px ${ZH_FONT}`;
-  if (n === 3) { g.fillText(w.zh, 128, 128); }
-  else if (n === 2) { g.fillText(w.zh, 128, 128); }
-  else g.fillText(w.zh, 128, 135);
-  g.font = '700 34px "Fredoka",sans-serif';
-  g.fillText(w.py, 128, 250);
+  g.font = `700 ${n >= 3 ? 64 : n === 2 ? 88 : 120}px ${ZH_FONT}`;
+  g.fillText(w.zh, 128, 105);
+  // v3.12: the pinyin big on a white strip (the child reads this, not the characters yet)
+  g.fillStyle = '#fffdf5'; g.fillRect(14, 196, 228, 90);
+  g.fillStyle = '#c2410c'; let fs = 62; g.font = `700 ${fs}px "Fredoka",sans-serif`;
+  while (g.measureText(w.py).width > 216 && fs > 30) { fs -= 2; g.font = `700 ${fs}px "Fredoka",sans-serif`; }
+  g.fillText(w.py, 128, 243);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+const lanternCol = w => w.col || (w.gold ? '#f4c430' : '#e0283f');
 // A lantern: stepped red body, gold caps, tassel; the word is on the front. Origin = where it hangs.
 function makeLantern(w, size = 1) {
   const g = new THREE.Group(), sway = new THREE.Group();
   g.add(sway);
-  const col = w.gold ? '#f4c430' : '#e0283f';
-  const mat = new THREE.MeshLambertMaterial({ color: col, emissive: '#ff9a3c', emissiveIntensity: 0 });
+  const col = lanternCol(w);
+  const mat = new THREE.MeshLambertMaterial({ color: col, emissive: w.col ? col : '#ff9a3c', emissiveIntensity: 0 });
   const part = (sx, sy, sz, y) => { const m = new THREE.Mesh(kit.UNIT, mat); m.scale.set(sx, sy, sz); m.position.y = y; m.castShadow = true; sway.add(m); return m; };
   box(sway, .06, .5, .06, '#3b2a1a', 0, -.25, 0, false);                      // cord
   box(sway, 1, .22, 1, '#f4c430', 0, -.6, 0);                                 // top cap
@@ -209,6 +270,11 @@ const MODES = {
   hello:   { em: '👋', th: 'ทักทาย' },
   family:  { em: '👨‍👩‍👦', th: 'ครอบครัว' },
   numbers: { em: '🔢', th: 'ตัวเลข' },
+  colors:  { em: '🎨', th: 'สี' },
+  animals: { em: '🐼', th: 'สัตว์' },
+  body:    { em: '👀', th: 'ร่างกาย' },
+  food:    { em: '🍎', th: 'อาหาร' },
+  school:  { em: '🎒', th: 'โรงเรียน' },
   quiz:    { em: '🎮', th: 'ทดสอบ' },
 };
 let mode = null;
@@ -217,12 +283,13 @@ let lanterns = [];
 
 // Two poles with a rope per row; lanterns hang from it. rows = [[words…], …] top to bottom.
 let box3 = { w: 10, top: 8, bottom: 0 };   // how much space the lanterns take (for the camera)
+const fit = (sp, max) => { if (sp.scale.x > max) sp.scale.multiplyScalar(max / sp.scale.x); };   // long words shrink to fit under their lantern
 function hangRows(rows) {
   street.clear(); lanterns = [];
-  const dots = rows.some(r => r.some(w => w.n)), step = dots ? 4.8 : 4.4, base = dots ? 5.1 : 4.6;
-  box3 = { w: 0, top: base + (rows.length - 1) * step + .5, bottom: 0 };
+  const dots = rows.some(r => r.some(w => w.n)), step = dots ? 5.9 : 5.3, base = dots ? 6 : 5.4;
+  box3 = { w: 0, top: base + (rows.length - 1) * step + .5, bottom: dots ? -.4 : 0 };
   rows.forEach((row, r) => {
-    const y = base + (rows.length - 1 - r) * step, gap = 2.9, size = 1;
+    const y = base + (rows.length - 1 - r) * step, gap = 3.3, size = 1;
     box3.w = Math.max(box3.w, (row.length - 1) * gap + 3.4);
     const half = (row.length - 1) * gap / 2 + 1.6;
     [-half, half].forEach(x => box(street, .3, y + .2, .3, '#8b5a3c', x, (y + .2) / 2, 0));
@@ -232,12 +299,14 @@ function hangRows(rows) {
       L.position.set(-((row.length - 1) * gap) / 2 + i * gap, y, 0);
       L.userData.drop = 1 + i * .12 + r * .3;   // lanterns slide down onto the rope one by one
       street.add(L); lanterns.push(L);
+      // v3.12: English big (blue), Thai under it
+      if (w.en) { const en = kit.labelSprite(`${w.em ? w.em + ' ' : ''}${w.en}`, .78, { bg: '#1d6fd8', fg: '#ffffff' }); en.position.set(L.position.x, y - 3.85 * size, .6); fit(en, 3.1); street.add(en); }
       const lab = kit.labelSprite(w.th, .5);
-      lab.position.set(L.position.x, y - 3.85 * size, .6); street.add(lab);
+      lab.position.set(L.position.x, y - (w.en ? 4.7 : 3.85) * size, .6); fit(lab, 3.1); street.add(lab);
       if (w.n) {                                                              // number lanterns: dots to count
         const per = Math.min(w.n, 5), dots = new THREE.Group();
         for (let k = 0; k < w.n; k++) box(dots, .26, .26, .26, '#f4c430', (k % per - (per - 1) / 2) * .34, -Math.floor(k / per) * .34, 0, false);
-        dots.position.set(L.position.x, y - 4.45 * size, .6); street.add(dots);
+        dots.position.set(L.position.x, y - 5.3 * size, .6); street.add(dots);
       }
     });
   });
@@ -247,8 +316,8 @@ function tapLantern(L) {
   const w = L.userData.w;
   L.userData.glow = 1; L.userData.swing = 1;
   sayZh(w.zh);
-  caption(`<span class="zh">${w.zh}</span> · ${w.py} · ${w.th}`, false, 4000);
-  setTimeout(() => kit.speak(w.th.split('·')[0]), 1300);   // then the Thai meaning
+  caption(`<span class="zh">${w.zh}</span> <span class="py">${w.py}</span> = ${w.em ? w.em + ' ' : ''}<span class="en">${w.en}</span> · ${w.th}`, false, 4500);
+  setTimeout(() => kit.speak(w.th), 1300);   // then the Thai meaning
   kit.tones([660, 880], .05, 'triangle', .1);
   fx.burst(...L.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -1.5, 1)).toArray(), ['#f4c430', '#ff9a3c', '#ffffff'], 10);
   if (w.zh === '夏天') setTimeout(() => caption('夏天 แปลว่าฤดูร้อน เหมือนชื่อ Summer เลย! ☀️', true, 5000), 2200);
@@ -260,9 +329,11 @@ const answersEl = document.getElementById('answers');
 let qi = 0, qScore = 0, qLocked = false;
 function showQuestion() {
   const Q = QUIZ[qi];
-  hangRows([[{ zh: Q.zh, py: '?', th: `ข้อ ${qi + 1}/${QUIZ.length}`, gold: Q.zh === '夏天' }]]);
+  hangRows([[Object.assign({}, Q.lan, { th: `ข้อ ${qi + 1}/${QUIZ.length}`, en: Q.lan.zh === '?' ? Q.lan.en : '' , em: Q.lan.zh === '?' ? Q.lan.em : '' })]]);
   lanterns[0].scale.setScalar(1.35);
-  caption(`<span class="qnum">${qi + 1}/${QUIZ.length}</span> ${Q.q.replace(Q.zh, `<span class="zh">${Q.zh}</span>`)}`, true, 60000);
+  street.children.forEach(o => { if (o.isSprite) o.position.y -= 1.4; });   // the big lantern's label sits below it
+  caption(`<span class="qnum">${qi + 1}/${QUIZ.length}</span> ${Q.q.replace(Q.zh, `<span class="zh">${Q.zh}</span>`)}`, false, 60000);
+  kit.speak(Q.q.replace(/[^฀-๿ ?]/g, ' '));
   answersEl.innerHTML = '';
   Q.options.forEach((o, i) => {
     const b = document.createElement('button');
@@ -285,7 +356,7 @@ function answer(i, btn) {
     fx.burst(0, 6, 1, ['#e0283f', '#f4c430', '#ffffff']);
   } else {
     btn.classList.add('no');
-    caption(`ยังไม่ถูก คำตอบคือ ${Q.options[Q.answer]} นะ 😊`, true, 3000);
+    caption(`ยังไม่ถูก คำตอบคือ ${Q.options[Q.answer]} นะ 😊`, false, 3000); kit.speak('ยังไม่ถูก ไม่เป็นไรนะ');
     kit.tones([330, 262], .1, 'sine', .12);
   }
   setTimeout(() => sayZh(Q.zh), 900);
@@ -301,7 +372,7 @@ function showResult() {
   caption(`ได้ ${qScore} คะแนน จาก ${QUIZ.length} ข้อ! 🧧`, true, 5000);
 }
 document.getElementById('againBtn').onclick = () => { document.getElementById('result').classList.remove('show'); startQuiz(); };
-function startQuiz() { qi = 0; qScore = 0; showQuestion(); }
+function startQuiz() { QUIZ = makeQuiz(); qi = 0; qScore = 0; showQuestion(); }
 
 // Phones are narrow: 3 lanterns per row; wide screens: 5
 function rowsOf(ws) {
@@ -314,7 +385,8 @@ function setMode(m) {
   document.querySelectorAll('.w-mode').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   answersEl.classList.toggle('show', m === 'quiz');
   if (m === 'quiz') startQuiz();
-  else {
+  else if (m === 'colors') { hangRows(rowsOf(WORDS[m])); caption('แตะโคมไฟสีต่าง ๆ ฟังชื่อสีภาษาจีน 🎨', true, 5000); }
+  if (m !== 'quiz' && m !== 'colors') {
     const ws = WORDS[m];
     hangRows(rowsOf(ws));
     caption(m === 'numbers' ? 'แตะโคมไฟ แล้วนับจุดสีทองด้วยกันนะ 1 2 3 🔢' : 'แตะโคมไฟ เพื่อฟังเสียงภาษาจีน 🏮', true, 5000);
@@ -383,7 +455,7 @@ stage.start((dt, time) => {
 });
 
 // test hooks
-window.__zh = { setMode, answer: i => answer(i, answersEl.children[i]), tap: i => tapLantern(lanterns[i]), get qi() { return qi; }, get score() { return qScore; }, QUIZ };
+window.__zh = { WORDS, makeQuiz, setMode, settle: () => lanterns.forEach(L => L.userData.drop = 0), answer: i => answer(i, answersEl.children[i]), tap: i => tapLantern(lanterns[i]), get qi() { return qi; }, get score() { return qScore; }, QUIZ };
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');   // a slow connection may have shown it already
 </script>
