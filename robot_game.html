@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.12">
-<link rel="stylesheet" href="floor-theme.css?v=3.12">
+<link rel="stylesheet" href="world-theme.css?v=3.13">
+<link rel="stylesheet" href="floor-theme.css?v=3.13">
 <style>
   /* ── SELECT YOUR MECHA (same arcade select screen idea as the trucks and Sky Ace, in hangar blue) ── */
   .sel { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; color: #fff; overflow: hidden;
@@ -177,9 +177,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.12"></script>
-<script src="world-kit.js?v=3.12"></script>
-<script src="floor-kit.js?v=3.12"></script>
+<script src="voice-kit.js?v=3.13"></script>
+<script src="world-kit.js?v=3.13"></script>
+<script src="floor-kit.js?v=3.13"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -195,8 +195,8 @@
    ========================================================= */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { MechaLook } from './mecha-look.js?v=3.12';
-import { MechaWorld } from './mecha-world.js?v=3.12';
+import { MechaLook } from './mecha-look.js?v=3.13';
+import { MechaWorld } from './mecha-world.js?v=3.13';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);

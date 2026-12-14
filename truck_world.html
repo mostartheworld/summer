@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.12">
-<link rel="stylesheet" href="floor-theme.css?v=3.12">
+<link rel="stylesheet" href="world-theme.css?v=3.13">
+<link rel="stylesheet" href="floor-theme.css?v=3.13">
 <style>
   /* v3.8 — an open world to drive a monster truck around (the user showed a playful drive-around website as the
      style: a top-down camera following a toy car that knocks things over). Our own world: bowling, soccer, ramps,
@@ -21,10 +21,22 @@
     color: #ffd23f; -webkit-text-stroke: 3px #7a3a00; text-shadow: 0 6px 0 #7a3a00, 0 0 30px rgba(255,200,60,.8); opacity: 0; white-space: nowrap; }
   .goal.show { animation: goalPop 1.8s ease-out forwards; }
   @keyframes goalPop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-8deg); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(3deg); } 30% { transform: translate(-50%, -50%) scale(1) rotate(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -60%) scale(1); } }
-  .where { position: fixed; left: max(12px, env(safe-area-inset-left)); top: calc(118px + env(safe-area-inset-top)); z-index: 5; width: 118px; height: 118px; border-radius: 50%;
-    background: rgba(255,248,235,.9); box-shadow: 0 4px 0 rgba(0,0,0,.12); overflow: hidden; border: 3px solid #fff; }
+  /* v3.13 racing HUD: a glass radar that turns with the truck (top left) and a speedometer (bottom middle) */
+  .where { position: fixed; left: max(12px, env(safe-area-inset-left)); top: calc(118px + env(safe-area-inset-top)); z-index: 5; width: 140px; height: 140px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(18,30,40,.62), rgba(8,14,20,.78)); box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 0 0 2px rgba(255,255,255,.18); overflow: hidden; border: 3px solid rgba(255,255,255,.85);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   .where canvas { width: 100%; height: 100%; display: block; }
-  @media (max-width: 480px) { .where { width: 92px; height: 92px; } }
+  .speedo { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 5; width: clamp(104px, 25vw, 164px); aspect-ratio: 1; pointer-events: none; display: none;
+    border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(30,40,52,.7), rgba(6,10,14,.86)); box-shadow: 0 8px 22px rgba(0,0,0,.4), inset 0 0 0 2px rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.8);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  body.f-playing .speedo { display: block; }
+  .speedo canvas { width: 100%; height: 100%; display: block; }
+  @media (max-width: 480px) { .where { width: 108px; height: 108px; } }
+  @media (max-width: 560px) { .w-top .w-title { display: none; } .w-top .w-icons { gap: 6px; } .w-top .w-icon { width: 48px; font-size: 20px; } }
+  .sel .maprow { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; padding: 5px 6px 5px 12px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,190,120,.4); font-size: 14px; color: #ffd9a0; }
+  .sel .maprow b { color: #fff; font-family: 'Bungee', 'Noto Sans Thai', sans-serif; font-weight: 400; font-size: 15px; }
+  .sel .maprow button { font: 700 14px 'Noto Sans Thai', sans-serif; border: 0; border-radius: 999px; padding: 6px 12px; background: #ffd23f; color: #5a2a00; box-shadow: 0 3px 0 #b8860b; cursor: pointer; }
+  .sel .maprow button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b8860b; }
   /* ── v3.8 SELECT YOUR TRUCK: arcade select screen with 20 ready-made trucks (same idea as Sky Ace's fighter select) ── */
   .sel { position: fixed; inset: 0; z-index: 30; display: none; flex-direction: column; align-items: center; color: #fff; overflow: hidden;
     background: radial-gradient(ellipse at 50% 0%, #4a1d10 0%, #170a06 55%, #070302 100%); font-family: 'Noto Sans Thai', sans-serif; }
@@ -63,13 +75,14 @@
 <canvas class="w-canvas" id="world"></canvas>
 
 <div class="w-top">
-  <div class="w-pill w-title">🏜️ ลานซิ่ง <span class="en">· TRUCK PLAYGROUND</span></div>
-  <div class="w-icons"><button class="w-pill w-icon" id="pickBtn" title="เลือกรถ Select truck">🚚</button><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+  <div class="w-pill w-title">🏜️ ลานซิ่ง <span class="en" id="mapPill">· TRUCK PLAYGROUND</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="mapBtn" title="สุ่มแผนที่ใหม่ New map">🎲</button><button class="w-pill w-icon" id="camBtn" title="มุมกล้อง Camera">🎥</button><button class="w-pill w-icon" id="pickBtn" title="เลือกรถ Select truck">🚚</button><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
 </div>
 <div class="w-caption" id="caption"></div>
 <div class="w-banner" id="banner"></div>
 <div class="goal" id="goal">GOAL!</div>
-<div class="where"><canvas id="map" width="236" height="236"></canvas></div>
+<div class="where"><canvas id="map" width="260" height="260"></canvas></div>
+<div class="speedo" id="speedo"><canvas id="spd" width="240" height="240"></canvas></div>
 <div class="f-pads" id="pads">
   <div id="joy"></div>
   <div class="pads-r">
@@ -80,7 +93,8 @@
 </div>
 
 <div class="sel" id="sel">
-  <div class="head"><div class="t1">SELECT</div><div class="t2">YOUR TRUCK</div><div class="th">เลือกรถมอนสเตอร์ทรัค แล้วออกไปซิ่งในลาน</div></div>
+  <div class="head"><div class="t1">SELECT</div><div class="t2">YOUR TRUCK</div><div class="th">เลือกรถมอนสเตอร์ทรัค แล้วออกไปซิ่งในลาน</div>
+    <div class="maprow"><span>🗺️ แผนที่</span><b id="mapName">…</b><button id="mapDice">🎲 สุ่มใหม่</button></div></div>
   <div class="grid" id="selGrid"></div>
   <div class="panel">
     <img id="selImg" alt="">
@@ -106,14 +120,15 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.12"></script>
-<script src="world-kit.js?v=3.12"></script>
-<script src="floor-kit.js?v=3.12"></script>
+<script src="voice-kit.js?v=3.13"></script>
+<script src="world-kit.js?v=3.13"></script>
+<script src="floor-kit.js?v=3.13"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { TruckLook } from './truck-look.js?v=3.12';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { TruckLook } from './truck-look.js?v=3.13';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
@@ -131,148 +146,289 @@ const rand = (a, b) => a + Math.random() * (b - a);
 let seed = 11; const srnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
 const box = (parent, w, h, d, c, x, y, z, shadows = true) => { const m = new THREE.Mesh(kit.UNIT, typeof c === 'string' ? mat(c) : c); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = shadows; m.receiveShadow = true; parent.add(m); return m; };
 
-// ── The world: a warm sandy playground, 180 × 180, with a low wall of rocks and trees round it ──
-const SIZE = 180, HALF = SIZE / 2, EDGE = HALF - 6;
-scene.background = new THREE.Color('#ffd9a8');
-scene.fog = new THREE.Fog('#ffd9a8', 60, 150);
-hemi.color.set('#fff2e0'); hemi.groundColor.set('#b8703a'); hemi.intensity = .85;
-sun.color.set('#fff1d6'); sun.intensity = 2;
+// ── v3.13: a BIG world (420 × 420, was 180) with rolling hills, a real sky, far mountains, and a NEW RANDOM MAP
+//    every time: 8 looks (desert, valley, snow, beach, canyon, autumn, sunset dunes, safari) × a random layout ──
+const SIZE = 420, HALF = SIZE / 2, EDGE = HALF - 14, GSIZE = SIZE + 100, BANK = 9;
+camera.far = 2600; camera.updateProjectionMatrix();
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const THEMES = [
+  { id: 'desert', em: '🏜️', th: 'ทะเลทราย', en: 'DESERT', ground: '#e3a868', g2: '#cf8f52', g3: '#f1c690', road: '#f3cf9e', mtn: '#c98a58', fog: '#f2dcc0', hill: 3.5, az: 200, turb: 6, ray: 1.3, decor: ['cactus', 'cactus', 'rock', 'bush'], leaf: ['#8a9a4f', '#9aa85a'], dust: '#e8c088' },
+  { id: 'valley', em: '🌳', th: 'หุบเขาเขียว', en: 'GREEN VALLEY', ground: '#7cb257', g2: '#5f9843', g3: '#a2cc6e', road: '#d9b47e', mtn: '#6f9670', fog: '#d8e8ef', hill: 5, turb: 2.5, ray: 1.1, decor: ['tree', 'tree', 'pine', 'rock', 'bush'], leaf: ['#5fa043', '#4e8f3a', '#79b450'], dust: '#b8a070' },
+  { id: 'snow', em: '🏔️', th: 'ภูเขาหิมะ', en: 'SNOW PEAK', ground: '#edf2f7', g2: '#d2dce8', g3: '#ffffff', road: '#bcc7d3', mtn: '#8fa2b8', cap: true, fog: '#e4ecf4', hill: 6, el: 24, turb: 2, ray: .9, sunC: '#f4f8ff', hemi: ['#eef4ff', '#9fb0c4', .9], decor: ['snowpine', 'snowpine', 'pine', 'rock'], leaf: ['#3f6f55', '#4a7a5a'], dust: '#ffffff' },
+  { id: 'beach', em: '🏖️', th: 'ชายหาด', en: 'SUNNY BEACH', ground: '#f2d6a0', g2: '#e4c084', g3: '#fbe9c4', road: '#e6c28c', mtn: '#5f9a5a', sea: true, fog: '#d6ebf3', hill: 1.6, turb: 2.5, ray: 1.2, decor: ['palm', 'palm', 'rock', 'bush'], leaf: ['#4fa84a', '#3f9a44'], dust: '#f6e2b8' },
+  { id: 'canyon', em: '🪨', th: 'หุบเขาแดง', en: 'RED CANYON', ground: '#c96c40', g2: '#ad5634', g3: '#df9060', road: '#ebb07c', mtn: '#a24c2c', fog: '#f0cfb2', hill: 4.5, az: 230, turb: 7, ray: 1.6, decor: ['mesa', 'rock', 'rock', 'cactus'], leaf: ['#7a8a44'], dust: '#d98a5c' },
+  { id: 'autumn', em: '🍂', th: 'ป่าใบไม้แดง', en: 'AUTUMN WOODS', ground: '#a9a050', g2: '#8d8240', g3: '#c4b668', road: '#d0a26a', mtn: '#8a6a4a', fog: '#efe2cc', hill: 5, el: 30, decor: ['tree', 'tree', 'pine', 'rock', 'bush'], leaf: ['#e0802f', '#d9532b', '#f0b23a', '#c9472f'], dust: '#b8955a' },
+  { id: 'sunset', em: '🌅', th: 'เนินทรายยามเย็น', en: 'SUNSET DUNES', ground: '#e09458', g2: '#c77a44', g3: '#f2b276', road: '#f5c590', mtn: '#9a5a40', fog: '#f6c49a', hill: 7, el: 8, az: 250, turb: 9, ray: 2.6, sunC: '#ffcf98', sunI: 2.3, hemi: ['#ffdcc0', '#8a4a3a', .8], decor: ['rock', 'cactus', 'bush'], leaf: ['#8a8a4a'], dust: '#e8a870' },
+  { id: 'safari', em: '🦒', th: 'ทุ่งซาฟารี', en: 'SAFARI', ground: '#d4b45e', g2: '#bc9a48', g3: '#e4cc7e', road: '#c99454', mtn: '#9a7a50', fog: '#f0e4c6', hill: 3, az: 170, turb: 5, ray: 1.3, decor: ['acacia', 'acacia', 'bush', 'rock'], leaf: ['#7f9a3e', '#8fa84a'], dust: '#d8bc7c' },
+].map(t => Object.assign({ el: 38, az: 190, turb: 4, ray: 1.4, sunC: '#fff2dc', sunI: 2.1, hemi: ['#fff4e6', t.g2, .85] }, t));
 
-// Areas (centre x, z): each has a sign and its own toys
-const AREA = {
-  start:   { x: 0, z: 0, th: 'จุดเริ่ม', en: 'START', em: '🏁' },
-  bowling: { x: -42, z: -30, th: 'โบว์ลิ่ง', en: 'BOWLING', em: '🎳' },
-  soccer:  { x: 42, z: -30, th: 'ฟุตบอล', en: 'SOCCER', em: '⚽' },
-  ramps:   { x: 0, z: -58, th: 'ทางกระโดด', en: 'RAMPS', em: '🛹' },
-  crates:  { x: -44, z: 30, th: 'ตึกกล่อง', en: 'CRATES', em: '📦' },
-  slalom:  { x: 44, z: 32, th: 'ซิกแซก', en: 'SLALOM', em: '🚧' },
-  loop:    { x: 0, z: 54, th: 'สนามวงกลม', en: 'RING', em: '⭕' },
-};
+// a real sky (three.js Sky: sun, haze and a glowing horizon), dimmed a little to suit our tone mapping
+const sky = new Sky(); sky.scale.setScalar(2000); scene.add(sky);
+sky.material.uniforms.skyGain = { value: .5 };
+sky.material.fragmentShader = 'uniform float skyGain;\n' + sky.material.fragmentShader.replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( retColor * skyGain, 1.0 );');
+const sunDir = new THREE.Vector3(0, 1, 0);
+// shared shapes for the instanced scenery (kept between maps)
+const DGEO = { cyl: new THREE.CylinderGeometry(.5, .5, 1, 7), cone: new THREE.ConeGeometry(.5, 1, 7), ico: new THREE.IcosahedronGeometry(.5, 1), rock: new THREE.DodecahedronGeometry(.5, 0), sph: new THREE.SphereGeometry(.5, 10, 7), mtn: new THREE.ConeGeometry(.5, 1, 9, 4) };
+[kit.UNIT, ...Object.values(DGEO)].forEach(g => { g.userData.keep = true; });
+// a tiny grain texture repeated over the ground (sand / grass / snow grain under the painted colours)
+const grain = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); const im = g.createImageData(128, 128);
+  for (let i = 0; i < im.data.length; i += 4) { const v = 110 + Math.random() * 110; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(GSIZE / 5, GSIZE / 5); return t; })();
 
-// ground: one painted canvas (sand, roads between the areas, the lanes and the pitch)
-const PX = 8, GW = SIZE * PX;
-function paintGround() {
-  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'), k = 1024 / SIZE;
-  const P = (x, z) => [(x + HALF) * k, (z + HALF) * k];
-  g.fillStyle = '#e8ac6c'; g.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 2600; i++) { g.fillStyle = srnd() < .5 ? 'rgba(255,240,215,.35)' : 'rgba(200,130,70,.18)'; g.beginPath(); g.arc(srnd(0, 1024), srnd(0, 1024), srnd(2, 14), 0, 7); g.fill(); }
-  // roads from the start to every area
-  g.lineCap = 'round';
-  Object.values(AREA).forEach(a => { if (a === AREA.start) return; const [x0, y0] = P(0, 0), [x1, y1] = P(a.x, a.z);
-    g.strokeStyle = '#e3ad70'; g.lineWidth = 9 * k; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = .5 * k; g.setLineDash([3 * k, 3 * k]); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.setLineDash([]); });
-  // start pad: checker ring
-  { const [x, y] = P(0, 0); g.fillStyle = '#f6cf98'; g.beginPath(); g.arc(x, y, 11 * k, 0, 7); g.fill(); g.strokeStyle = '#ff8a3d'; g.lineWidth = 1.2 * k; g.stroke(); }
-  // bowling lane (wood)
-  { const a = AREA.bowling, [x, y] = P(a.x - 4, a.z - 14); g.fillStyle = '#e8b878'; g.fillRect(x, y, 8 * k, 30 * k); g.strokeStyle = 'rgba(150,90,40,.35)'; g.lineWidth = 1; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(x + i * k, y); g.lineTo(x + i * k, y + 30 * k); g.stroke(); }
-    g.fillStyle = '#c0392b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x + (1.4 + i * 1.3) * k, y + 22 * k); g.lineTo(x + (2 + i * 1.3) * k, y + 21 * k); g.lineTo(x + (2.6 + i * 1.3) * k, y + 22 * k); g.fill(); } }
-  // soccer pitch
-  { const a = AREA.soccer, [x, y] = P(a.x - 14, a.z - 10); g.fillStyle = '#7fc96b'; g.fillRect(x, y, 28 * k, 20 * k); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 7; i += 2) g.fillRect(x + i * 4 * k, y, 4 * k, 20 * k);
-    g.strokeStyle = '#fff'; g.lineWidth = .4 * k; g.strokeRect(x + k, y + k, 26 * k, 18 * k); g.beginPath(); g.moveTo(x + 14 * k, y + k); g.lineTo(x + 14 * k, y + 19 * k); g.stroke(); g.beginPath(); g.arc(x + 14 * k, y + 10 * k, 3 * k, 0, 7); g.stroke(); }
-  // ring track
-  { const a = AREA.loop, [x, y] = P(a.x, a.z); g.strokeStyle = '#d99b5c'; g.lineWidth = 7 * k; g.beginPath(); g.ellipse(x, y, 16 * k, 11 * k, 0, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = .3 * k; g.setLineDash([2 * k, 2 * k]); g.stroke(); g.setLineDash([]); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+let world = new THREE.Group(); scene.add(world);
+let TH = THEMES[0], themeIdx = 0, mapSeed = 1, HP = [], FLAT = [], ROADS = [], SOLIDS = [];
+let AREA = {}, RAMPS = [], bodies = [], pins = [], stars = [], bowlBall = null, soccer = null, GOAL = null, STAR_N = 0;
+
+// ground height: rolling hills, flattened where the games are, rising to a bank at the edge (the beach slopes into the sea)
+function terrain(x, z) {
+  const R = Math.hypot(x, z);
+  let h = 0; for (const w of HP) h += Math.sin(x * w[0] + z * w[1] + w[2]) * w[3];
+  if (TH.sea) h += TH.hill;
+  let f = 1; for (const a of FLAT) { const d = Math.hypot(x - a.x, z - a.z) - a.r; if (d < 22) f = Math.min(f, sstep(0, 22, d)); }
+  const b = TH.sea ? sstep(EDGE - 6, EDGE + 26, R) : sstep(EDGE - 24, EDGE + 14, R);
+  return h * f * (1 - b) + b * (TH.sea ? -3 : BANK);
 }
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), new THREE.MeshStandardMaterial({ map: paintGround(), roughness: 1 }));
-ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-// far sand beyond the edge
-{ const far = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.MeshStandardMaterial({ color: '#efbd83', roughness: 1 })); far.rotation.x = -Math.PI / 2; far.position.y = -.02; scene.add(far); }
-// edge: rocks and cactus-trees in a ring
-for (let a = 0; a < Math.PI * 2; a += .09) {
-  const r = EDGE + 3 + srnd(0, 3), x = Math.cos(a) * r, z = Math.sin(a) * r;
-  if (srnd() < .55) kit.rock(scene, srnd(2, 4), srnd(2, 4), x, 0, z, srnd(1.2, 2.6), Math.floor(srnd(1, 99)));
-  else kit.tree(scene, x, 0, z, srnd(1, 1.6), ['#6aa84f', '#8fbf4f', '#4f9a6a'][Math.floor(srnd(0, 3))], srnd() < .5 ? 'round' : 'pine');
-}
-// signs
-Object.values(AREA).forEach(a => {
-  const s = kit.labelSprite(`${a.em} ${a.th} · ${a.en}`, 1.1, { bg: '#ff8a3d', fg: '#fff' }); s.position.set(a.x + (a === AREA.start ? 0 : 0), 5.2, a.z + (a.z < 0 ? 12 : -12) * (a === AREA.start ? 0 : 1)); scene.add(s);
-  const post = box(scene, .25, 4.6, .25, '#8a5a30', s.position.x, 2.3, s.position.z);
-});
+function groundH(x, z) { return terrain(x, z) + rampOnly(x, z); }
 
-// ── Ramps: wedges you drive up; height(x, z) is used by the truck ──
-const RAMPS = [];
+// ── Ramps: wedges you drive up ──
 function ramp(x, z, ang, len, w, h, color = '#ff8a3d') {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; scene.add(g);
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; world.add(g);
   const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(len, 0); shape.lineTo(len, h); shape.lineTo(len - .4, h); shape.lineTo(0, 0);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false }); geo.translate(-len / 2, 0, -w / 2);
-  const m = new THREE.Mesh(geo, kit.shiny ? kit.shiny(color) : mat(color)); m.rotation.y = -Math.PI / 2; m.castShadow = m.receiveShadow = true; g.add(m);
-  // stripes on the slope
+  const m = new THREE.Mesh(geo, kit.shiny(color)); m.rotation.y = -Math.PI / 2; m.castShadow = m.receiveShadow = true; g.add(m);
   for (let i = 0; i < 4; i++) { const st = box(g, w * .9, .03, .25, '#ffffff', 0, 0, 0, false); const t = (i + .5) / 4; st.position.set(0, h * t + .03, len / 2 - len * t); st.rotation.x = Math.atan2(h, len); }
-  // the ramp rises along its local −z (the way it faces); len along z, w across x
   RAMPS.push({ x, z, ang, len, w, h, cos: Math.cos(ang), sin: Math.sin(ang) });
 }
-function rampH(x, z) {
+function rampOnly(x, z) {
   let best = 0;
   for (const r of RAMPS) {
-    const dx = x - r.x, dz = z - r.z, lx = dx * r.cos - dz * r.sin, lz = dx * r.sin + dz * r.cos;   // into ramp space
+    const dx = x - r.x, dz = z - r.z, lx = dx * r.cos - dz * r.sin, lz = dx * r.sin + dz * r.cos;
     if (Math.abs(lx) > r.w / 2 || Math.abs(lz) > r.len / 2) continue;
-    const t = (r.len / 2 - lz) / r.len;               // 0 at the low end (+z), 1 at the high end (−z)
-    best = Math.max(best, r.h * t);
+    best = Math.max(best, r.h * (r.len / 2 - lz) / r.len);
   }
   return best;
 }
-// the ramp park: three jumps of different heights in a row, and two side kickers
-ramp(-10, AREA.ramps.z + 6, 0, 8, 6, 1.6, '#4aa8e8');
-ramp(0, AREA.ramps.z + 6, 0, 9, 6, 2.6, '#ff8a3d');
-ramp(10, AREA.ramps.z + 6, 0, 10, 6, 3.8, '#e4574f');
-ramp(-24, AREA.ramps.z - 2, Math.PI / 2, 8, 5, 2, '#9a6fd0');
-ramp(24, AREA.ramps.z - 2, -Math.PI / 2, 8, 5, 2, '#4fb86a');
-ramp(AREA.loop.x - 16, AREA.loop.z, Math.PI, 7, 5, 1.4, '#ffd23f');
+
+// ── Instanced scenery: every tree / rock / cactus part of one kind is drawn in one go (fast on an iPad) ──
+const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
+function sinks() {
+  const S = {};
+  const add = (key, geo, color, x, y, z, sx, sy, sz, ry = 0, rx = 0, rz = 0, shadow = true) => { (S[key] || (S[key] = { geo, list: [], shadow })).list.push([x, y, z, sx, sy, sz, rx, ry, rz, color]); };
+  const build = parent => { for (const k in S) { const s = S[k];
+    const m = new THREE.InstancedMesh(s.geo, new THREE.MeshStandardMaterial({ roughness: .9, flatShading: true }), s.list.length);
+    s.list.forEach((a, i) => { _p.set(a[0], a[1], a[2]); _q.setFromEuler(_e.set(a[6], a[7], a[8])); _s.set(a[3], a[4], a[5]); m.setMatrixAt(i, _m4.compose(_p, _q, _s)); m.setColorAt(i, _c.set(a[9])); });
+    m.castShadow = s.shadow; m.receiveShadow = true; m.frustumCulled = false; m.userData.ownMat = true; parent.add(m); } };
+  return { add, build };
+}
+const pick = a => a[Math.floor(srnd(0, a.length)) % a.length];
+const ROCK_C = ['#9a8f84', '#ada197', '#8a7f74', '#b5aa9c'];
+// put one thing of a kind at (x, z), size s; returns the radius the truck bumps into (0 = drive through)
+function decor(D, kind, x, z, s) {
+  const y = terrain(x, z) - .15, ry = srnd(0, 6.28), cs = Math.cos(ry), sn = Math.sin(ry), off = (dx, dz) => [x + dx * cs + dz * sn, z - dx * sn + dz * cs];
+  const leaf = () => pick(TH.leaf);
+  if (kind === 'rock') { const c = TH.id === 'snow' ? pick(['#c9d3de', '#aab6c4', '#e6ecf2']) : TH.id === 'canyon' ? pick(['#b0603a', '#9a5032', '#c47a4e']) : pick(ROCK_C);
+    D.add('rock', DGEO.rock, c, x, y + s * .35, z, s * 2.4, s * 1.6, s * 2, ry, srnd(-.3, .3), srnd(-.3, .3)); return s * 1.05; }
+  if (kind === 'bush') { D.add('bush', DGEO.ico, leaf(), x, y + s * .45, z, s * 1.9, s * 1.2, s * 1.9, ry); return 0; }
+  if (kind === 'cactus') { const g = pick(['#4f9a4a', '#5aa651', '#458a45']), h = 3.4 * s;
+    D.add('cyl', DGEO.cyl, g, x, y + h / 2, z, .9 * s, h, .9 * s, ry);
+    D.add('sph', DGEO.sph, g, x, y + h, z, .9 * s, .9 * s, .9 * s);
+    [-1, 1].forEach(side => { if (srnd() < .3) return; const hy = srnd(1.2, 2) * s, [ax, az] = off(side * .85 * s, 0), [bx, bz] = off(side * .45 * s, 0);
+      D.add('cyl', DGEO.cyl, g, bx, y + hy, bz, .5 * s, .9 * s, .5 * s, ry, 0, Math.PI / 2);
+      D.add('cyl', DGEO.cyl, g, ax, y + hy + .55 * s, az, .55 * s, 1.2 * s, .55 * s, ry);
+      D.add('sph', DGEO.sph, g, ax, y + hy + 1.15 * s, az, .55 * s, .55 * s, .55 * s); });
+    return .6 * s; }
+  if (kind === 'tree') { const h = 2.6 * s;
+    D.add('trunk', DGEO.cyl, '#7a5332', x, y + h / 2, z, .55 * s, h, .55 * s, ry);
+    D.add('leaf', DGEO.ico, leaf(), x, y + h + 1.2 * s, z, 3.8 * s, 3.2 * s, 3.8 * s, ry);
+    const [lx, lz] = off(1 * s, .4 * s); D.add('leaf', DGEO.ico, leaf(), lx, y + h + .5 * s, lz, 2.4 * s, 2.1 * s, 2.4 * s, ry);
+    return .55 * s; }
+  if (kind === 'pine' || kind === 'snowpine') { const g = pick(TH.id === 'snow' ? ['#3f6f55', '#4a7a5a', '#355f4a'] : ['#3f7a4a', '#4f8a50', '#2f6a40']);
+    D.add('trunk', DGEO.cyl, '#6a4a2e', x, y + .8 * s, z, .5 * s, 1.6 * s, .5 * s);
+    D.add('pine', DGEO.cone, g, x, y + 3 * s, z, 3.4 * s, 3.6 * s, 3.4 * s, ry);
+    D.add('pine', DGEO.cone, g, x, y + 4.9 * s, z, 2.5 * s, 2.9 * s, 2.5 * s, ry + .4);
+    if (kind === 'snowpine') { D.add('snow', DGEO.cone, '#ffffff', x, y + 5.7 * s, z, 1.5 * s, 1.6 * s, 1.5 * s, ry + .4); D.add('snow', DGEO.cone, '#f4f8fc', x, y + 3.75 * s, z, 2.3 * s, 1.1 * s, 2.3 * s, ry); }
+    return .55 * s; }
+  if (kind === 'palm') { let px = x, pz = z, py = y; const lean = srnd(.08, .2), ldx = Math.cos(ry) * lean, ldz = Math.sin(ry) * lean;
+    for (let i = 0; i < 4; i++) { D.add('trunk', DGEO.cyl, i % 2 ? '#a07848' : '#8a6438', px, py + .75 * s, pz, .45 * s, 1.55 * s, .45 * s, 0, ldz * 1.5, -ldx * 1.5); px += ldx * 1.5 * s; pz += ldz * 1.5 * s; py += 1.5 * s; }
+    for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28 + ry; D.add('leaf', DGEO.sph, leaf(), px + Math.cos(a) * 1.5 * s, py + .1 * s, pz - Math.sin(a) * 1.5 * s, 3.4 * s, .3 * s, 1 * s, a, 0, -.35); }
+    D.add('sph', DGEO.sph, '#6a4a2a', px, py - .3 * s, pz, .7 * s, .7 * s, .7 * s);
+    return .5 * s; }
+  if (kind === 'acacia') { const h = 3.6 * s;
+    D.add('trunk', DGEO.cyl, '#6a4a30', x, y + h / 2, z, .45 * s, h, .45 * s, ry, srnd(-.12, .12), srnd(-.12, .12));
+    D.add('leaf', DGEO.sph, leaf(), x, y + h + .3 * s, z, 6.5 * s, 1.3 * s, 6 * s, ry);
+    return .5 * s; }
+  if (kind === 'mesa') { const r = srnd(5, 9) * s, h = srnd(7, 14) * s, c = pick(['#b85a34', '#a84e2e', '#c4683e']);
+    D.add('mesa', DGEO.rock, c, x, y + h * .45, z, r * 2.1, h, r * 2.1, ry);
+    D.add('mesa', DGEO.cyl, shade(c, 1.12), x, y + h * .7, z, r * 1.55, h * .5, r * 1.55, ry);
+    return r * .95; }
+  return 0;
+}
+
+// ── Build one map ──
+const AREA_DEFS = {
+  bowling: { th: 'โบว์ลิ่ง', en: 'BOWLING', em: '🎳', r: 26 }, soccer: { th: 'ฟุตบอล', en: 'SOCCER', em: '⚽', r: 26 },
+  ramps: { th: 'ทางกระโดด', en: 'RAMPS', em: '🛹', r: 32 }, crates: { th: 'ตึกกล่อง', en: 'CRATES', em: '📦', r: 24 },
+  slalom: { th: 'ซิกแซก', en: 'SLALOM', em: '🚧', r: 24 }, loop: { th: 'สนามวงกลม', en: 'RING', em: '⭕', r: 28 },
+  jump: { th: 'กระโดดไกล', en: 'BIG JUMP', em: '🚀', r: 30 }, pit: { th: 'บ่อบอล', en: 'BALL PIT', em: '🔴', r: 22 },
+};
+function clearWorld() {
+  world.traverse(o => {
+    if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose();
+    if (o.userData.ownMat) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+  });
+  scene.remove(world); world = new THREE.Group(); scene.add(world);
+}
+function buildWorld(ti, s) {
+  clearWorld();
+  themeIdx = ti; TH = THEMES[ti]; mapSeed = s; seed = s;
+  RAMPS = []; bodies = []; pins = []; stars = []; SOLIDS = []; ROADS = [];
+  // hills: four waves of different sizes, each in its own direction
+  HP = [[150, .42], [100, .3], [66, .18], [40, .1]].map(([wl, a]) => { const ang = srnd(0, 6.28), f = 6.283 / (wl * srnd(.8, 1.2)); return [Math.cos(ang) * f, Math.sin(ang) * f, srnd(0, 6.28), a * TH.hill]; });
+  // areas: a random spot for each, not too close to each other
+  AREA = { start: { x: 0, z: 0, th: 'จุดเริ่ม', en: 'START', em: '🏁', r: 16 } };
+  for (const [k, d] of Object.entries(AREA_DEFS)) {
+    let best = null, bestD = -1;
+    for (let t = 0; t < 300; t++) {
+      const a = srnd(0, 6.283), r = srnd(58, EDGE - 42), x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const dmin = Math.min(...Object.values(AREA).map(o => Math.hypot(o.x - x, o.z - z) - o.r - d.r));
+      if (dmin > 26) { best = { x, z }; break; } if (dmin > bestD) { bestD = dmin; best = { x, z }; }
+    }
+    AREA[k] = Object.assign({ x: Math.round(best.x), z: Math.round(best.z) }, d);
+  }
+  FLAT = Object.values(AREA).map(a => ({ x: a.x, z: a.z, r: a.r }));
+  // sky, light, fog
+  const U = sky.material.uniforms;
+  U.turbidity.value = TH.turb; U.rayleigh.value = TH.ray; U.mieCoefficient.value = .005; U.mieDirectionalG.value = .82;
+  sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - TH.el), THREE.MathUtils.degToRad(TH.az)); U.sunPosition.value.copy(sunDir);
+  scene.background = new THREE.Color(TH.fog); scene.fog = new THREE.Fog(TH.fog, 180, 1250);
+  hemi.color.set(TH.hemi[0]); hemi.groundColor.set(TH.hemi[1]); hemi.intensity = TH.hemi[2];
+  sun.color.set(TH.sunC); sun.intensity = TH.sunI;
+  if (scene.environment) scene.environment.dispose();
+  kit.skyEnv(stage.renderer, scene, TH.el < 12 ? '#e9a27a' : '#8cc0f0', TH.fog, TH.g2);
+  // roads from the start to every area (gentle curves)
+  Object.entries(AREA).forEach(([k, a]) => { if (k === 'start') return; const mx = a.x / 2, mz = a.z / 2, L = Math.hypot(a.x, a.z), bend = srnd(-.25, .25) * L;
+    ROADS.push({ x1: a.x, z1: a.z, cx: mx - a.z / L * bend, cz: mz + a.x / L * bend }); });
+  // ── the ground: one big hilly mesh with a painted texture ──
+  const N = 2048, k = N / GSIZE, P = (x, z) => [(x + GSIZE / 2) * k, (z + GSIZE / 2) * k];
+  const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
+  g.fillStyle = TH.ground; g.fillRect(0, 0, N, N);
+  for (let i = 0; i < 220; i++) { const [x, y] = [srnd(0, N), srnd(0, N)], r = srnd(18, 70) * k, gr = g.createRadialGradient(x, y, 0, x, y, r), c = srnd() < .55 ? TH.g2 : TH.g3;
+    gr.addColorStop(0, c); gr.addColorStop(1, c + '00'); g.globalAlpha = srnd(.25, .55); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  for (let i = 0; i < 14000; i++) { g.fillStyle = srnd() < .5 ? 'rgba(255,255,255,.16)' : 'rgba(60,40,20,.1)'; g.fillRect(srnd(0, N), srnd(0, N), srnd(1, 4), srnd(1, 4)); }
+  g.lineCap = 'round';
+  const [sx, sy] = P(0, 0);
+  ROADS.forEach(r => { const [cx, cy] = P(r.cx, r.cz), [ex, ey] = P(r.x1, r.z1); const curve = () => { g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke(); };
+    g.strokeStyle = 'rgba(60,35,15,.12)'; g.lineWidth = 12 * k; curve();
+    g.strokeStyle = TH.road; g.lineWidth = 9.5 * k; curve();
+    g.strokeStyle = 'rgba(80,50,25,.14)'; g.lineWidth = 1.4 * k; g.setLineDash([]); for (const o of [-2.2, 2.2]) { g.save(); g.translate(o * k * .7, o * k * .7); curve(); g.restore(); }
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .45 * k; g.setLineDash([3 * k, 3 * k]); curve(); g.setLineDash([]); });
+  Object.values(AREA).forEach(a => { const [x, y] = P(a.x, a.z); g.fillStyle = TH.road; g.globalAlpha = .55; g.beginPath(); g.arc(x, y, (a.r - 4) * k, 0, 7); g.fill(); g.globalAlpha = 1; });
+  { const [x, y] = P(0, 0); g.fillStyle = '#ffffff'; for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(x + (i - 8) * k, y + (j - 2) * k + 10 * k, k, k);
+    g.strokeStyle = '#ff8a3d'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(x, y, 12 * k, 0, 7); g.stroke(); }
+  { const a = AREA.bowling, [x, y] = P(a.x - 4, a.z - 14); g.fillStyle = '#e8b878'; g.fillRect(x, y, 8 * k, 30 * k); g.strokeStyle = 'rgba(150,90,40,.35)'; g.lineWidth = 1; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(x + i * k, y); g.lineTo(x + i * k, y + 30 * k); g.stroke(); }
+    g.fillStyle = '#c0392b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x + (1.4 + i * 1.3) * k, y + 22 * k); g.lineTo(x + (2 + i * 1.3) * k, y + 21 * k); g.lineTo(x + (2.6 + i * 1.3) * k, y + 22 * k); g.fill(); } }
+  { const a = AREA.soccer, [x, y] = P(a.x - 14, a.z - 10); g.fillStyle = '#6fb85b'; g.fillRect(x, y, 28 * k, 20 * k); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 7; i += 2) g.fillRect(x + i * 4 * k, y, 4 * k, 20 * k);
+    g.strokeStyle = '#fff'; g.lineWidth = .4 * k; g.strokeRect(x + k, y + k, 26 * k, 18 * k); g.beginPath(); g.moveTo(x + 14 * k, y + k); g.lineTo(x + 14 * k, y + 19 * k); g.stroke(); g.beginPath(); g.arc(x + 14 * k, y + 10 * k, 3 * k, 0, 7); g.stroke(); }
+  { const a = AREA.loop, [x, y] = P(a.x, a.z); g.strokeStyle = shade(TH.road, .85); g.lineWidth = 7 * k; g.beginPath(); g.ellipse(x, y, 16 * k, 11 * k, 0, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = .3 * k; g.setLineDash([2 * k, 2 * k]); g.stroke(); g.setLineDash([]); }
+  { const a = AREA.pit, [x, y] = P(a.x, a.z); g.fillStyle = 'rgba(80,150,220,.35)'; g.beginPath(); g.arc(x, y, 13 * k, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = .6 * k; g.stroke(); }
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const geo = new THREE.PlaneGeometry(GSIZE, GSIZE, 200, 200), pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setZ(i, terrain(pos.getX(i), -pos.getY(i)));
+  geo.computeVertexNormals();
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, bumpMap: grain, bumpScale: TH.id === 'snow' ? .4 : .9, roughness: TH.id === 'snow' ? .7 : 1 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.ownMat = true; world.add(ground);
+  // beyond the bank: flat land (or the sea) out to the sky
+  { const ring = new THREE.Mesh(new THREE.RingGeometry(TH.sea ? EDGE - 30 : EDGE + 16, 3000, 64, 1),
+      TH.sea ? new THREE.MeshStandardMaterial({ color: '#2f9fd0', roughness: .12, metalness: .2 }) : new THREE.MeshStandardMaterial({ color: TH.g2, roughness: 1 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = TH.sea ? -1.1 : BANK - .4; ring.receiveShadow = true; ring.userData.ownMat = true; world.add(ring);
+    if (TH.sea) { const foam = new THREE.Mesh(new THREE.RingGeometry(EDGE + 4, EDGE + 7, 96, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .45 })); foam.rotation.x = -Math.PI / 2; foam.position.y = -1.05; foam.userData.ownMat = true; world.add(foam); } }
+  // ── scenery ──
+  const D = sinks();
+  const nearRoad = (x, z, m) => ROADS.some(r => { for (let t = 0; t <= 1; t += .05) { const u = 1 - t, px = 2 * u * t * r.cx + t * t * r.x1, pz = 2 * u * t * r.cz + t * t * r.z1; if (Math.hypot(px - x, pz - z) < m) return true; } return false; });
+  const free = (x, z, m) => FLAT.every(a => Math.hypot(a.x - x, a.z - z) > a.r + m) && !nearRoad(x, z, 7 + m) && SOLIDS.every(o => Math.hypot(o.x - x, o.z - z) > o.r + m + 2);
+  for (let i = 0, n = 0; i < 1200 && n < 230; i++) {
+    const a = srnd(0, 6.283), r = Math.sqrt(srnd(.02, 1)) * (EDGE - 10), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const kind = pick(TH.decor), s = srnd(.8, 1.5) * (kind === 'mesa' ? 1 : 1);
+    if (!free(x, z, kind === 'mesa' ? 10 : 2)) continue;
+    const rr = decor(D, kind, x, z, s); if (rr) SOLIDS.push({ x, z, r: rr }); n++;
+    if (kind !== 'mesa' && srnd() < .45) { const bx = x + srnd(-6, 6), bz = z + srnd(-6, 6); if (free(bx, bz, 1)) decor(D, 'bush', bx, bz, srnd(.6, 1.1)); }
+  }
+  // a thick wall of scenery round the edge
+  for (let a = 0; a < 6.283; a += .022) { const r = EDGE + srnd(5, 30), x = Math.cos(a) * r, z = Math.sin(a) * r; decor(D, pick(TH.sea ? ['palm', 'rock', 'bush'] : TH.decor.filter(q => q !== 'mesa').concat(['rock'])), x, z, srnd(1, 1.8)); }
+  // far mountains (or islands) all round the horizon
+  for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283 + srnd(-.04, .04), r = srnd(EDGE + 260, EDGE + 720), w = srnd(110, 240) * (TH.sea ? .7 : 1), h = srnd(55, 150) * (TH.sea ? .45 : 1) * (TH.id === 'snow' ? 1.4 : 1), y0 = TH.sea ? -2 : BANK - 1;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, c = shade(TH.mtn, srnd(.85, 1.15)), ry = srnd(0, 6.28);
+    D.add('mtn', DGEO.mtn, c, x, y0 + h / 2, z, w, h, w * srnd(.7, 1), ry, 0, 0, false);
+    if (TH.cap || h > 140) D.add('cap', DGEO.mtn, '#f6f9fc', x, y0 + h * .85 + .3, z, w * .3 + 1, h * .3, (w * srnd(.7, 1)) * .3 + 1, ry, 0, 0, false); }
+  D.build(world);
+  // signs
+  Object.values(AREA).forEach(a => {
+    const s = kit.labelSprite(`${a.em} ${a.th} · ${a.en}`, 1.3, { bg: '#ff8a3d', fg: '#fff' }); s.userData.ownMat = true;
+    const sz = a === AREA.start ? -14 : (a.z < 0 ? a.r - 6 : -(a.r - 6)); s.position.set(a.x, 5.6, a.z + sz); world.add(s);
+    box(world, .25, 5, .25, '#8a5a30', s.position.x, 2.5, s.position.z);
+  });
+  // ── ramps ──
+  const RZ = AREA.ramps.z, RX = AREA.ramps.x;
+  ramp(RX - 10, RZ + 6, 0, 8, 6, 1.6, '#4aa8e8'); ramp(RX, RZ + 6, 0, 9, 6, 2.6, '#ff8a3d'); ramp(RX + 10, RZ + 6, 0, 10, 6, 3.8, '#e4574f');
+  ramp(RX - 24, RZ - 2, Math.PI / 2, 8, 5, 2, '#9a6fd0'); ramp(RX + 24, RZ - 2, -Math.PI / 2, 8, 5, 2, '#4fb86a');
+  ramp(AREA.loop.x - 16, AREA.loop.z, Math.PI, 7, 5, 1.4, '#ffd23f');
+  { const J = AREA.jump; ramp(J.x, J.z + 12, 0, 16, 8, 6, '#e4574f'); ramp(J.x, J.z - 13, Math.PI, 14, 8, 4.4, '#ffd23f'); }
+  // ── things to knock over ──
+  const CR = AREA.crates;
+  [[-6, -6], [4, -6], [-1, 6], [9, 4]].forEach(([ox, oz], gi) => {
+    const grp = { awake: false }, rows = gi % 2 ? 3 : 4;
+    for (let row = 0; row < rows; row++) for (let i = 0; i < rows - row; i++)
+      body(crateMesh(CRATE_C[(i + row + gi) % 4]), CR.x + ox + (i - (rows - row - 1) / 2) * 2.05, CR.z + oz, { y: row * 2, r: 1.1, m: 1.2, kind: 'crate', sleep: row > 0, group: grp });
+  });
+  { const a = AREA.bowling, z0 = a.z - 10; let n = 0;
+    for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) pins.push(body(pinMesh(), a.x + (i - row / 2) * 1.6, z0 - row * 1.4, { r: .55, m: .5, kind: 'pin', id: n++ })); }
+  bowlBall = body(bowlMesh(), AREA.bowling.x, AREA.bowling.z + 10, { r: 1.3, m: 1.6, kind: 'ball' });
+  soccer = body(soccerMesh(), AREA.soccer.x, AREA.soccer.z, { r: 1.5, m: 1, kind: 'ball' });
+  GOAL = { x: AREA.soccer.x + 13.2, z: AREA.soccer.z, w: 8 };
+  { const g = new THREE.Group(); g.position.set(GOAL.x, 0, GOAL.z); world.add(g); const W = '#ffffff';
+    box(g, .35, 4, .35, W, 0, 2, -GOAL.w / 2); box(g, .35, 4, .35, W, 0, 2, GOAL.w / 2); box(g, .35, .35, GOAL.w + .35, W, 0, 4, 0);
+    box(g, .2, 3.8, .2, W, 2.6, 1.9, -GOAL.w / 2); box(g, .2, 3.8, .2, W, 2.6, 1.9, GOAL.w / 2);
+    const net = new THREE.Mesh(new THREE.PlaneGeometry(GOAL.w, 4, 8, 4), new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true, opacity: .6 })); net.userData.ownMat = true; net.position.set(2.6, 2, 0); net.rotation.y = Math.PI / 2; g.add(net); }
+  for (let i = 0; i < 8; i++) body(coneMesh(), AREA.slalom.x - 14 + i * 4, AREA.slalom.z + (i % 2 ? 2.4 : -2.4), { r: .6, m: .3, kind: 'pin' });
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; body(beachBall(BB[i % 5]), AREA.loop.x + Math.cos(a) * 9, AREA.loop.z + Math.sin(a) * 5, { r: .9, m: .4, kind: 'ball' }); }
+  for (let i = 0; i < 18; i++) { const a = srnd(0, 6.28), r = Math.sqrt(srnd(0, 1)) * 10; body(beachBall(BB[i % 5]), AREA.pit.x + Math.cos(a) * r, AREA.pit.z + Math.sin(a) * r, { r: .9, m: .4, kind: 'ball', y: (i % 3) * .4 }); }
+  [[8, 6], [-8, 7], [6, -9]].forEach(([x, z], i) => body(beachBall(BB[(i + 2) % 5]), x, z, { r: .9, m: .4, kind: 'ball' }));
+  for (let i = 0; i < 6; i++) body(crateMesh(BB[i % 5]), -12 + (i % 3) * 2.1, -10, { y: i < 3 ? 0 : 2, r: 1.1, m: .9, kind: 'crate', sleep: i >= 3, group: i >= 3 ? { awake: false } : null });
+  // ── stars: over the ramps and the big jump, near every area, and hidden all over the hills ──
+  [[-10, 4.5], [0, 6], [10, 8]].forEach(([x, y]) => star(RX + x, y, RZ - 4));
+  [[0, 8.5, -1], [0, 7.5, -5]].forEach(([x, y, z]) => star(AREA.jump.x + x, y, AREA.jump.z + z));
+  Object.entries(AREA).forEach(([k, a]) => { if (k === 'start') return; for (let i = 0; i < 2; i++) { const x = a.x + srnd(-9, 9), z = a.z + (a.z < 0 ? 1 : -1) * (a.r - 9) + srnd(-3, 3); star(x, groundH(x, z) + 1.4, z); } });
+  for (let i = 0, n = 0; i < 400 && n < 24; i++) { const a = srnd(0, 6.283), r = srnd(30, EDGE - 16), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (SOLIDS.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 2.5) || stars.some(s => Math.hypot(s.x - x, s.z - z) < 25)) continue; star(x, terrain(x, z) + 1.4, z); n++; }
+  STAR_N = stars.length;
+  got = goals = strikes = knocked = 0; bowlCheck = 0;
+  car.x = 0; car.z = 6; car.h = Math.PI; car.v = 0; car.vy = 0; car.air = false; car.y = car.lastH = groundH(0, 6); camReady = false;
+  $('mapName').textContent = `${TH.em} ${TH.th} · ${TH.en}`; $('mapPill').textContent = `· ${TH.em} ${TH.th}`;
+}
 
 // ── Things to knock over: every one is a little physics body ──
-// r = radius for bumping, m = mass, kind = how it looks and moves; sleep = stays put (stacked) until something hits it
-const bodies = [];
 function body(mesh, x, z, o) {
-  mesh.position.set(x, o.y || 0, z); scene.add(mesh);
-  const b = Object.assign({ mesh, x, z, y: o.y || 0, vx: 0, vz: 0, vy: 0, r: 1, m: 1, spinX: 0, spinZ: 0, fall: 0, fallDir: 0, home: [x, z, o.y || 0], sleep: false, group: null, ground: 0 }, o);
+  const y = (o.y || 0) + terrain(x, z);
+  mesh.position.set(x, y, z); world.add(mesh);
+  const b = Object.assign({ mesh, x, z, vx: 0, vz: 0, vy: 0, r: 1, m: 1, spinX: 0, spinZ: 0, fall: 0, fallDir: 0, sleep: false, group: null, ground: 0 }, o, { y, home: [x, z, y] });
   bodies.push(b); return b;
 }
-// crates
 function crateMesh(c) { const g = new THREE.Group(); box(g, 2, 2, 2, c, 0, 1, 0); box(g, 2.04, .2, .2, shade(c, .7), 0, 1.9, .92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, .1, .92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, 1.9, -.92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, .1, -.92, false); return g; }
 const CRATE_C = ['#d9a05b', '#e8b86a', '#c98a4b', '#f2c86f'];
-[[-50, 24], [-40, 24], [-45, 36], [-35, 34]].forEach(([cx, cz], gi) => {
-  const grp = { awake: false }, rows = gi % 2 ? 3 : 4;
-  for (let row = 0; row < rows; row++) for (let i = 0; i < rows - row; i++) {
-    const x = cx + (i - (rows - row - 1) / 2) * 2.05, y = row * 2;
-    body(crateMesh(CRATE_C[(i + row + gi) % 4]), x, cz, { y, r: 1.1, m: 1.2, kind: 'crate', sleep: row > 0, group: grp });
-  }
-});
-// bowling: 10 pins + a big ball
-const PIN_GEO = new THREE.CylinderGeometry(.32, .45, 2.2, 14), PIN_HEAD = new THREE.SphereGeometry(.38, 14, 10);
+const PIN_GEO = new THREE.CylinderGeometry(.32, .45, 2.2, 14), PIN_HEAD = new THREE.SphereGeometry(.38, 14, 10), CONE_GEO = new THREE.ConeGeometry(.55, 1.6, 12);
+const BALL_GEO = new THREE.SphereGeometry(.9, 18, 12), RING_GEO = new THREE.TorusGeometry(.9, .12, 6, 24), CAP_GEO = new THREE.CylinderGeometry(.3, .38, .25, 12);
+[PIN_GEO, PIN_HEAD, CONE_GEO, BALL_GEO, RING_GEO, CAP_GEO].forEach(g => { g.userData.keep = true; });
 function pinMesh() { const g = new THREE.Group(); const b = new THREE.Mesh(PIN_GEO, kit.shiny('#ffffff')); b.position.y = 1.1; b.castShadow = true; g.add(b); const h = new THREE.Mesh(PIN_HEAD, kit.shiny('#ffffff')); h.position.y = 2.3; h.castShadow = true; g.add(h); box(g, .72, .14, .72, '#e4574f', 0, 1.75, 0, false); return g; }
-const pins = [];
-{ const a = AREA.bowling, z0 = a.z - 10; let n = 0;
-  for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) pins.push(body(pinMesh(), a.x + (i - row / 2) * 1.6, z0 - row * 1.4, { r: .55, m: .5, kind: 'pin', id: n++ })); }
-const bowlBall = body((() => { const m = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 16), kit.shiny('#3f6fd8')); m.castShadow = true; const g = new THREE.Group(); m.position.y = 1.3; g.add(m); [[0.4, .4], [-.3, .5], [.05, .75]].forEach(([dx, dy]) => { const h = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), mat('#1c2233')); h.position.set(dx, 1.3 + dy, 1.2); g.add(h); }); g.userData.ball = m; return g; })(), AREA.bowling.x, AREA.bowling.z + 10, { r: 1.3, m: 1.6, kind: 'ball' });
-// soccer: a giant ball + a goal
+function bowlMesh() { const m = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 16), kit.shiny('#3f6fd8')); m.castShadow = true; const g = new THREE.Group(); m.position.y = 1.3; g.add(m); [[0.4, .4], [-.3, .5], [.05, .75]].forEach(([dx, dy]) => { const h = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), mat('#1c2233')); h.position.set(dx, 1.3 + dy, 1.2); g.add(h); }); g.userData.ball = m; return g; }
 const ballTex = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#222'; for (let i = 0; i < 14; i++) { const x = (i % 7) * 37 + (i > 6 ? 18 : 0), y = i > 6 ? 90 : 38; g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; g.lineTo(x + Math.cos(a) * 13, y + Math.sin(a) * 13); } g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const soccer = body((() => { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(1.5, 24, 16), new THREE.MeshStandardMaterial({ map: ballTex, roughness: .5 })); m.position.y = 1.5; m.castShadow = true; g.add(m); g.userData.ball = m; return g; })(), AREA.soccer.x, AREA.soccer.z, { r: 1.5, m: 1, kind: 'ball' });
-const GOAL = { x: AREA.soccer.x + 13.2, z: AREA.soccer.z, w: 8 };
-{ const g = new THREE.Group(); g.position.set(GOAL.x, 0, GOAL.z); scene.add(g); const W = '#ffffff';
-  box(g, .35, 4, .35, W, 0, 2, -GOAL.w / 2); box(g, .35, 4, .35, W, 0, 2, GOAL.w / 2); box(g, .35, .35, GOAL.w + .35, W, 0, 4, 0);
-  box(g, .2, 3.8, .2, W, 2.6, 1.9, -GOAL.w / 2); box(g, .2, 3.8, .2, W, 2.6, 1.9, GOAL.w / 2);
-  const net = new THREE.Mesh(new THREE.PlaneGeometry(GOAL.w, 4, 8, 4), new THREE.MeshBasicMaterial({ color: '#ffffff', wireframe: true, transparent: true, opacity: .6 })); net.position.set(2.6, 2, 0); net.rotation.y = Math.PI / 2; g.add(net); }
-// slalom cones
-const CONE_GEO = new THREE.ConeGeometry(.55, 1.6, 12);
-function coneMesh() { const g = new THREE.Group(); const c = new THREE.Mesh(CONE_GEO, kit.shiny('#ff7a1a')); c.position.y = .8; c.castShadow = true; g.add(c); box(g, .76, .12, .76, '#ff7a1a', 0, .06, 0); const s = new THREE.Mesh(new THREE.CylinderGeometry(.3, .38, .25, 12), mat('#ffffff')); s.position.y = .9; g.add(s); return g; }
-for (let i = 0; i < 8; i++) body(coneMesh(), AREA.slalom.x - 14 + i * 4, AREA.slalom.z + (i % 2 ? 2.4 : -2.4), { r: .6, m: .3, kind: 'pin' });
-// beach balls round the ring and a few at the start
+const soccerMat = new THREE.MeshStandardMaterial({ map: ballTex, roughness: .5 });
+function soccerMesh() { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(1.5, 24, 16), soccerMat); m.position.y = 1.5; m.castShadow = true; g.add(m); g.userData.ball = m; return g; }
+function coneMesh() { const g = new THREE.Group(); const c = new THREE.Mesh(CONE_GEO, kit.shiny('#ff7a1a')); c.position.y = .8; c.castShadow = true; g.add(c); box(g, .76, .12, .76, '#ff7a1a', 0, .06, 0); const s = new THREE.Mesh(CAP_GEO, mat('#ffffff')); s.position.y = .9; g.add(s); return g; }
 const BB = ['#e4574f', '#ffd23f', '#4aa8e8', '#4fb86a', '#ff8fbf'];
-function beachBall(c) { const g = new THREE.Group(); const m = new THREE.Mesh(new THREE.SphereGeometry(.9, 18, 12), kit.shiny(c)); m.position.y = .9; m.castShadow = true; g.add(m); const s = new THREE.Mesh(new THREE.TorusGeometry(.9, .12, 6, 24), mat('#ffffff')); s.position.y = .9; g.add(s); g.userData.ball = m; return g; }
-for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; body(beachBall(BB[i % 5]), AREA.loop.x + Math.cos(a) * 9, AREA.loop.z + Math.sin(a) * 5, { r: .9, m: .4, kind: 'ball' }); }
-[[8, 6], [-8, 7], [6, -9]].forEach(([x, z], i) => body(beachBall(BB[(i + 2) % 5]), x, z, { r: .9, m: .4, kind: 'ball' }));
-// big toy blocks near the start, a little tower to push over
-for (let i = 0; i < 6; i++) body(crateMesh(BB[i % 5]), -12 + (i % 3) * 2.1, -10, { y: i < 3 ? 0 : 2, r: 1.1, m: .9, kind: 'crate', sleep: i >= 3, group: i >= 3 ? { awake: false } : null });
-
-// ── Stars to find: 24 of them, some hanging over the ramps (jump to get them) ──
+function beachBall(c) { const g = new THREE.Group(); const m = new THREE.Mesh(BALL_GEO, kit.shiny(c)); m.position.y = .9; m.castShadow = true; g.add(m); const s = new THREE.Mesh(RING_GEO, mat('#ffffff')); s.position.y = .9; g.add(s); g.userData.ball = m; return g; }
 const starMat = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.font = '100px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('⭐', 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), transparent: true });
-const stars = [];
-function star(x, y, z) { const s = new THREE.Sprite(starMat); s.scale.setScalar(1.7); s.position.set(x, y, z); scene.add(s); stars.push({ s, x, y, z, got: false }); }
-[[-10, 4.5], [0, 6], [10, 8]].forEach(([x, y]) => star(x, y, AREA.ramps.z - 4));
-Object.values(AREA).forEach(a => { if (a === AREA.start) return; for (let i = 0; i < 2; i++) star(a.x + rand(-9, 9), 1.4, a.z + (a.z < 0 ? 14 : -14) + rand(-3, 3)); });
-for (let i = 0; i < 9; i++) { const ang = i / 9 * Math.PI * 2 + .3, r = rand(26, 70); star(Math.cos(ang) * r, 1.4, Math.sin(ang) * r); }
-const STAR_N = stars.length;
-
+function star(x, y, z) { const s = new THREE.Sprite(starMat); s.scale.setScalar(1.9); s.position.set(x, y, z); world.add(s); stars.push({ s, x, y, z, got: false }); }
 // ── The truck (the one picked in the monster-truck garage) ──
 const saved = fk.load();
 const myParts = () => Object.assign({ body: 'pickup', color: 'orange', wheel: 'big', pipe: 'twin' }, fk.load().truck || {});
@@ -301,7 +457,7 @@ fk.hold($('hornBtn'), horn);
 fk.hold($('flipBtn'), flipBack);
 function boost() { if (car.boost > 0) return; car.boost = 1.6; kit.tones([300, 450, 700], .04, 'sawtooth', .07); }
 function horn() { kit.tones([392, 392], .12, 'square', .1); bodies.forEach(b => { const d = Math.hypot(b.x - car.x, b.z - car.z); if (d < 7 && b.kind !== 'crate') { b.vy += 3; } }); }
-function flipBack() { car.y = Math.max(car.y, rampH(car.x, car.z)); car.vy = 4; car.air = true; car.v *= .3; kit.tones([523, 659], .06); }
+function flipBack() { car.y = Math.max(car.y, groundH(car.x, car.z)); car.vy = 4; car.air = true; car.v *= .3; kit.tones([523, 659], .06); }
 
 // ── Sound: engine hum ──
 let eng = null;
@@ -347,21 +503,26 @@ function stepCar(dt) {
   const fx_ = -Math.sin(car.h), fz = -Math.cos(car.h);
   let nx = car.x + fx_ * car.v * dt, nz = car.z + fz * car.v * dt;
   const R = Math.hypot(nx, nz); if (R > EDGE) { nx *= EDGE / R; nz *= EDGE / R; car.v *= .5; }
-  // goal posts and the soccer goal back are solid
-  const gh = rampH(nx, nz);
+  // trees, rocks and cliffs are solid (when the truck is low enough to touch them)
+  for (const o of SOLIDS) { const dx = nx - o.x, dz = nz - o.z; if (Math.abs(dx) > o.r + CAR_R || Math.abs(dz) > o.r + CAR_R) continue;
+    const d = Math.hypot(dx, dz), min = o.r + CAR_R; if (d >= min || d < 1e-4 || car.y > terrain(o.x, o.z) + o.r * 1.6 + 1) continue;
+    nx = o.x + dx / d * min; nz = o.z + dz / d * min; if (Math.abs(car.v) > 8 && hitT <= 0) { kit.tones([140, 100], .05, 'square', .08); hitT = .25; } car.v *= .55; }
+  const gh = groundH(nx, nz);
   if (!car.air) {
     if (gh < car.y - .35) { car.air = true; car.vy = (car.y - car.lastH) / Math.max(dt, 1e-3) * .9; }   // ran off the top of a ramp
     else { car.lastH = car.y; car.y = gh; }
   }
   if (car.air) {
     car.vy -= G * dt; car.y += car.vy * dt;
-    if (car.y <= gh) { car.y = gh; car.air = false; car.lastH = gh; if (car.vy < -9) { kit.tones([120, 90], .06, 'square', .1); fx.burst(nx, .4, nz, ['#e8c088', '#f6dcae', '#ffffff'], 8); } car.vy = 0; }
+    if (car.y <= gh) { car.y = gh; car.air = false; car.lastH = gh; if (car.vy < -9) { kit.tones([120, 90], .06, 'square', .1); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; puff(nx, gh + .3, nz, Math.cos(a) * 5, 1, Math.sin(a) * 5, 2.2); } } car.vy = 0; }
   }
   car.x = nx; car.z = nz;
   // visuals: lean into turns, nose up on a ramp / in the air
-  const slope = car.air ? clamp(car.vy * .03, -.5, .5) : clamp((rampH(car.x + fx_ * 1.2, car.z + fz * 1.2) - rampH(car.x - fx_ * 1.2, car.z - fz * 1.2)) / 2.4, -.8, .8);
+  const slope = car.air ? clamp(car.vy * .03, -.5, .5) : clamp((groundH(car.x + fx_ * 1.2, car.z + fz * 1.2) - groundH(car.x - fx_ * 1.2, car.z - fz * 1.2)) / 2.4, -.8, .8);
   car.pitch += (Math.atan(slope) - car.pitch) * Math.min(1, dt * 8);
-  car.roll += ((car.air ? 0 : -turnAmt * clamp(car.v / MAXV, -1, 1) * .12) - car.roll) * Math.min(1, dt * 6);
+  const side = car.air ? 0 : clamp((groundH(car.x - fz * 1.1, car.z + fx_ * 1.1) - groundH(car.x + fz * 1.1, car.z - fx_ * 1.1)) / 2.2, -.6, .6);
+  car.roll += ((car.air ? 0 : -turnAmt * clamp(car.v / MAXV, -1, 1) * .12 + Math.atan(side)) - car.roll) * Math.min(1, dt * 6);
+  dust(dt, fx_, fz);
   T.g.position.set(car.x, car.y, car.z); T.g.rotation.set(0, car.h, 0);
   T.g.rotateX(car.pitch); T.g.rotateZ(car.roll);
   if (T.wheels) T.wheels.forEach(w => { w.rotation.x -= car.v * dt / (T.R || 1); });
@@ -387,7 +548,7 @@ function stepBodies(dt) {
     }
     if (b.sleep) continue;
     // gravity + ground (ramps count as ground)
-    const gh = rampH(b.x, b.z);
+    const gh = groundH(b.x, b.z);
     b.vy -= G * dt; b.y += b.vy * dt;
     if (b.y <= gh) { b.y = gh; if (b.vy < -4) b.vy *= -.35; else b.vy = 0; }
     const onG = b.y <= gh + .02;
@@ -395,6 +556,8 @@ function stepBodies(dt) {
     b.vx *= fr; b.vz *= fr;
     b.x += b.vx * dt; b.z += b.vz * dt;
     const R = Math.hypot(b.x, b.z); if (R > EDGE) { b.x *= EDGE / R; b.z *= EDGE / R; b.vx *= -.4; b.vz *= -.4; }
+    if (Math.abs(b.vx) + Math.abs(b.vz) > .2) for (const o of SOLIDS) { const dx = b.x - o.x, dz = b.z - o.z, min = o.r + b.r; if (Math.abs(dx) > min || Math.abs(dz) > min) continue;
+      const d = Math.hypot(dx, dz); if (d >= min || d < 1e-4) continue; const nx = dx / d, nz = dz / d; b.x = o.x + nx * min; b.z = o.z + nz * min; const vn = b.vx * nx + b.vz * nz; if (vn < 0) { b.vx -= 1.5 * vn * nx; b.vz -= 1.5 * vn * nz; } }
     const sp = Math.hypot(b.vx, b.vz);
     // pins and cones tip over when they are hit hard enough
     if (b.kind === 'pin' && !b.fall && sp > 2.5) { b.fall = .001; b.fallDir = Math.atan2(b.vx, b.vz); }
@@ -450,7 +613,7 @@ function games(dt) {
     if (s.got) return;
     s.s.position.y = s.y + Math.sin(performance.now() / 300 + s.x) * .2;
     if (Math.hypot(s.x - car.x, s.z - car.z) < 2.4 && Math.abs(s.y - (car.y + 1.2)) < 2.4) {
-      s.got = true; scene.remove(s.s); got++; kit.tones([1047, 1319, 1568], .05, 'sine', .1); fx.burst(s.x, s.y, s.z, ['#ffd23f', '#fff1a8', '#ffffff'], 10);
+      s.got = true; world.remove(s.s); got++; kit.tones([1047, 1319, 1568], .05, 'sine', .1); fx.burst(s.x, s.y, s.z, ['#ffd23f', '#fff1a8', '#ffffff'], 10);
       if (got === STAR_N) { shout('ALL STARS!', 'Wow! You found every star!'); fk.write({ yardStars: STAR_N }); }
       else if (got % 5 === 0) fk.banner(`⭐ ${got} / ${STAR_N}`);
     }
@@ -475,32 +638,112 @@ function games(dt) {
   }
 }
 
-// ── Camera: high and to the side, following the truck (a toy-table view) ──
+// ── Camera: v3.13 CHASE view behind the truck (like a real racing game, default) or the old high TOY view (🎥 switches) ──
+let camMode = saved.yardCam === 'top' ? 'top' : 'chase', camH = Math.PI, fovNow = 55;
 const camOff = () => innerWidth < innerHeight ? new THREE.Vector3(14, 26, 22) : new THREE.Vector3(14, 20, 18);
 let camReady = false;
 const want = new THREE.Vector3(), tgt = new THREE.Vector3();
 function setCam(dt) {
-  tgt.set(car.x, car.y * .5, car.z);
-  want.copy(tgt).add(camOff());
-  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; }
-  else { const k = 1 - Math.exp(-dt * 4); camera.position.lerp(want, k); controls.target.lerp(tgt, k); }
-  const fov = innerWidth < innerHeight ? 50 : 40; if (Math.abs(camera.fov - fov) > .05) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  sun.position.set(car.x + 20, 40, car.z + 14); sun.target.position.set(car.x, 0, car.z); sun.target.updateMatrixWorld();
+  const port = innerWidth < innerHeight;
+  let fov = port ? 50 : 40;
+  if (camMode === 'top') { tgt.set(car.x, car.y * .5, car.z); want.copy(tgt).add(camOff()); }
+  else {
+    let d = car.h - camH; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+    camH = camReady ? camH + d * Math.min(1, dt * 2.6) : car.h;
+    const dist = port ? 15 : 12.5, up = port ? 7 : 5.2;
+    want.set(car.x + Math.sin(camH) * dist, car.y + up, car.z + Math.cos(camH) * dist);
+    want.y = Math.max(want.y, groundH(want.x, want.z) + 2.5);
+    tgt.set(car.x - Math.sin(camH) * 5, car.y + 1.8, car.z - Math.cos(camH) * 5);
+    fov = (port ? 64 : 52) + (car.boost > 0 ? 9 : 0) + Math.abs(car.v) * .12;
+  }
+  if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; fovNow = fov; }
+  else { const k = 1 - Math.exp(-dt * (camMode === 'top' ? 4 : 7)); camera.position.lerp(want, k); controls.target.lerp(tgt, 1 - Math.exp(-dt * 10)); }
+  fovNow += (fov - fovNow) * Math.min(1, dt * 4);
+  if (Math.abs(camera.fov - fovNow) > .05) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
+  sun.position.set(car.x + sunDir.x * 80, car.y + Math.max(sunDir.y, .12) * 80, car.z + sunDir.z * 80); sun.target.position.set(car.x, car.y, car.z); sun.target.updateMatrixWorld();
+  sky.position.copy(camera.position);
+}
+$('camBtn').onclick = () => { camMode = camMode === 'chase' ? 'top' : 'chase'; camReady = false; fk.write({ yardCam: camMode }); kit.tones([523, 659], .05, 'square', .05); fk.banner(camMode === 'chase' ? '🎥 มุมหลังรถ' : '🎥 มุมสูง'); };
+
+// ── Dust behind the wheels (and a puff on landing) ──
+const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t; })();
+const puffs = Array.from({ length: 48 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; scene.add(sp); return { sp, life: 0, vx: 0, vy: 0, vz: 0 }; });
+let puffI = 0, puffT = 0;
+function puff(x, y, z, vx, vy, vz, size) { const p = puffs[puffI++ % puffs.length]; p.life = 1; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.sp.position.set(x, y, z); p.sp.material.color.set(TH.dust); p.sp.visible = true; }
+function dust(dt, fx_, fz) {
+  puffT -= dt;
+  const sp = Math.abs(car.v);
+  if (!car.air && sp > 5 && puffT <= 0) { puffT = car.boost > 0 ? .03 : .06;
+    for (const sd of [-1, 1]) puff(car.x - fx_ * 1.8 - fz * sd * 1.3, car.y + .4, car.z - fz * 1.8 + fx_ * sd * 1.3, -fx_ * sp * .15 + rand(-1, 1), rand(.5, 1.6), -fz * sp * .15 + rand(-1, 1), 1 + sp * .04); }
+  for (const p of puffs) { if (p.life <= 0) continue; p.life -= dt * 1.1; if (p.life <= 0) { p.sp.visible = false; continue; }
+    p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt; p.vx *= .96; p.vz *= .96;
+    p.sp.scale.setScalar(p.size * (2.6 - p.life * 1.4)); p.sp.material.opacity = p.life * (TH.id === 'snow' ? .75 : .5); }
 }
 
-// ── Little map (top right) ──
-const mapC = $('map'), mg = mapC.getContext('2d');
+// ── Radar (top left): 120 m round the truck; in the chase view it turns so "up" is where the truck is going ──
+const mapC = $('map'), mg = mapC.getContext('2d'), RANGE = 120;
 function drawMap() {
-  const W = mapC.width, k = W / (EDGE * 2.1), cx = W / 2, cy = W / 2;
-  mg.clearRect(0, 0, W, W);
-  mg.fillStyle = '#f2c48a'; mg.beginPath(); mg.arc(cx, cy, EDGE * k, 0, 7); mg.fill();
-  Object.values(AREA).forEach(a => { mg.font = '30px serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText(a.em, cx + a.x * k, cy + a.z * k); });
-  mg.fillStyle = '#ffcf33'; stars.forEach(s => { if (!s.got) { mg.beginPath(); mg.arc(cx + s.x * k, cy + s.z * k, 4, 0, 7); mg.fill(); } });
-  mg.save(); mg.translate(cx + car.x * k, cy + car.z * k); mg.rotate(-car.h); mg.fillStyle = '#e4574f'; mg.beginPath(); mg.moveTo(0, -10); mg.lineTo(7, 8); mg.lineTo(-7, 8); mg.fill(); mg.restore();
+  const W = mapC.width, c = W / 2, k = (c - 6) / RANGE, rot = camMode === 'chase' ? car.h : 0, cs = Math.cos(rot), sn = Math.sin(rot);
+  const to = (x, z) => { const dx = (x - car.x) * k, dz = (z - car.z) * k; return [c + dx * cs - dz * sn, c + dx * sn + dz * cs]; };
+  mg.clearRect(0, 0, W, W); mg.save(); mg.beginPath(); mg.arc(c, c, c, 0, 7); mg.clip();
+  mg.strokeStyle = 'rgba(255,255,255,.12)'; mg.lineWidth = 1.5; for (const r of [40, 80]) { mg.beginPath(); mg.arc(c, c, r * k, 0, 7); mg.stroke(); }
+  // the edge of the world
+  const [ox, oy] = to(0, 0); mg.strokeStyle = 'rgba(255,120,80,.7)'; mg.lineWidth = 3; mg.beginPath(); mg.arc(ox, oy, EDGE * k, 0, 7); mg.stroke();
+  // roads
+  mg.strokeStyle = 'rgba(255,214,150,.75)'; mg.lineWidth = 5; mg.lineCap = 'round';
+  ROADS.forEach(r => { const [ax, ay] = to(0, 0), [bx, by] = to(r.cx, r.cz), [ex, ey] = to(r.x1, r.z1); mg.beginPath(); mg.moveTo(ax, ay); mg.quadraticCurveTo(bx, by, ex, ey); mg.stroke(); });
+  // scenery dots
+  mg.fillStyle = 'rgba(160,200,140,.4)'; SOLIDS.forEach(o => { const [x, y] = to(o.x, o.z); if (x > -5 && y > -5 && x < W + 5 && y < W + 5) { mg.beginPath(); mg.arc(x, y, Math.max(1.5, o.r * k), 0, 7); mg.fill(); } });
+  // stars (and an arrow on the rim to the nearest one)
+  let near = null, nd = 1e9;
+  stars.forEach(s => { if (s.got) return; const d = Math.hypot(s.x - car.x, s.z - car.z); if (d < nd) { nd = d; near = s; } if (d < RANGE) { const [x, y] = to(s.x, s.z); mg.fillStyle = '#ffd23f'; mg.shadowColor = '#ffb000'; mg.shadowBlur = 8; mg.beginPath(); mg.arc(x, y, 5, 0, 7); mg.fill(); mg.shadowBlur = 0; } });
+  // areas: icons, pinned to the rim when far away
+  mg.textAlign = 'center'; mg.textBaseline = 'middle';
+  Object.values(AREA).forEach(a => { let [x, y] = to(a.x, a.z); const dx = x - c, dy = y - c, d = Math.hypot(dx, dy), far = d > c - 18;
+    if (far) { x = c + dx / d * (c - 18); y = c + dy / d * (c - 18); }
+    mg.globalAlpha = far ? .6 : 1; mg.font = far ? '20px serif' : '28px serif'; mg.fillText(a.em, x, y); mg.globalAlpha = 1; });
+  if (near && nd >= RANGE * .9) { const [x, y] = to(near.x, near.z), a = Math.atan2(y - c, x - c); mg.save(); mg.translate(c + Math.cos(a) * (c - 9), c + Math.sin(a) * (c - 9)); mg.rotate(a);
+    mg.fillStyle = '#ffd23f'; mg.beginPath(); mg.moveTo(8, 0); mg.lineTo(-6, -7); mg.lineTo(-6, 7); mg.fill(); mg.restore(); }
+  mg.restore();
+  // me
+  mg.save(); mg.translate(c, c); mg.rotate(rot - car.h); mg.fillStyle = '#ff5a3d'; mg.strokeStyle = '#fff'; mg.lineWidth = 2.5;
+  mg.beginPath(); mg.moveTo(0, -12); mg.lineTo(9, 10); mg.lineTo(0, 5); mg.lineTo(-9, 10); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
+  if (camMode === 'chase') { mg.fillStyle = 'rgba(255,255,255,.8)'; mg.font = '700 15px Fredoka, sans-serif'; const [nx, ny] = [c - Math.sin(rot) * (c - 12), c - Math.cos(rot) * (c - 12)]; mg.fillText('N', nx, ny); }
+}
+// ── Speedometer (bottom middle): needle + km/h + a nitro ring ──
+const spC = $('spd'), sg = spC.getContext('2d');
+let spShown = -1;
+function drawSpeedo() {
+  const kmh = Math.round(Math.abs(car.v) * 5), nit = car.boost > 0 ? car.boost / 1.6 : 1, key = kmh * 10 + Math.round(nit * 9);
+  if (key === spShown) return; spShown = key;
+  const W = spC.width, c = W / 2, r = c - 22, a0 = Math.PI * .75, a1 = Math.PI * 2.25, MAXK = 180, ang = v => a0 + (a1 - a0) * Math.min(1, v / MAXK);
+  sg.clearRect(0, 0, W, W);
+  sg.lineCap = 'round'; sg.lineWidth = 10; sg.strokeStyle = 'rgba(255,255,255,.12)'; sg.beginPath(); sg.arc(c, c, r, a0, a1); sg.stroke();
+  const gr = sg.createLinearGradient(0, W, W, 0); gr.addColorStop(0, '#4fd1ff'); gr.addColorStop(.6, '#ffd23f'); gr.addColorStop(1, '#ff4d2e');
+  sg.strokeStyle = gr; sg.beginPath(); sg.arc(c, c, r, a0, ang(kmh)); sg.stroke();
+  sg.strokeStyle = 'rgba(255,255,255,.75)'; sg.lineWidth = 3; sg.fillStyle = 'rgba(255,255,255,.7)'; sg.font = '600 17px Fredoka, sans-serif'; sg.textAlign = 'center'; sg.textBaseline = 'middle';
+  for (let v = 0; v <= MAXK; v += 20) { const a = ang(v), big = v % 40 === 0; sg.beginPath(); sg.moveTo(c + Math.cos(a) * (r - 12), c + Math.sin(a) * (r - 12)); sg.lineTo(c + Math.cos(a) * (r - (big ? 24 : 18)), c + Math.sin(a) * (r - (big ? 24 : 18))); sg.stroke();
+    if (big) sg.fillText(v, c + Math.cos(a) * (r - 40), c + Math.sin(a) * (r - 40)); }
+  const a = ang(kmh); sg.strokeStyle = '#ff5a3d'; sg.lineWidth = 5; sg.beginPath(); sg.moveTo(c - Math.cos(a) * 12, c - Math.sin(a) * 12); sg.lineTo(c + Math.cos(a) * (r - 16), c + Math.sin(a) * (r - 16)); sg.stroke();
+  sg.fillStyle = '#fff'; sg.beginPath(); sg.arc(c, c, 9, 0, 7); sg.fill();
+  sg.fillStyle = '#fff'; sg.font = '700 46px Fredoka, sans-serif'; sg.fillText(kmh, c, c + 50); sg.font = '600 15px Fredoka, sans-serif'; sg.fillStyle = 'rgba(255,255,255,.65)'; sg.fillText('km/h', c, c + 78);
+  // nitro: a bar in the gap at the bottom that empties while boosting and refills
+  const n0 = Math.PI * .68, n1 = Math.PI * .32;
+  sg.lineWidth = 8; sg.strokeStyle = 'rgba(255,255,255,.14)'; sg.beginPath(); sg.arc(c, c, r + 4, n1, n0); sg.stroke();
+  sg.strokeStyle = car.boost > 0 ? '#ff7a1a' : '#4fd1ff'; sg.beginPath(); sg.arc(c, c, r + 4, n0 - (n0 - n1) * nit, n0); sg.stroke();
 }
 
 // ── Start ──
 let state = 'gate', time = 0, mapT = 0;
+// v3.13 random maps: a new look and layout every visit (?map=0..7 picks a look, for tests)
+const qMap = new URLSearchParams(location.search).get('map');
+function newMap(ti) {
+  if (ti == null) { do ti = Math.floor(Math.random() * THEMES.length); while (ti === themeIdx && THEMES.length > 1 && bodies.length); }
+  buildWorld(ti, 1 + Math.floor(Math.random() * 2e6));
+}
+newMap(qMap != null ? (+qMap % THEMES.length) : null);
+$('mapDice').onclick = () => { newMap(); kit.tones([523, 659, 784], .05, 'square', .06); fk.say(TH.en, TH.th); };
+$('mapBtn').onclick = () => { if (state !== 'run') return; newMap(); kit.tones([523, 659, 784], .05, 'square', .06); fk.banner(`${TH.em} ${TH.th}`, 1800); fk.say(TH.en, TH.th); };
 function step(dt) {
   if (state !== 'run' || fk.paused) return;
   time += dt;
@@ -510,7 +753,8 @@ stage.start((dt, t) => {
   dt = Math.min(dt, .05);
   step(dt);
   setCam(dt); fx.update(dt);
-  mapT -= dt; if (mapT <= 0) { mapT = .15; drawMap(); showHud(); }
+  drawSpeedo();
+  mapT -= dt; if (mapT <= 0) { mapT = .1; drawMap(); showHud(); }
   window.__worldReady = true;
 });
 // ── SELECT YOUR TRUCK (v3.12): the same 20 trucks as the race, + MY TRUCK from the garage ──
@@ -569,7 +813,7 @@ $('pickBtn').onclick = () => { if (state === 'run') showSelect(); };
 fk.mathGate(() => showSelect());
 function startRun() {
   fk.banner('🏜️ ลานซิ่ง!', 1400);
-  fk.caption('ขับไปชนของ เก็บ ⭐ เล่นโบว์ลิ่ง ยิงประตู กระโดดทางลาด!', 4200);
+  fk.caption('แผนที่ใหญ่! ขับตามถนนไปเล่นโบว์ลิ่ง ฟุตบอล กระโดดไกล เก็บ ⭐ · 🎲 สุ่มแผนที่ใหม่ · 🎥 เปลี่ยนมุมกล้อง', 5200);
   fk.say('Welcome to the truck playground! Knock things over, find the stars, and try the bowling and the soccer goal!', '');
 }
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
@@ -579,7 +823,8 @@ window.__yard = {
   state: () => state, car: () => ({ x: +car.x.toFixed(2), z: +car.z.toFixed(2), y: +car.y.toFixed(2), v: +car.v.toFixed(2), air: car.air }),
   info: () => ({ got, STAR_N, goals, strikes, knocked, pinsDown: pins.filter(p => p.fall).length, bodies: bodies.length }),
   drive(sec, thr = 1, steer = 0, dt = 1 / 60) { keys.y = thr; keys.x = steer; for (let t = 0; t < sec; t += dt) step(dt); keys.x = keys.y = 0; return this.car(); },
-  place(x, z, h) { car.x = x; car.z = z; car.h = h; car.v = 0; car.y = rampH(x, z); car.air = false; camReady = false; },
+  map: () => ({ theme: TH.id, seed: mapSeed, size: SIZE, areas: Object.keys(AREA).length, solids: SOLIDS.length, stars: STAR_N }), newMap, groundH, cam: m => { if (m) { camMode = m; camReady = false; } return camMode; },
+  place(x, z, h) { car.x = x; car.z = z; car.h = h; car.v = 0; car.y = groundH(x, z); car.air = false; camReady = false; },
   AREA, soccer: () => ({ x: soccer.x, z: soccer.z }), start: () => { state = 'run'; }, showSelect, choose, cursor, pick: () => pickId, heading: () => car.h, joy,
 };
 </script>
