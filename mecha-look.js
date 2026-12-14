@@ -1,6 +1,6 @@
 /* =========================================================
    mecha-look.js — the giant robots of the Robot Factory (v3.10)
-   ES module:  import { MechaLook } from './mecha-look.js?v=3.14';
+   ES module:  import { MechaLook } from './mecha-look.js?v=3.15';
                const mecha = MechaLook(THREE, kit);
    Every design here is original (no real show's robots, names or logos): two families,
      🛡️ MECHA     armoured knights with V-fins, visors, shields, beam sabers and thruster packs (they turn into jets)
