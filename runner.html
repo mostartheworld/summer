@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   .f-pads { justify-content: flex-end; }
   #jumpBtn { min-width: 150px; height: 92px; font-size: 22px; }
@@ -41,9 +41,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -89,8 +89,10 @@ const s = kit.makeSummer(); scene.add(s.g);
 const suitParts = [], shoeParts = [];
 s.g.traverse(o => {
   if (!o.isMesh) return;
-  if (o.material === mat('#ffd23f')) suitParts.push([o, 1]);
-  if (o.material === mat('#e8b417')) suitParts.push([o, .86]);
+  // v3.14 fix: match the suit by its colour (the old check compared materials and never matched, so the suit stayed yellow)
+  const hx = o.material.color && o.material.color.getHexString();
+  if (hx === 'ffd23f') { o.material = o.material.clone(); suitParts.push([o, 1]); }
+  if (hx === 'e8b417') { o.material = o.material.clone(); suitParts.push([o, .86]); }
 });
 [s.legL, s.legR].forEach(l => shoeParts.push(l.children[1]));
 const topG = new THREE.Group(), backG = new THREE.Group();
@@ -98,7 +100,7 @@ s.head.add(topG); s.body.add(backG);
 let prop = null, cape = null;
 function dress(v) {
   const suit = v.suit ? fk.colorOf(v.suit) : '#ffd23f';
-  suitParts.forEach(([m, f]) => { m.material = mat(f === 1 ? suit : shade(suit, f)); });
+  suitParts.forEach(([m, f]) => { m.material.color.set(f === 1 ? suit : shade(suit, f)); });
   topG.clear(); backG.clear(); prop = cape = null;
   const T = v.top, B = v.back, GOLD = kit.chrome('#ffcc33'), sph = (p, r, c, x, y, z, sy = 1) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.scale.y = sy; m.castShadow = true; p.add(m); return m; };
   const cone = (p, r, h, c, x, y, z, rx = 0, rz = 0) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 10), typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); m.castShadow = true; p.add(m); return m; };
@@ -242,16 +244,40 @@ function over() {
     buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '👕 เปลี่ยนชุด', white: true, fn: toDress }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1100);
 }
-function toDress() { clearAll(); state = 'dress'; y = 0; themeI = 0; camReady = false; chooser.show(true); }
-fk.mathGate(() => {
+function toDress() { clearAll(); state = 'dress'; y = 0; themeI = 0; camReady = false; SEL.show(); }
+// ── v3.14 SELECT: ready-made runners, or 🔧 build your own (saved) ──
+const PRESETS = [
+  { id: 'hero', en: 'SUPER HERO', th: 'ซูเปอร์ฮีโร่', c: '#ff6a4a', parts: { suit: 'red', top: 'star', back: 'cape', shoes: 'blue' } },
+  { id: 'rocket', en: 'ROCKET KID', th: 'เด็กจรวด', c: '#aeb8c4', parts: { suit: 'silver', top: 'antenna', back: 'jet', shoes: 'red' } },
+  { id: 'dragon', en: 'LITTLE DRAGON', th: 'มังกรน้อย', c: '#4fb86a', parts: { suit: 'green', top: 'horn', back: 'dragon', shoes: 'lime' } },
+  { id: 'fairy', en: 'FAIRY', th: 'นางฟ้า', c: '#ff8fbf', parts: { suit: 'pink', top: 'halo', back: 'fairy', shoes: 'white' } },
+  { id: 'turtle', en: 'SPEEDY TURTLE', th: 'เต่าซิ่ง', c: '#2bb5a0', parts: { suit: 'teal', top: 'cap', back: 'shell', shoes: 'green' } },
+  { id: 'king', en: 'KING', th: 'ราชา', c: '#ffcc33', parts: { suit: 'gold', top: 'crown', back: 'flag', shoes: 'purple' } },
+  { id: 'rock', en: 'ROCK STAR', th: 'ร็อกสตาร์', c: '#b77dff', parts: { suit: 'black', top: 'tophat', back: 'guitar', shoes: 'rainbow' } },
+  { id: 'bunny', en: 'BUNNY', th: 'กระต่าย', c: '#ffffff', parts: { suit: 'white', top: 'bunny', back: 'balloon', shoes: 'pink' } },
+  { id: 'bat', en: 'NIGHT BAT', th: 'ค้างคาว', c: '#9a6fd0', parts: { suit: 'purple', top: 'ears', back: 'bat', shoes: 'black' } },
+  { id: 'diver', en: 'DIVER', th: 'นักดำน้ำ', c: '#4aa8e8', parts: { suit: 'blue', top: 'prop', back: 'scuba', shoes: 'yellow' } },
+  { id: 'fox', en: 'FOX', th: 'จิ้งจอก', c: '#f28c38', parts: { suit: 'orange', top: 'ears', back: 'tail', shoes: 'brown' } },
+  { id: 'party', en: 'PARTY', th: 'ปาร์ตี้', c: '#ffd23f', parts: { suit: 'yellow', top: 'party', back: 'butterfly', shoes: 'rainbow' } },
+];
+function openBuilder() {
+  if (chooser) { state = 'dress'; chooser.show(true); dress(chooser.value); return; }
   state = 'dress'; fk.caption('👕 เลือกชุดให้ Summer'); fk.say('Pick your running outfit!', 'เลือกชุดวิ่งเลย');
   chooser = fk.chooser({
-    cats: OUTFIT, doneText: '▶ Start!',
-    onPick: (c, id, v) => dress(v),
+    value: Object.assign({}, fk.load().runnerOutfit || {}), cats: OUTFIT, doneText: '▶ Start!',
+    onPick: (c, id, v) => { dress(v); fk.write({ runnerOutfit: Object.assign({}, v) }); },
     onComplete: () => { fx.burst(0, 1.6, 0); kit.cheer(); fk.banner('✨ เท่มาก!'); cheerT = 2; },
     onDone: newRun,
   });
+  dress(chooser.value);
+}
+const SEL = fk.presetSelect({
+  key: 'runnerPick', customKey: 'runnerOutfit', t2: 'YOUR RUNNER', th: 'เลือกชุดให้ Summer แล้ววิ่งเลย', presets: PRESETS, partsInfo: OUTFIT,
+  thumb: fk.thumbMaker(THREE, v => { dress(v); return s.g; }, { yaw: -0.6 }),
+  onGo: v => { dress(v); newRun(); },
+  onBuild: openBuilder,
 });
+fk.mathGate(() => { state = 'dress'; SEL.show(); });
 let cheerT = 0;
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 // Tap anywhere or Space / ArrowUp

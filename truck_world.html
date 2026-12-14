@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   /* v3.8 — an open world to drive a monster truck around (the user showed a playful drive-around website as the
      style: a top-down camera following a toy car that knocks things over). Our own world: bowling, soccer, ramps,
@@ -120,15 +120,15 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { TruckLook } from './truck-look.js?v=3.13';
+import { TruckLook } from './truck-look.js?v=3.14';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
@@ -507,7 +507,9 @@ function stepCar(dt) {
   for (const o of SOLIDS) { const dx = nx - o.x, dz = nz - o.z; if (Math.abs(dx) > o.r + CAR_R || Math.abs(dz) > o.r + CAR_R) continue;
     const d = Math.hypot(dx, dz), min = o.r + CAR_R; if (d >= min || d < 1e-4 || car.y > terrain(o.x, o.z) + o.r * 1.6 + 1) continue;
     nx = o.x + dx / d * min; nz = o.z + dz / d * min; if (Math.abs(car.v) > 8 && hitT <= 0) { kit.tones([140, 100], .05, 'square', .08); hitT = .25; } car.v *= .55; }
-  const gh = groundH(nx, nz);
+  let gh = groundH(nx, nz);
+  // v3.14 fix: the high back side of a ramp is a WALL — bump off it instead of jumping up on top of it
+  if (gh - car.y > .9) { nx = car.x; nz = car.z; car.v *= -.3; gh = groundH(nx, nz); if (hitT <= 0) { kit.tones([140, 100], .05, 'square', .08); hitT = .25; } }
   if (!car.air) {
     if (gh < car.y - .35) { car.air = true; car.vy = (car.y - car.lastH) / Math.max(dt, 1e-3) * .9; }   // ran off the top of a ramp
     else { car.lastH = car.y; car.y = gh; }
@@ -825,7 +827,7 @@ window.__yard = {
   drive(sec, thr = 1, steer = 0, dt = 1 / 60) { keys.y = thr; keys.x = steer; for (let t = 0; t < sec; t += dt) step(dt); keys.x = keys.y = 0; return this.car(); },
   map: () => ({ theme: TH.id, seed: mapSeed, size: SIZE, areas: Object.keys(AREA).length, solids: SOLIDS.length, stars: STAR_N }), newMap, groundH, cam: m => { if (m) { camMode = m; camReady = false; } return camMode; },
   place(x, z, h) { car.x = x; car.z = z; car.h = h; car.v = 0; car.y = groundH(x, z); car.air = false; camReady = false; },
-  AREA, soccer: () => ({ x: soccer.x, z: soccer.z }), start: () => { state = 'run'; }, showSelect, choose, cursor, pick: () => pickId, heading: () => car.h, joy,
+  AREA, areas: () => AREA, camDir: () => { camera.getWorldDirection(camF); return [+camF.x.toFixed(2), +camF.z.toFixed(2)]; }, camPos: () => [camera.position.x, camera.position.z], soccer: () => ({ x: soccer.x, z: soccer.z }), start: () => { state = 'run'; }, showSelect, choose, cursor, pick: () => pickId, heading: () => car.h, joy,
 };
 </script>
 </body>

@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   .f-hud .box { white-space: nowrap; }
 </style>
@@ -43,9 +43,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -260,16 +260,40 @@ function over() {
     buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งยาน', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1100);
 }
-function toBuild() { clearAll(); state = 'dress'; ship.lane = 2; shipX = 0; themeI = 0; pad.visible = true; camReady = false; chooser.show(true); }
-fk.mathGate(() => {
+function toBuild() { clearAll(); state = 'dress'; ship.lane = 2; shipX = 0; themeI = 0; pad.visible = true; camReady = false; SEL.show(); }
+// ── v3.14 SELECT: ready-made ships, or 🔧 build your own (saved) ──
+const PRESETS = [
+  { id: 'shark', en: 'SKY SHARK', th: 'ฉลามฟ้า', c: '#5fd0ff', parts: { nose: 'shark', wing: 'swept', engine: 'blue', color: 'sky' } },
+  { id: 'dragon', en: 'FIRE DRAGON', th: 'มังกรไฟ', c: '#ff6a4a', parts: { nose: 'cone', wing: 'bat', engine: 'big', color: 'red' } },
+  { id: 'bee', en: 'GOLD BEE', th: 'ผึ้งทอง', c: '#ffd23f', parts: { nose: 'round', wing: 'star', engine: 'three', color: 'yellow' } },
+  { id: 'hawk', en: 'NIGHT HAWK', th: 'เหยี่ยวราตรี', c: '#b77dff', parts: { nose: 'needle', wing: 'wide', engine: 'four', color: 'black' } },
+  { id: 'kitty', en: 'PINK KITTY', th: 'แมวชมพู', c: '#ff8fbf', parts: { nose: 'cat', wing: 'butterfly', engine: 'pink', color: 'pink' } },
+  { id: 'thunder', en: 'THUNDER', th: 'สายฟ้า', c: '#7dd8ff', parts: { nose: 'drill', wing: 'bolt', engine: 'turbo', color: 'purple' } },
+  { id: 'frost', en: 'FROST', th: 'น้ำแข็ง', c: '#d8fbff', parts: { nose: 'crystal', wing: 'x', engine: 'ice', color: 'white' } },
+  { id: 'king', en: 'KING STAR', th: 'ราชาดาว', c: '#ffcc33', parts: { nose: 'crown', wing: 'double', engine: 'star', color: 'gold' } },
+  { id: 'jungle', en: 'JUNGLE', th: 'ใบไม้', c: '#6dff8a', parts: { nose: 'dome', wing: 'leaf', engine: 'green', color: 'green' } },
+  { id: 'duck', en: 'UFO DUCK', th: 'เป็ดจานบิน', c: '#f28c38', parts: { nose: 'duck', wing: 'ring', engine: 'ring', color: 'orange' } },
+  { id: 'box', en: 'ROCKET BOX', th: 'กล่องจรวด', c: '#c98a4b', parts: { nose: 'box', wing: 'tiny', engine: 'pods', color: 'brown' } },
+  { id: 'bulb', en: 'LIGHT BULB', th: 'หลอดไฟ', c: '#2bb5a0', parts: { nose: 'bulb', wing: 'feather', engine: 'purple', color: 'teal' } },
+];
+function openBuilder() {
+  if (chooser) { state = 'dress'; chooser.show(true); buildShip(chooser.value); return; }
   state = 'dress'; fk.caption('🛠️ สร้างยานอวกาศของเราเอง'); fk.say('Let\'s build a spaceship!', 'สร้างยานอวกาศเลย');
   chooser = fk.chooser({
-    cats: PARTS, doneText: '🚀 Start!',
-    onPick: (c, id, v) => buildShip(v),
+    value: Object.assign({}, fk.load().spaceShip || {}), cats: PARTS, doneText: '🚀 Start!',
+    onPick: (c, id, v) => { buildShip(v); fk.write({ spaceShip: Object.assign({}, v) }); },
     onComplete: () => { fx.burst(0, .8, 0); kit.cheer(); fk.banner('🚀 ยานพร้อมบิน!'); },
     onDone: newRun,
   });
+  buildShip(chooser.value);
+}
+const SEL = fk.presetSelect({
+  key: 'spacePick', customKey: 'spaceShip', t2: 'YOUR SHIP', th: 'เลือกยานอวกาศ แล้วออกบิน', presets: PRESETS, partsInfo: PARTS,
+  thumb: fk.thumbMaker(THREE, v => { buildShip(v); return ship.g; }, { yaw: -2.35 }),
+  onGo: v => { buildShip(v); newRun(); },
+  onBuild: openBuilder,
 });
+fk.mathGate(() => { state = 'dress'; SEL.show(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 // Buttons, keys, and tapping the left / right half of the screen
 const press = d => { move(d); held = d; repeat = .28; }, free = d => { if (held === d) held = 0; };

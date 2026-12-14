@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   .f-hud .box { white-space: nowrap; }
   .f-pad.bomb { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
@@ -145,9 +145,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -304,10 +304,11 @@ function buildShip(v, S = ship) {
 
 // Guns hang under the wings; the shot comes out of their tips
 const shotLook = { laser: '#6dff8a' };
+let WPN = fk.WEAPONS.laser;   // v3.14: the gun really changes how you shoot (see fk.WEAPONS)
 function buildFighter(v, S = ship) {
   buildShip(v, S);
   const g = GUN[v.gun], CH = look.metal('#7d8694');
-  if (S === ship) Object.assign(shotLook, g ? { laser: g.laser, e: g.e } : { laser: '#6dff8a', e: null });
+  if (S === ship) { Object.assign(shotLook, g ? { laser: g.laser, e: g.e } : { laser: '#6dff8a', e: null }); WPN = fk.WEAPONS[v.gun] || fk.WEAPONS.laser; }
   if (!g) return;
   const tipC = g.laser && g.laser !== 'rainbow' ? g.laser : g.laser ? '#ffd23f' : '#ffffff';
   [-1, 1].forEach(k => {
@@ -541,22 +542,49 @@ function shotMat(e) {   // the emoji on a dark round badge with a white rim
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return (SHOT_MATS[e] = new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false }));
 }
-function shoot(x, z, vx = 0) {
+function shoot(x, z, vx = 0, vz = -WPN.sp) {
+  const W = WPN, size = W.size || 1;
   let m;
-  if (shotLook.e) { m = new THREE.Sprite(shotMat(shotLook.e)); m.scale.setScalar(.72); }
+  if (shotLook.e) { m = new THREE.Sprite(shotMat(shotLook.e)); m.scale.setScalar(.72 * size); }
   else {
     const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff3b2f', '#ffc400', '#19d64b', '#1e8fff', '#9b4dff']) : shotLook.laser;
-    m = new THREE.Mesh(kit.UNIT, laserMat(c)); m.scale.set(.22, .16, .9);
+    m = new THREE.Mesh(kit.UNIT, laserMat(c)); m.scale.set(.22 * size, .16, .9 * (W.long ? 1.8 : 1) * size);
     const edge = new THREE.Mesh(kit.UNIT, laserEdge); edge.scale.set(1.6, .5, 1.18); edge.position.y = -.6; m.add(edge);
     const core = new THREE.Mesh(kit.UNIT, laserCore); core.scale.set(.32, .5, .7); core.position.y = .3; m.add(core);
   }
-  m.position.set(x, .3, z); scene.add(m); shots.push({ m, vx, dmg });
+  m.position.set(x, .3, z); scene.add(m);
+  shots.push({ m, vx, vz, dmg: dmg * W.dmg, size, pierce: W.pierce || 0, home: !!W.home, gunHome: !!W.home, splash: W.splash || 0, freeze: W.freeze || 0, chain: W.chain || 0, wave: !!W.wave, bounce: !!W.bounce, x0: x, t: 0, hit: new Set() });
 }
+// v3.14 each gun fires its own pattern; power-ups still add more
+let bounceR = false;
 function fire() {
-  const z = sz - 1.1;
-  if (level >= 2) { shoot(sx - .26, z); shoot(sx + .26, z); } else shoot(sx, z);
+  const z = sz - 1.1, W = WPN, two = level >= 2 && !W.fan && !W.twin && !W.cross;
+  if (W.fan) for (let i = 0; i < W.fan; i++) { const a = (i - (W.fan - 1) / 2) * (W.fan > 3 ? .18 : .22); shoot(sx, z, Math.sin(a) * W.sp, -Math.cos(a) * W.sp); }
+  else if (W.cross) { shoot(sx - .26, z); shoot(sx + .26, z); shoot(sx - .5, sz, -W.sp * .8, 0); shoot(sx + .5, sz, W.sp * .8, 0); }
+  else if (W.twin || two) { shoot(sx - .26, z); shoot(sx + .26, z); }
+  else if (W.bounce) { bounceR = !bounceR; shoot(sx, z, (bounceR ? 1 : -1) * W.sp * .55, -W.sp * .8); }
+  else shoot(sx, z);
   if (level >= 3) { shoot(sx - .1, z + .2, -3.5); shoot(sx + .1, z + .2, 3.5); }
-  kit.tones([880 + level * 40], .03, 'square', .03);
+  kit.tones([(W.dmg > 2 ? 420 : 880) + level * 40], .03, W.home ? 'triangle' : 'square', .03);
+}
+// a hit: damage, then the gun's extra (pierce, splash, freeze, chain)
+function hitFoe(o, s) {
+  if (!s.hit) s.hit = new Set();
+  s.hit.add(o); if (s.pierce > 0) s.pierce--; else s.used = true;
+  hurtFoe(o, s.dmg, s.home);
+  const px = o.x, pz = o.z;
+  if (s.freeze) { o.frozen = s.freeze; look.boom(px, .4, pz, .5, ['#d8fbff', '#9fe6ff', '#ffffff'], { ring: false }); }
+  if (s.splash) { look.boom(px, .4, pz, s.splash * .6, ['#ff9a3d', '#ffd23f', '#ff5a1f'], { ring: false }); foes.forEach(q => { if (q !== o && !q.dead && Math.hypot(q.x - px, q.z - pz) < s.splash + q.r) hurtFoe(q, dmg); }); }
+  if (s.chain) { let best = null, bd = s.chain; foes.forEach(q => { if (q !== o && !q.dead) { const d = Math.hypot(q.x - px, q.z - pz); if (d < bd) { bd = d; best = q; } } });
+    if (best) { zapLine(px, pz, best.x, best.z); hurtFoe(best, s.dmg); } }
+  return o.dead;
+}
+function hurtFoe(o, d, big) { if (o.dead) return; o.hp -= d; pop(o.x, o.z, d, big); if (o.hp <= 0) killFoe(o); else { kit.tones([300], .03, 'square', .05); o.g.scale.setScalar(1.15); } }
+const zapLineMat = new THREE.LineBasicMaterial({ color: '#bff4ff', toneMapped: false });
+function zapLine(x0, z0, x1, z1) {
+  const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector3(x0 + (x1 - x0) * t + (i % 6 ? rand(-.25, .25) : 0), .5, z0 + (z1 - z0) * t + (i % 6 ? rand(-.25, .25) : 0))); }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), zapLineMat); scene.add(l); kit.tones([1200, 900], .02, 'sawtooth', .04);
+  setTimeout(() => { scene.remove(l); l.geometry.dispose(); }, 160);
 }
 function zapAt(x, z, tx, tz, v) { const a = Math.atan2(tz - z, tx - x); zap(x, z, Math.cos(a) * v, Math.sin(a) * v); }
 let zapMat = null;
@@ -722,7 +750,8 @@ function cursor(id, sayIt) {
   document.querySelectorAll('#selGrid .card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
   const on = document.querySelector('#selGrid .card.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   $('selImg').src = thumbs[id] || ''; $('selSp').innerHTML = bars(f.speed); $('selPw').innerHTML = bars(f.power);
-  $('selSpc').textContent = f.custom ? '🛠️ แต่งยานเองได้ทุกชิ้น · ' + st.e + ' ' + st.th : `ท่าพิเศษ ${st.e} ${st.th}`;
+  const wp = fk.WEAPONS[(f.custom ? fk.load().sky || {} : f.parts).gun];
+  $('selSpc').textContent = (f.custom ? '🛠️ แต่งยานเองได้ทุกชิ้น · ' + st.e + ' ' + st.th : `ท่าพิเศษ ${st.e} ${st.th}`) + (wp ? ` · 🔫 ${wp.th} (${wp.d})` : '');
   if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(f.custom ? 'Build your own!' : f.en, f.custom ? 'สร้างยานเอง' : f.th); selLeft = SEL_TIME; $('selTime').textContent = selLeft; }
 }
 function moveCursor(d) { const list = ALL(), i = list.findIndex(f => f.id === pickId); cursor(list[(i + d + list.length) % list.length].id, true); }
@@ -826,14 +855,18 @@ function game(dt) {
   // spawn: busier at higher skill; the boss when the stage time is up
   if (!boss && stageT < STAGE_LEN) { spawnIn -= dt; if (spawnIn <= 0) { spawnWave(); spawnIn = (2.4 + rand(0, .8)) / (.55 + .45 * skill); } }
   else if (!boss && stageT >= STAGE_LEN && !foes.some(o => !o.dead)) { addBoss(); stageT = -999; }
-  fireIn -= dt; if (fireIn <= 0) { fire(); fireIn = FIRE_GAP; }
+  fireIn -= dt; if (fireIn <= 0) { fire(); fireIn = WPN.gap; }
   shots.forEach(s => {
-    if (!s.home) { s.m.position.z -= 24 * dt; s.m.position.x += s.vx * dt; return; }
+    if (!s.home) { s.t = (s.t || 0) + dt; s.m.position.z += (s.vz ?? -24) * dt;
+      if (s.wave) s.m.position.x = s.x0 + Math.sin(s.t * 14) * .7; else s.m.position.x += s.vx * dt;
+      if (s.bounce && Math.abs(s.m.position.x) > W - .4) { s.vx = -Math.sign(s.m.position.x) * Math.abs(s.vx); s.m.position.x = Math.sign(s.m.position.x) * (W - .4); }
+      if (!shotLook.e && s.vz) s.m.rotation.y = Math.atan2(-s.vx, -s.vz);
+      return; }
     s.t += dt; if (s.t > 3) s.used = true;
     let tx = null, tz = 0, best = 1e9;
     if (boss) { tx = boss.g.position.x; tz = boss.g.position.z; }
     else foes.forEach(o => { if (o.dead) return; const d = Math.hypot(o.x - s.m.position.x, o.z - s.m.position.z); if (d < best) { best = d; tx = o.x; tz = o.z; } });
-    const v = 16, k = 1 - Math.exp(-dt * 6);
+    const v = s.gunHome ? WPN.sp : 16, k = 1 - Math.exp(-dt * 6);
     const [dx, dz] = tx === null ? [0, -1] : [tx - s.m.position.x, tz - s.m.position.z], len = Math.hypot(dx, dz) || 1;
     s.vx += (dx / len * v - s.vx) * k; s.vz += (dz / len * v - s.vz) * k;
     s.m.position.x += s.vx * dt; s.m.position.z += s.vz * dt; s.m.rotation.y = Math.atan2(-s.vx, -s.vz);
@@ -848,8 +881,11 @@ function game(dt) {
   if (mega) zaps.forEach(z => { if (Math.abs(z.m.position.x - sx) < bw + .3 && z.m.position.z < sz) z.used = true; });
   megaPop -= dt;
   // critters
+  const DT0 = dt;
   foes.forEach(o => {
+    let dt = DT0;   // v3.14: frozen critters (❄️ gun) move slowly
     if (o.dead) return;
+    if (o.frozen > 0) { o.frozen -= dt; dt *= .3; }
     o.t += dt;
     if (o.type === 'bee') { o.z += o.vz * dt; o.x = o.x0 + Math.sin(o.t * 2.5 + o.ph) * 2; o.g.userData.wings.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * Math.sin(o.t * 30) * .5; }); }
     if (o.type === 'ufo') { if (o.z < o.stopZ) o.z += o.vz * dt; else { o.x = clamp(o.x + Math.sin(o.t * 1.3) * 3 * dt, -W + 1, W - 1); if (o.t > 9) o.z += o.vz * dt; } o.g.rotation.y += dt * 3; o.fireIn -= dt; if (o.fireIn <= 0 && o.z > zTop() + 2) { o.fireIn = 2.2 / skill + rand(0, .6); zapAt(o.x, o.z, sx, sz, 3 + skill); } }
@@ -857,7 +893,7 @@ function game(dt) {
     if (o.type === 'jelly') { o.z += o.vz * dt; o.x = o.x0 + Math.sin(o.t * 1.4) * 1.6; }
     if (o.type === 'dart') { if (o.wait > 0) { o.wait -= dt; o.z = zMin - 1 + Math.min(1.5, o.t * 2); if (o.wait <= 0) { const a = Math.atan2(sz - o.z, sx - o.x), v = 8 * sp(); o.vx = Math.cos(a) * v; o.vz = Math.sin(a) * v; o.g.rotation.y = -a + Math.PI / 2; } } else { o.x += o.vx * dt; o.z += o.vz * dt; } }
     o.g.position.set(o.x, 0, o.z);
-    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - o.x) < o.r + .2 && Math.abs(s.m.position.z - o.z) < o.r + .3) { s.used = true; o.hp -= s.dmg; pop(o.x, o.z, s.dmg, s.home); if (o.hp <= 0) { killFoe(o); break; } else { kit.tones([300], .03, 'square', .05); o.g.scale.setScalar(1.15); } }
+    for (const s of shots) if (!s.used && !(s.hit && s.hit.has(o)) && Math.abs(s.m.position.x - o.x) < o.r + .2 * (s.size || 1) && Math.abs(s.m.position.z - o.z) < o.r + .3 * (s.size || 1)) { if (hitFoe(o, s)) break; }
     if (!o.dead && beamOn && Math.abs(o.x - sx) < o.r + bw && o.z < sz) { o.hp -= (mega ? 30 : 8) * dmg * dt; if (o.hp <= 0) { if (mega) pop(o.x, o.z, dmg * 2, true); killFoe(o); } }
     if (!o.dead && orbOn && orbs.some(m => Math.hypot(m.position.x - o.x, m.position.z - o.z) < o.r + .4)) killFoe(o);
     if (!o.dead) { o.g.scale.lerp(new THREE.Vector3(1, 1, 1), .2); if (Math.hypot(o.x - sx, o.z - sz) < o.r + .5) { hurt(); killFoe(o, true); } }

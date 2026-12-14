@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   #map { position: fixed; right: 14px; top: 150px; z-index: 4; width: 148px; height: 148px; border-radius: 20px; background: #fff; border: 5px solid #fff; box-shadow: 0 6px 0 rgba(0,0,0,.12); display: none; }
   #map.show { display: block; }
@@ -55,9 +55,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -408,18 +408,42 @@ function win() {
 }
 buildRobot({}); robot.g.position.copy(SHOP);
 let chooser = null, cheerUntil = 0;
-fk.mathGate(() => {
+// ── v3.14 SELECT: ready-made robots, or 🔧 build your own (saved) ──
+const PRESETS = [
+  { id: 'tv', en: 'TV BOT', th: 'ทีวีบอท', c: '#4aa8e8', parts: { head: 'tv', body: 'screen', arms: 'claw', legs: 'wheel', color: 'sky' } },
+  { id: 'kitty', en: 'KITTY BOT', th: 'แมวบอท', c: '#ff8fbf', parts: { head: 'cat', body: 'heart', arms: 'glove', legs: 'paws', color: 'pink' } },
+  { id: 'dragon', en: 'DRAGON BOT', th: 'มังกรบอท', c: '#ff6a4a', parts: { head: 'horn', body: 'flame', arms: 'claw', legs: 'track', color: 'red' } },
+  { id: 'bunny', en: 'BUNNY BOT', th: 'กระต่ายบอท', c: '#ffffff', parts: { head: 'bunny', body: 'flower', arms: 'flower', legs: 'spring', color: 'white' } },
+  { id: 'chef', en: 'CHEF BOT', th: 'เชฟบอท', c: '#f28c38', parts: { head: 'chef', body: 'buttons', arms: 'icecream', legs: 'slipper', color: 'orange' } },
+  { id: 'wizard', en: 'WIZARD BOT', th: 'พ่อมดบอท', c: '#b77dff', parts: { head: 'wizard', body: 'moon', arms: 'magnet', legs: 'hover', color: 'purple' } },
+  { id: 'rocket', en: 'ROCKET BOT', th: 'จรวดบอท', c: '#5f8fff', parts: { head: 'antenna', body: 'bolt', arms: 'rocket', legs: 'jet', color: 'blue' } },
+  { id: 'king', en: 'KING BOT', th: 'ราชาบอท', c: '#ffcc33', parts: { head: 'crown', body: 'diamond', arms: 'hammer', legs: 'boots', color: 'gold' } },
+  { id: 'copter', en: 'COPTER BOT', th: 'ใบพัดบอท', c: '#9be24a', parts: { head: 'prop', body: 'gear', arms: 'wing', legs: 'ski', color: 'lime' } },
+  { id: 'pumpkin', en: 'PUMPKIN BOT', th: 'ฟักทองบอท', c: '#ff9a3d', parts: { head: 'pumpkin', body: 'smile', arms: 'hook', legs: 'chicken', color: 'black' } },
+  { id: 'star', en: 'STAR BOT', th: 'ดาวบอท', c: '#ffd23f', parts: { head: 'star', body: 'star', arms: 'shield', legs: 'skate', color: 'yellow' } },
+  { id: 'doctor', en: 'DOCTOR BOT', th: 'หมอบอท', c: '#2bb5a0', parts: { head: 'siren', body: 'plus', arms: 'torch', legs: 'duck', color: 'teal' } },
+];
+function openBuilder() {
+  if (chooser) { state = 'dress'; chooser.show(true); buildRobot(chooser.value); return; }
   state = 'dress'; fk.caption('🤖 ช่วยแต่งหุ่นยนต์ให้ครบนะ'); fk.say('Help me build the robot!', 'ช่วยแต่งหุ่นยนต์ให้ครบนะ');
   chooser = fk.chooser({
-    cats: PARTS, doneText: '🌀 เข้าเขาวงกต!',
-    onPick: (c, id, v) => buildRobot(v),
+    value: Object.assign({}, fk.load().mazeBot || {}), cats: PARTS, doneText: '🌀 เข้าเขาวงกต!',
+    onPick: (c, id, v) => { buildRobot(v); fk.write({ mazeBot: Object.assign({}, v) }); },
     onComplete: v => {                                    // every part chosen → it comes alive
       robot.alive = true; buildRobot(v); cheerUntil = performance.now() + 2600;
       fx.burst(SHOP.x, 1.8, 0, undefined, 36); fk.banner('⚡ หุ่นยนต์มีชีวิตแล้ว!'); kit.tones([262, 330, 392, 523, 659, 784], .09); fk.say('The robot is alive!', 'หุ่นยนต์มีชีวิตแล้ว');
     },
-    onDone: startMaze,
+    onDone: v => { robot.alive = true; buildRobot(v); startMaze(); },
   });
+  buildRobot(chooser.value);
+}
+const SEL = fk.presetSelect({
+  key: 'mazePick', customKey: 'mazeBot', t2: 'YOUR ROBOT', th: 'เลือกหุ่นยนต์ แล้วเข้าเขาวงกต', presets: PRESETS, partsInfo: PARTS,
+  thumb: fk.thumbMaker(THREE, v => { buildRobot(v); return robot.g; }, { yaw: -0.5 }),
+  onGo: v => { state = 'dress'; robot.alive = true; buildRobot(v); startMaze(); },
+  onBuild: openBuilder,
 });
+fk.mathGate(() => { state = 'dress'; SEL.show(); });
 // The browser Back button can restore a finished page; start fresh so the maths gate comes first again
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 

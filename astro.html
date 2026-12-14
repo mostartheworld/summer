@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   .f-hud .box { white-space: nowrap; }
   .f-pad.dash { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
@@ -50,9 +50,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -154,7 +154,8 @@ function buildAstro(v) {
   const C = v.color ? fk.colorOf(v.color) : '#f4f7fa', CD = shade(C, .82);
   // recolour the yellow racing suit into the chosen suit colour
   const Y = kit.mat('#ffd23f'), YS = kit.mat('#e8b417');
-  s.g.traverse(o => { if (o.isMesh) { if (o.material === Y) o.material = kit.mat(C); else if (o.material === YS) o.material = kit.mat(CD); else if (o.geometry && o.geometry.type === 'PlaneGeometry') o.visible = false; } });
+  // v3.14 fix: match by colour (the material check never matched, so the suit stayed yellow)
+  s.g.traverse(o => { if (o.isMesh) { const hx = o.material.color && o.material.color.getHexString(); if (o.material === Y || hx === 'ffd23f') { o.material = o.material.clone(); o.material.color.set(C); } else if (o.material === YS || hx === 'e8b417') { o.material = o.material.clone(); o.material.color.set(CD); } else if (o.geometry && o.geometry.type === 'PlaneGeometry') o.visible = false; } });
   const add = (geo, m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0, parent = s.body) => { const o = new THREE.Mesh(geo, typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.set(rx, ry, rz); o.castShadow = true; parent.add(o); return o; };
   const bx = (w, h, d, m, x, y, z, rx, ry, rz, parent) => add(kit.UNIT, m, x, y, z, w, h, d, rx, ry, rz, parent);
   // chest plate, shoulder pads, wrist and boot rings
@@ -348,10 +349,26 @@ function over() {
     buttons: [{ text: '🔄 บินอีก', fn: newRun }, { text: '🛠️ แต่งชุด', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1000);
 }
-function toBuild() { clearAll(); state = 'dress'; alt = 0; ax = 0; camReady = false; hud.show(false); $('pads').classList.remove('show'); chooser.show(true); }
+function toBuild() { clearAll(); state = 'dress'; alt = 0; ax = 0; camReady = false; hud.show(false); $('pads').classList.remove('show'); SEL.show(); }
 
 const saved = Object.assign({}, fk.load().astro || {});
-fk.mathGate(() => {
+// ── v3.14 SELECT: ready-made astronauts, or 🔧 build your own (saved) ──
+const PRESETS = [
+  { id: 'captain', en: 'CAPTAIN', th: 'กัปตัน', c: '#ffffff', parts: { color: 'white', helmet: 'gold', wings: 'jet', flame: 'orange', badge: 'star' } },
+  { id: 'moon', en: 'MOON KID', th: 'เด็กดวงจันทร์', c: '#aeb8c4', parts: { color: 'silver', helmet: 'clear', wings: 'solar', flame: 'blue', badge: 'moon' } },
+  { id: 'dragon', en: 'DRAGON', th: 'มังกร', c: '#4fb86a', parts: { color: 'green', helmet: 'green', wings: 'dragon', flame: 'red', badge: 'dino' } },
+  { id: 'fairy', en: 'STAR FAIRY', th: 'นางฟ้าดาว', c: '#ff8fbf', parts: { color: 'pink', helmet: 'pink', wings: 'fairy', flame: 'hearts', badge: 'unicorn' } },
+  { id: 'bee', en: 'SPACE BEE', th: 'ผึ้งอวกาศ', c: '#ffd23f', parts: { color: 'yellow', helmet: 'antenna', wings: 'bee', flame: 'gold', badge: 'sun' } },
+  { id: 'bat', en: 'NIGHT BAT', th: 'ค้างคาว', c: '#9a6fd0', parts: { color: 'black', helmet: 'purple', wings: 'bat', flame: 'purple', badge: 'alien' } },
+  { id: 'angel', en: 'ANGEL', th: 'เทวดา', c: '#fff3a0', parts: { color: 'white', helmet: 'star', wings: 'angel', flame: 'white', badge: 'heart' } },
+  { id: 'ice', en: 'ICE', th: 'น้ำแข็ง', c: '#7dd8ff', parts: { color: 'sky', helmet: 'blue', wings: 'ice', flame: 'ice', badge: 'planet' } },
+  { id: 'kitty', en: 'KITTY', th: 'แมวน้อย', c: '#f28c38', parts: { color: 'orange', helmet: 'cat', wings: 'butterfly', flame: 'candy', badge: 'cat' } },
+  { id: 'robot', en: 'ROBOT', th: 'หุ่นยนต์', c: '#aeb8c4', parts: { color: 'silver', helmet: 'mirror', wings: 'prop', flame: 'galaxy', badge: 'robot' } },
+  { id: 'rainbow', en: 'RAINBOW', th: 'สายรุ้ง', c: '#b77dff', parts: { color: 'purple', helmet: 'uni', wings: 'rainbow', flame: 'rainbow', badge: 'rainbow' } },
+  { id: 'fire', en: 'FIREBALL', th: 'ลูกไฟ', c: '#ff6a4a', parts: { color: 'red', helmet: 'lamp', wings: 'fire', flame: 'orange', badge: 'bolt' } },
+];
+function openBuilder() {
+  if (chooser) { state = 'dress'; chooser.show(true); buildAstro(chooser.value); return; }
   state = 'dress'; fk.caption('🛠️ แต่งชุดนักบินอวกาศของเราเอง'); fk.say('Let\'s dress up the astronaut!', 'แต่งชุดนักบินอวกาศเลย');
   chooser = fk.chooser({
     cats: PARTS, value: saved, doneText: '🚀 Start!',
@@ -359,7 +376,15 @@ fk.mathGate(() => {
     onComplete: () => { fx.burst(0, 1.4, 0); kit.cheer(); fk.banner('🧑‍🚀 พร้อมบิน!'); },
     onDone: newRun,
   });
+  buildAstro(chooser.value);
+}
+const SEL = fk.presetSelect({
+  key: 'astroPick', customKey: 'astro', t2: 'YOUR ASTRONAUT', th: 'เลือกชุดนักบินอวกาศ', presets: PRESETS, partsInfo: PARTS,
+  thumb: fk.thumbMaker(THREE, v => { buildAstro(v); return suit.g; }, { yaw: -0.5 }),
+  onGo: v => { buildAstro(v); newRun(); },
+  onBuild: openBuilder,
 });
+fk.mathGate(() => { state = 'dress'; SEL.show(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 // ── Controls: joystick (◀ ▶ slide, ▲ faster, ▼ slower), arrows / WASD, 🚀 (Space) ──
