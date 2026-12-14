@@ -8,17 +8,31 @@
 <title>🌀 เขาวงกต — Summer's World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.14">
-<link rel="stylesheet" href="floor-theme.css?v=3.14">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Mali:wght@500;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.15">
+<link rel="stylesheet" href="floor-theme.css?v=3.15">
 <style>
-  #map { position: fixed; right: 14px; top: 150px; z-index: 4; width: 148px; height: 148px; border-radius: 20px; background: #fff; border: 5px solid #fff; box-shadow: 0 6px 0 rgba(0,0,0,.12); display: none; }
+  /* v3.15 hand-drawn paper look (Wayfinder style): ink outline, wobbly corners, warm paper */
+  :root { --ink: #3b2f2a; --paper: #fbf3e1; --wob: 255px 22px 225px 20px / 20px 225px 22px 255px; }
+  #map { position: fixed; right: 14px; top: 150px; z-index: 4; width: 148px; height: 148px; border-radius: var(--wob); background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 5px 0 var(--ink); display: none; }
+  .f-pads .f-pad, .f-hud .box { background: var(--paper); border: 3px solid var(--ink); border-radius: var(--wob); box-shadow: 4px 5px 0 var(--ink); color: var(--ink); font-family: 'Mali', 'Noto Sans Thai', sans-serif; }
+  .f-pads .f-pad:active { transform: translate(3px, 4px); box-shadow: 1px 1px 0 var(--ink); }
+  .w-caption { font-family: 'Mali', 'Noto Sans Thai', sans-serif; }
+  #compass { position: fixed; left: 14px; top: 150px; z-index: 4; width: 92px; height: 92px; display: none; padding: 0; cursor: pointer; border-radius: 50% 47% 52% 48% / 48% 52% 47% 51%; background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 5px 0 var(--ink); }
+  #compass.show { display: block; }
+  #compass svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #compass .ndl { transition: transform .25s ease-out; transform-origin: 50px 50px; }
+  #compass .ico { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 22px; pointer-events: none; }
+  #compass .lb { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); font: 700 13px Mali, 'Noto Sans Thai', sans-serif; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 12px 4px 12px 4px; padding: 0 8px; white-space: nowrap; }
+  #holdTip { position: fixed; left: 50%; top: 34%; transform: translateX(-50%) rotate(-1.5deg); z-index: 4; display: none; pointer-events: none; font: 700 17px Mali, 'Noto Sans Thai', sans-serif; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: var(--wob); box-shadow: 4px 5px 0 var(--ink); padding: 8px 16px; white-space: nowrap; animation: tipBob 1.6s ease-in-out infinite; }
+  #holdTip.show { display: block; }
+  @keyframes tipBob { 50% { transform: translateX(-50%) rotate(1.5deg) translateY(-4px); } }
   #map.show { display: block; }
   .side { display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
   .cross { display: grid; grid-template-columns: repeat(3, 76px); gap: 6px; }
   .cross .f-pad { width: 76px; height: 76px; }
   .cross [data-k="f"] { grid-column: 2; } .cross [data-k="l"] { grid-column: 1; grid-row: 2; } .cross [data-k="b"] { grid-column: 2; grid-row: 2; } .cross [data-k="r"] { grid-column: 3; grid-row: 2; }
-  @media (max-width: 480px) { #map { width: 112px; height: 112px; } .f-playing .w-caption { top: 276px; } .cross { grid-template-columns: repeat(3, 66px); } .cross .f-pad { width: 66px; height: 70px; } }
+  @media (max-width: 480px) { #compass { width: 78px; height: 78px; } #holdTip { font-size: 15px; } #map { width: 112px; height: 112px; } .f-playing .w-caption { top: 276px; } .cross { grid-template-columns: repeat(3, 66px); } .cross .f-pad { width: 66px; height: 70px; } }
   @media (max-height: 460px) { #map { top: 80px; width: 104px; height: 104px; right: 150px; } .f-hud { right: 280px; } .cross { grid-template-columns: repeat(3, 60px); } .cross .f-pad { width: 60px; height: 60px; } }
 </style>
 </head>
@@ -33,6 +47,14 @@
 <div class="w-caption" id="caption"></div>
 <div class="w-banner" id="banner"></div>
 <canvas id="map" width="296" height="296" aria-label="แผนที่ Map"></canvas>
+<button id="compass" title="เข็มทิศ Compass" aria-label="เข็มทิศ Compass">
+  <svg viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M50 9 C72 8 92 26 91 50 C92 73 73 92 50 91 C27 92 8 74 9 50 C8 27 27 9 50 9Z" fill="none" stroke="#3b2f2a" stroke-width="1.6" stroke-dasharray="3 5" opacity=".55"/>
+    <g class="ndl"><path d="M50 6 L60 30 Q50 25 40 30 Z" fill="#e4574f" stroke="#3b2f2a" stroke-width="3" stroke-linejoin="round"/></g>
+  </svg>
+  <span class="ico">💎</span><span class="lb">เพชร</span>
+</button>
+<div id="holdTip">👆 กดค้างที่จอ = เดินไปทางนั้น</div>
 
 <div class="f-pads" id="pads">
   <div id="joy"></div>
@@ -55,9 +77,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.14"></script>
-<script src="world-kit.js?v=3.14"></script>
-<script src="floor-kit.js?v=3.14"></script>
+<script src="voice-kit.js?v=3.15"></script>
+<script src="world-kit.js?v=3.15"></script>
+<script src="floor-kit.js?v=3.15"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -311,6 +333,7 @@ function drawMaze() {
 
 // ── Walking: one block at a time; ▲ goes forward, ◀ ▶ turn, ▼ turns around (close view). Map view: arrows are plain directions ──
 const me = { x: 1, y: 1, px: 1, py: 1, t: 1, dir: 2, yaw: 0, route: [] };
+let walkedByHold = 0;
 let state = 'gate', view = 'close', held = null, camYaw = 0, mapDirty = true, gemCount = 0, won = false;
 const DIRYAW = [Math.PI, Math.PI / 2, 0, -Math.PI / 2];   // model faces +z
 function turnTo(d) { me.dir = d; }
@@ -341,8 +364,36 @@ addEventListener('blur', () => { held = null; });
 // Tap the floor to walk there (only nearby, so the maze still has to be solved)
 const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
 let press = null;
-$('world').addEventListener('pointerdown', e => { press = [e.clientX, e.clientY, performance.now()]; });
+// v3.15 Wayfinder-style: press and hold anywhere → the robot keeps walking toward your finger (it slides along walls)
+let hold = null;
+$('world').addEventListener('pointerdown', e => {
+  press = [e.clientX, e.clientY, performance.now()];
+  if (state === 'play' && !fk.paused) { hold = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; $('world').setPointerCapture?.(e.pointerId); }
+});
+$('world').addEventListener('pointermove', e => { if (hold && e.pointerId === hold.id) { hold.x = e.clientX; hold.y = e.clientY; } });
+['pointercancel', 'lostpointercapture'].forEach(n => $('world').addEventListener(n, () => { hold = null; }));
+const marker = new THREE.Mesh(new THREE.TorusGeometry(.26, .045, 8, 28), new THREE.MeshBasicMaterial({ color: '#3b2f2a' }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; scene.add(marker);
+function holdPoint() {
+  if (!hold) return null;
+  ray.setFromCamera(new THREE.Vector2(hold.x / innerWidth * 2 - 1, 1 - hold.y / innerHeight * 2), camera);
+  return ray.ray.intersectPlane(plane, hitP) ? hitP : null;
+}
+function holdDir() {
+  const p = holdPoint(); if (!p) return -1;
+  const dx = p.x - me.x, dz = p.z - me.y;
+  if (Math.hypot(dx, dz) < .55) return -1;               // finger is on the robot: stand still
+  const hx = dx > 0 ? 1 : 3, hz = dz > 0 ? 2 : 0;
+  const order = Math.abs(dx) > Math.abs(dz) ? [[hx, dx], [hz, dz]] : [[hz, dz], [hx, dx]];
+  for (const [d, v] of order) {
+    if (Math.abs(v) < .35) continue;
+    if (me.x === 1 && me.y === 1 && d === exitDir) continue;   // don't pop the exit question while holding
+    if (open(me.x + DIRS[d][0], me.y + DIRS[d][1])) return d;
+  }
+  return -1;
+}
 $('world').addEventListener('pointerup', e => {
+  hold = null;
   if (!press || state !== 'play' || fk.paused || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 12 || performance.now() - press[2] > 500) return;
   ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
   if (!ray.ray.intersectPlane(plane, hitP)) return;
@@ -369,6 +420,33 @@ $('hintBtn').onclick = () => {
 };
 $('viewBtn').onclick = () => { view = view === 'close' ? 'map' : 'close'; held = null; $('viewBtn').textContent = view === 'close' ? '👀' : '🦅'; fk.caption(view === 'close' ? '👀 มุมมองใกล้' : '🦅 มุมมองจากข้างบน'); };
 
+// ── 🧭 Compass: points (from the camera's view) to the nearest gem, then to the 🏁 door; tap to switch ──
+let compassGoal = false;
+const camF = new THREE.Vector3();
+function compassTarget() {
+  const left = gems.filter(g => !g.got);
+  if (compassGoal || !left.length) return { x: goal.x, y: goal.y, ico: '🏁', lb: 'ทางออก' };
+  let best = left[0], bd = 1e9;
+  left.forEach(g => { const d = Math.hypot(g.x - me.x, g.y - me.y); if (d < bd) { bd = d; best = g; } });
+  return { x: best.x, y: best.y, ico: '💎', lb: 'เพชร ' + left.length };
+}
+let cmpAng = 0, cmpIco = '';
+function updateCompass() {
+  const t = compassTarget(), rp = robot.g.position;
+  camF.subVectors(controls.target, camera.position); camF.y = 0; camF.normalize();
+  const vx = t.x - rp.x, vz = t.y - rp.z;
+  const a = Math.atan2(vx * -camF.z + vz * camF.x, vx * camF.x + vz * camF.z) * 180 / Math.PI;
+  let d = a - cmpAng; d -= Math.round(d / 360) * 360; cmpAng += d;   // turn the short way round
+  $('compass').querySelector('.ndl').style.transform = `rotate(${cmpAng.toFixed(1)}deg)`;
+  if (cmpIco !== t.lb) { cmpIco = t.lb; $('compass').querySelector('.ico').textContent = t.ico; $('compass').querySelector('.lb').textContent = t.lb; }
+}
+$('compass').onclick = () => {
+  if (state !== 'play') return;
+  compassGoal = !compassGoal;
+  kit.tones([700, 990], .06, 'triangle', .08);
+  fk.caption(compassGoal ? '🧭 เข็มชี้ไป 🏁 ทางออก' : '🧭 เข็มชี้ไป 💎 เพชรที่ใกล้สุด');
+};
+
 // ── Small map: shows only the places already walked + the flag ──
 const mctx = $('map').getContext('2d');
 function drawMap() {
@@ -392,12 +470,13 @@ function startMaze() {
   me.dir = open(2, 1) ? 1 : 2;
   me.yaw = DIRYAW[me.dir]; camYaw = me.yaw; gemCount = 0; won = false; held = null;
   shop.visible = false; state = 'play'; camReady = false;
-  $('pads').classList.add('show'); $('map').classList.add('show'); hud.show(true); look();
+  $('pads').classList.add('show'); $('map').classList.add('show'); $('compass').classList.add('show'); hud.show(true); look();
+  compassGoal = false; cmpIco = ''; walkedByHold = 0; $('holdTip').classList.add('show');
   fk.caption(`🗺️ ${theme.th} — หาประตูแสง 🏁`, 3500); fk.say('Find the glowing door!', 'หาประตูแสงให้เจอนะ');
 }
 function win() {
   won = true; state = 'won'; held = null;
-  $('pads').classList.remove('show'); $('map').classList.remove('show'); hud.show(false);
+  $('pads').classList.remove('show'); $('map').classList.remove('show'); $('compass').classList.remove('show'); $('holdTip').classList.remove('show'); hold = null; marker.visible = false;
   fx.burst(me.x, 1.4, me.y, undefined, 40); kit.cheer(); fk.say('You made it! Great job!', 'ถึงแล้ว เก่งมาก');
   const record = fk.saveBest('maze', level);
   setTimeout(() => fk.result({
@@ -489,6 +568,7 @@ function update(dt, time) {
       if (me.route.length) { const [x, y] = me.route.shift(); step(DIRS.findIndex(([dx, dy]) => dx === x - me.x && dy === y - me.y)); }
       else if (held === 'f') step(me.dir);
       else if (typeof held === 'number') step(held);
+      else if (hold && performance.now() - hold.t > 170) { const d = holdDir(); if (d >= 0 && step(d) && ++walkedByHold === 3) $('holdTip').classList.remove('show'); }
       if (me.t < 1) mode = 'walk';
     } else mode = 'walk';
     hud.set('🌀 ด่าน ' + level, `💎 ${gemCount}/${gems.length}`, '');
@@ -503,6 +583,10 @@ function update(dt, time) {
     hintDots.forEach((m, i) => { m.position.y = .06 + Math.max(0, Math.sin(time * 6 - i * .7)) * .12; });
     sun.position.set(robot.g.position.x + 6, 18, robot.g.position.z + 5); sun.target.position.copy(robot.g.position);
     if (mapDirty) drawMap();
+    if (state === 'play') updateCompass();
+    const hp = state === 'play' && hold && performance.now() - hold.t > 170 ? holdPoint() : null;
+    marker.visible = !!hp;
+    if (hp) { marker.position.set(hp.x, .04, hp.z); marker.scale.setScalar(1 + Math.sin(time * 8) * .12); }
     poseRobot(time, state === 'won' ? 'cheer' : mode);
   } else {
     const r = robot.g; r.scale.setScalar(1.25);
@@ -516,7 +600,7 @@ function clearPassed() { if (hintDots.length && hintDots[0].position.x === me.x 
 stage.start(update);
 window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');   // a slow connection may have shown it already
-window.__maze = { fk, me, state: () => state, chooser: () => chooser, info: () => ({ N, goal, theme: theme.th, grid: grid.map(r => r.join('')).join('/') }), path: () => pathTo(me.x, me.y, goal.x, goal.y), goTo: p => { me.route = p; }, jump: (x, y) => { Object.assign(me, { x, y, px: x, py: y, t: 1 }); look(); }, view: () => $('viewBtn').click() };
+window.__maze = { fk, me, compass: () => ({ ang: cmpAng, lb: cmpIco }), gems: () => gems.map(g => ({ x: g.x, y: g.y, got: g.got })), state: () => state, chooser: () => chooser, info: () => ({ N, goal, theme: theme.th, grid: grid.map(r => r.join('')).join('/') }), path: () => pathTo(me.x, me.y, goal.x, goal.y), goTo: p => { me.route = p; }, jump: (x, y) => { Object.assign(me, { x, y, px: x, py: y, t: 1 }); look(); }, view: () => $('viewBtn').click() };
 </script>
 </body>
 </html>
