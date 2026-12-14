@@ -142,3 +142,37 @@
 @media (prefers-reduced-motion: reduce) { .f-gate.wrong .f-answer { animation: none; } }
 /* EN / ไทย voice button */
 .f-lang { font-size: 17px; font-weight: 800; color: #3f6fd8; }
+/* ── v3.14 SELECT screen shared by every game (fk.presetSelect): arcade cards + MY BUILD ── */
+.f-sel { position: fixed; inset: 0; z-index: 40; display: none; flex-direction: column; align-items: center; color: #fff; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, #1d2a5a 0%, #0b1024 55%, #04060e 100%); font-family: 'Noto Sans Thai', sans-serif; }
+.f-sel.show { display: flex; }
+.f-sel::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3; background: repeating-linear-gradient(0deg, rgba(0,0,0,.2) 0 1px, transparent 1px 3px); }
+.f-sel .head { position: relative; z-index: 2; text-align: center; padding: calc(58px + env(safe-area-inset-top)) 8px 2px; width: 100%; }
+.f-sel .t1 { font-family: 'Bungee', 'Fredoka', sans-serif; font-size: clamp(26px, 7.5vw, 46px); line-height: .95; color: #ffd23f; text-shadow: 0 0 6px #ff9a3d, 0 0 18px #ff5a1f; }
+.f-sel .t2 { font-family: 'Bungee', 'Fredoka', sans-serif; font-size: clamp(28px, 9vw, 56px); line-height: .95; background: linear-gradient(#fff 10%, #7fe0ff 55%, #3f6fd8 95%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 6px rgba(80,170,255,.8)); }
+.f-sel .th { font-size: 15px; font-weight: 700; color: #bfe2ff; margin-top: 2px; }
+.f-sel .grid { position: relative; z-index: 2; flex: 1; min-height: 0; overflow-y: auto; width: min(100%, 760px); padding: 10px 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-content: start; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.f-sel .card { position: relative; border: 2px dashed var(--c); border-radius: 6px; background: rgba(6,10,30,.75); cursor: pointer; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: center; color: inherit; font: inherit; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+.f-sel .card img { width: 100%; aspect-ratio: 1.15; object-fit: contain; display: block; filter: drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+.f-sel .card .ph { font-size: 34px; padding: 6px; }
+.f-sel .card .nm { width: 100%; border-top: 2px solid var(--c); padding-top: 4px; font-family: 'Bungee', 'Fredoka', sans-serif; font-size: clamp(9px, 2.6vw, 14px); color: var(--c); text-shadow: 0 0 6px var(--c); line-height: 1.05; text-align: center; }
+.f-sel .card .nm span { display: block; font: 700 clamp(10px, 2.8vw, 13px) 'Noto Sans Thai', sans-serif; color: #fff; text-shadow: none; }
+.f-sel .card.on { border-style: solid; box-shadow: 0 0 0 2px #ffe066, 0 0 18px #ff9a3d; animation: fSelPulse .7s ease-in-out infinite alternate; }
+.f-sel .card.on::after { content: '1P'; position: absolute; top: -12px; left: -6px; font-family: 'Press Start 2P', monospace; font-size: 12px; color: #ffe066; text-shadow: 0 0 6px #ff9a3d; background: #0b1024; padding: 2px 3px; }
+@keyframes fSelPulse { to { box-shadow: 0 0 0 2px #ffe066, 0 0 28px #ffe066; } }
+.f-sel .card.custom { grid-column: 1 / -1; flex-direction: row; gap: 10px; justify-content: center; padding: 6px; border-color: #ffd23f; }
+.f-sel .card.custom img { width: 70px; } .f-sel .card.custom .ph { font-size: 28px; padding: 0 4px; }
+.f-sel .card.custom .nm { width: auto; border: none; padding: 0; font-size: 16px; text-align: left; color: #ffd23f; text-shadow: 0 0 6px #ff9a3d; }
+.f-sel .panel { position: relative; z-index: 2; width: min(100% - 16px, 744px); margin-bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 8px 10px; align-items: center; border: 2px solid #4a7ad8; background: rgba(8,16,44,.94); padding: 8px 10px; border-radius: 8px; }
+.f-sel .panel img { width: 70px; height: 62px; object-fit: contain; flex: none; }
+.f-sel .info { flex: 1; min-width: 0; }
+.f-sel .info b { display: block; font-size: 15px; color: #ffe066; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.f-sel .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.f-sel .chips span { font-size: 12px; background: rgba(255,255,255,.1); border-radius: 999px; padding: 2px 8px 2px 4px; display: inline-flex; align-items: center; gap: 3px; }
+.f-sel .chips i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.f-sel .xtra { font-size: 13px; color: #ffd9a0; margin-top: 4px; }
+.f-sel .xtra .wpn { color: #fff; font-weight: 800; background: #e4572f; border-radius: 6px; padding: 1px 6px; }
+.f-sel .go { font: 700 18px 'Noto Sans Thai', sans-serif; color: #fff; background: linear-gradient(#ffb13d, #e4572f); border: 2px solid #ffe066; border-radius: 10px; padding: 10px 14px; cursor: pointer; box-shadow: 0 0 14px rgba(255,140,60,.7); white-space: nowrap; flex: none; }
+@media (max-width: 560px) { .f-sel .grid { grid-template-columns: repeat(3, 1fr); } .f-sel .panel img { display: none; } .f-sel .go { font-size: 16px; padding: 10px; } }
+@media (max-height: 700px) { .f-sel .t1 { font-size: 22px; } .f-sel .t2 { font-size: 28px; } .f-sel .th { display: none; } }
+@media (min-aspect-ratio: 4/3) and (max-height: 560px) { .f-sel .grid { grid-template-columns: repeat(6, 1fr); } }

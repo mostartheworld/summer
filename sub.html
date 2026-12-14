@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   .f-hud .box { white-space: nowrap; }
   .f-hud .hearts { font-size: 15px; letter-spacing: -1px; }
@@ -59,9 +59,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -413,13 +413,29 @@ function land() {
 }
 function toBuild() {
   clearSea(); state = 'dress'; island.visible = false; swimmer.g.visible = false; sub.g.visible = true; pad.visible = true; subX = 0; subY = 5; sub.tilt.rotation.set(0, 0, 0);
-  hud.show(false); $('pads').classList.remove('show'); camReady = false; chooser.show(true);
+  hud.show(false); $('pads').classList.remove('show'); camReady = false; SEL.show();
 }
 
 // ── Start: maths first, then the shipyard ──
 const saved = {}; Object.entries(fk.load().sub || {}).forEach(([k, id]) => { if (valid(k, id)) saved[k] = id; });
 buildSub(saved);
-fk.mathGate(() => {
+// ── v3.14 SELECT: ready-made subs, or 🔧 build your own (saved) ──
+const PRESETS = [
+  { id: 'yellow', en: 'YELLOW SUB', th: 'เรือเหลือง', c: '#ffd23f', parts: { glass: 'round', body: 'classic', wing: 'fin', prop: 'three', boost: 'one', color: 'yellow' } },
+  { id: 'whale', en: 'BLUE WHALE', th: 'วาฬฟ้า', c: '#4aa8e8', parts: { glass: 'dome', body: 'whale', wing: 'whale', prop: 'big', boost: 'big', color: 'blue' } },
+  { id: 'shark', en: 'SHARK', th: 'ฉลาม', c: '#aeb8c4', parts: { glass: 'slit', body: 'shark', wing: 'shark', prop: 'four', boost: 'torpedo', color: 'silver' } },
+  { id: 'turtle', en: 'TURTLE', th: 'เต่า', c: '#4fb86a', parts: { glass: 'goggles', body: 'turtle', wing: 'turtle', prop: 'paddle', boost: 'bubble', color: 'green' } },
+  { id: 'ufo', en: 'SEA UFO', th: 'จานบินใต้น้ำ', c: '#b77dff', parts: { glass: 'big', body: 'ufo', wing: 'round', prop: 'ducted', boost: 'ring', color: 'purple' } },
+  { id: 'duck', en: 'RUBBER DUCK', th: 'เป็ดยาง', c: '#f28c38', parts: { glass: 'heart', body: 'duck', wing: 'stubby', prop: 'flower', boost: 'pink', color: 'orange' } },
+  { id: 'octo', en: 'OCTOPUS', th: 'ปลาหมึก', c: '#ff8fbf', parts: { glass: 'pink', body: 'octopus', wing: 'x', prop: 'six', boost: 'purple', color: 'pink' } },
+  { id: 'puffer', en: 'PUFFER', th: 'ปักเป้า', c: '#9be24a', parts: { glass: 'star', body: 'puffer', wing: 'fin', prop: 'tiny', boost: 'green', color: 'lime' } },
+  { id: 'dolphin', en: 'DOLPHIN', th: 'โลมา', c: '#2bb5a0', parts: { glass: 'visor', body: 'dolphin', wing: 'long', prop: 'two', boost: 'blue', color: 'teal' } },
+  { id: 'bus', en: 'SEA BUS', th: 'รถบัสทะเล', c: '#ffc93c', parts: { glass: 'gold', body: 'bus', wing: 'double', prop: 'gold', boost: 'gold', color: 'yellow' } },
+  { id: 'rocket', en: 'SEA ROCKET', th: 'จรวดทะเล', c: '#ff6a4a', parts: { glass: 'triple', body: 'rocket', wing: 'delta', prop: 'big', boost: 'three', color: 'red' } },
+  { id: 'dragon', en: 'SEA DRAGON', th: 'มังกรทะเล', c: '#b77dff', parts: { glass: 'diamond', body: 'fish', wing: 'dragon', prop: 'rainbow', boost: 'rainbow', color: 'purple' } },
+];
+function openBuilder() {
+  if (chooser) { state = 'dress'; chooser.show(true); buildSub(chooser.value); return; }
   state = 'dress'; fk.caption('🔧 สร้างเรือดำน้ำของเราเอง'); fk.say('Let\'s build a submarine!', 'สร้างเรือดำน้ำเลย');
   chooser = fk.chooser({
     cats: PARTS, value: saved, doneText: '🌊 ดำน้ำเลย!',
@@ -427,7 +443,15 @@ fk.mathGate(() => {
     onComplete: () => { for (let i = 0; i < 20; i++) bubble(rand(-1.5, 1.5), subY + rand(-1, 1), rand(-1.5, 1.5), 1.5, 0); kit.cheer(); fk.banner('🐠 เรือพร้อมดำน้ำ!'); },
     onDone: newRun,
   });
+  buildSub(chooser.value);
+}
+const SEL = fk.presetSelect({
+  key: 'subPick', customKey: 'sub', t2: 'YOUR SUB', th: 'เลือกเรือดำน้ำ แล้วดำลงทะเล', presets: PRESETS, partsInfo: PARTS,
+  thumb: fk.thumbMaker(THREE, v => { buildSub(v); return sub.g; }, { yaw: -2.2 }),
+  onGo: v => { buildSub(v); newRun(); },
+  onBuild: openBuilder,
 });
+fk.mathGate(() => { state = 'dress'; SEL.show(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 // controls: joystick (up / down / left / right), arrows / WASD, 🚀 boost, 📡 sonar, 🏊 swim (also Space)
 const joy = fk.joystick($('joy'));

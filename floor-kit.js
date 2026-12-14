@@ -311,6 +311,93 @@
       return { value, cats, choose, show: v => tray.classList.toggle('show', v), done: () => done.click() };
     };
 
+    // ── v3.14 SELECT screen for every game: ready-made models (presets) + MY BUILD (the custom one, saved) ──
+    // presets: [{ id, en, th, c, parts, note? }]; partsInfo: the game's PARTS (to show emoji chips of each part)
+    // thumb(parts) → dataURL; onGo(parts, preset) starts the game; onBuild() opens the dress-up chooser
+    fk.presetSelect = function ({ key, customKey, t1 = 'SELECT', t2, th, presets, partsInfo = [], customName = ['MY BUILD', 'แบบของฉัน'], thumb, onGo, onBuild, onCursor, extra }) {
+      const root = el('div', 'f-sel', `<div class="head"><div class="t1">${t1}</div><div class="t2">${t2}</div><div class="th">${th}</div></div>
+        <div class="grid"></div><div class="panel"><img alt=""><div class="info"><b></b><div class="chips"></div><div class="xtra"></div></div><button class="go">เล่นเลย! ▶</button></div>`);
+      document.body.appendChild(root);
+      const grid = root.querySelector('.grid'), img = root.querySelector('.panel img');
+      const thumbs = {};
+      let cur = fk.load()[key] || presets[0].id;
+      const all = () => presets.concat([{ id: 'custom', en: customName[0], th: customName[1], c: '#ffffff', custom: true, parts: (() => { const v = fk.load()[customKey]; return v && Object.keys(v).length ? v : null; })() }]);
+      const chips = parts => partsInfo.map(c => { const o = c.options.find(q => q.id === (parts || {})[c.id]); if (!o) return ''; return `<span>${o.color ? `<i style="background:${o.color}"></i>` : o.emoji}${o.th}</span>`; }).join('');
+      function cursor(id, sayIt) {
+        cur = id; const p = all().find(q => q.id === id) || presets[0];
+        grid.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
+        img.src = thumbs[id] || ''; img.style.visibility = thumbs[id] ? 'visible' : 'hidden';
+        root.querySelector('.info b').textContent = p.custom ? (p.parts ? '🔧 ' + p.th + ' · ' + p.en : '🔧 แต่งเอง · BUILD YOUR OWN') : p.th + ' · ' + p.en;
+        root.querySelector('.chips').innerHTML = p.custom && !p.parts ? '<span>✨ เลือกชิ้นส่วนเองทุกชิ้น</span>' : chips(p.parts);
+        root.querySelector('.xtra').innerHTML = extra && p.parts ? extra(p.parts) || '' : '';
+        root.querySelector('.go').textContent = p.custom ? (p.parts ? '🔧 แต่ง / เล่น ▶' : '🔧 เริ่มแต่ง ▶') : 'เล่นเลย! ▶';
+        if (onCursor && p.parts) onCursor(p.parts, p);
+        if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(p.custom ? 'Build your own!' : p.en, p.th); }
+      }
+      function go() {
+        const p = all().find(q => q.id === cur) || presets[0];
+        root.classList.remove('show'); kit.tones([523, 784, 1047], .07, 'square', .08);
+        fk.write({ [key]: p.id });
+        if (p.custom) onBuild(); else onGo(Object.assign({}, p.parts), p);
+      }
+      root.querySelector('.go').onclick = go;
+      function show() {
+        const list = all();
+        list.forEach(p => { if (p.parts && thumb) { const k = JSON.stringify(p.parts); if (thumbs[p.id + k] === undefined) { try { thumbs[p.id + k] = thumb(p.parts); } catch (e) { thumbs[p.id + k] = ''; } } thumbs[p.id] = thumbs[p.id + k]; } else thumbs[p.id] = ''; });
+        grid.innerHTML = '';
+        list.forEach(p => {
+          const b = el('button', 'card' + (p.custom ? ' custom' : ''), `${thumbs[p.id] ? `<img src="${thumbs[p.id]}" alt="">` : '<div class="ph">🔧</div>'}<div class="nm">${p.custom ? '🔧 ' : ''}${p.en}<span>${p.th}</span></div>`);
+          b.style.setProperty('--c', p.c); b.dataset.id = p.id;
+          b.onclick = () => { if (cur === p.id) go(); else cursor(p.id, true); };
+          grid.appendChild(b);
+        });
+        if (!list.some(p => p.id === cur)) cur = presets[0].id;
+        root.classList.add('show'); cursor(cur);
+        const on = grid.querySelector('.card.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+        fk.say('Choose one, or build your own!', 'เลือกแบบเลย หรือแต่งเอง'); kit.tones([392, 523, 659], .07, 'square', .07);
+      }
+      return { show, hide: () => root.classList.remove('show'), el: root, cursor, go, pick: () => cur };
+    };
+    // Pictures for the select cards: make(parts) builds the model (in place is fine); it is moved into a little
+    // scene of its own, photographed from the front-side, and put back where it was.
+    fk.thumbMaker = function (THREE, make, { yaw = -2.35, pitch = .38, w = 230, h = 200 } = {}) {
+      let R = null, sc = null, cam = null;
+      return parts => {
+        if (!R) {
+          R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setSize(w, h, false); R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.1;
+          sc = new THREE.Scene(); cam = new THREE.PerspectiveCamera(28, w / h, .05, 400);
+          sc.add(new THREE.HemisphereLight('#ffffff', '#5a4030', 1.9)); const l = new THREE.DirectionalLight('#ffffff', 2.6); l.position.set(5, 8, 6); sc.add(l);
+        }
+        const o = make(parts), par = o.parent, pos = o.position.clone(), rot = o.rotation.clone(), vis = o.visible;
+        o.position.set(0, 0, 0); o.rotation.set(0, yaw, 0); o.visible = true; sc.add(o); o.updateMatrixWorld(true);
+        const bb = new THREE.Box3(); o.traverse(m => { if (m.isMesh && m.visible) bb.expandByObject(m); });
+        const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.y, sz.z) * .55, dist = r / Math.tan(14 * Math.PI / 180);
+        cam.position.set(c.x, c.y + dist * pitch, c.z + dist * .92); cam.lookAt(c);
+        R.render(sc, cam); const url = R.domElement.toDataURL('image/png');
+        sc.remove(o); if (par) par.add(o); o.position.copy(pos); o.rotation.copy(rot); o.visible = vis;
+        return url;
+      };
+    };
+    // ── v3.14 Real weapons: every gun shoots its own way (shared by the shooting games) ──
+    fk.WEAPONS = {
+      laser:   { th: 'ยิงรัว', d: 'ยิงเร็วมาก', gap: .11, dmg: 1, sp: 26 },
+      blue:    { th: 'เลเซอร์ทะลุ', d: 'ทะลุได้ 3 ตัว', gap: .2, dmg: 1, sp: 30, pierce: 3, long: true },
+      rainbow: { th: 'กระจาย 5 ทาง', d: 'ยิงพัด 5 ทาง', gap: .3, dmg: 1, sp: 22, fan: 5 },
+      bubble:  { th: 'ฟองยักษ์', d: 'ลูกใหญ่ ช้า โดนง่าย', gap: .3, dmg: 2, sp: 11, size: 1.9 },
+      star:    { th: 'ดาว 3 ทาง', d: 'ยิงพัด 3 ทาง', gap: .2, dmg: 1, sp: 24, fan: 3 },
+      heart:   { th: 'หัวใจตามเป้า', d: 'วิ่งตามศัตรูเอง', gap: .26, dmg: 1, sp: 15, home: true },
+      fire:    { th: 'ลูกไฟระเบิด', d: 'ระเบิดโดนตัวข้าง ๆ', gap: .32, dmg: 2, sp: 20, splash: 2.4 },
+      ice:     { th: 'แช่แข็ง', d: 'ศัตรูช้าลง', gap: .2, dmg: 1, sp: 22, freeze: 2.5 },
+      bolt:    { th: 'สายฟ้าโซ่', d: 'ช็อตต่อไปอีกตัว', gap: .26, dmg: 1, sp: 30, chain: 5 },
+      note:    { th: 'คลื่นเสียง', d: 'วิ่งเป็นคลื่น ทะลุ 2', gap: .16, dmg: 1, sp: 20, wave: true, pierce: 2 },
+      candy:   { th: 'ลูกอมคู่', d: 'ยิงทีละ 2 ลูก', gap: .15, dmg: 1, sp: 24, twin: true },
+      donut:   { th: 'โดนัทยักษ์', d: 'ทะลุทุกตัว', gap: .45, dmg: 1, sp: 13, pierce: 99, size: 1.6 },
+      flower:  { th: 'ดอกไม้ 4 ทิศ', d: 'หน้า 2 + บน + ล่าง', gap: .24, dmg: 1, sp: 22, cross: true },
+      ball:    { th: 'บอลเด้ง', d: 'เด้งขอบจอ', gap: .26, dmg: 2, sp: 18, bounce: true },
+      rocket:  { th: 'จรวดหนัก', d: 'แรงมาก ตามเป้า', gap: .5, dmg: 4, sp: 16, home: true, splash: 1.6 },
+    };
+    fk.weaponInfo = id => { const w = fk.WEAPONS[id]; return w ? `<span class="wpn">🔫 ${w.th}</span> ${w.d}` : ''; };
+
     // ── Joystick: press and push; it keeps working when the finger slides off it (pointer capture) ──
     fk.joystick = function (host, { onDir } = {}) {
       const j = { x: 0, y: 0, dir: null };

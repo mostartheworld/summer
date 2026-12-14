@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   .f-hud .box { white-space: nowrap; }
   .f-pad.super { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
@@ -46,9 +46,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -186,10 +186,12 @@ function buildShip(v) {
 
 // Guns hang under the wings; the shot comes out of their tips
 const shotLook = { laser: '#6dff8a' };
+let WPN = fk.WEAPONS.laser;   // v3.14: the gun really changes how you shoot (see fk.WEAPONS)
 function buildFighter(v) {
   buildShip(v);
   const g = GUN[v.gun], CH = look.metal('#7d8694');
   Object.assign(shotLook, g ? { laser: g.laser, e: g.e } : { laser: '#6dff8a', e: null });
+  WPN = fk.WEAPONS[v.gun] || fk.WEAPONS.laser;
   if (!g) return;
   const tipC = g.laser && g.laser !== 'rainbow' ? g.laser : g.laser ? '#ffd23f' : '#ffffff';
   [-1, 1].forEach(k => {
@@ -356,18 +358,44 @@ function newRun() {
   tick(); startTimer = setInterval(tick, 850);
 }
 // player shots
-function shoot(x, y, vy = 0) {
+function shoot(x, y, vy = 0, vx = WPN.sp) {
+  const W = WPN, size = W.size || 1;
   let m;
-  if (shotLook.e) { m = new THREE.Sprite(emojiMat(shotLook.e)); m.scale.setScalar(.62); }
-  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, look.glow(c, 4)); m.scale.set(.8, .09, .09); }
-  m.position.set(x, y, .1); scene.add(m); shots.push({ m, vy });
+  if (shotLook.e) { m = new THREE.Sprite(emojiMat(shotLook.e)); m.scale.setScalar(.62 * size); }
+  else { const c = shotLook.laser === 'rainbow' ? fk.pick(['#ff6a5a', '#ffd23f', '#6dff8a', '#5fb8ff', '#b77dff']) : shotLook.laser; m = new THREE.Mesh(kit.UNIT, look.glow(c, 4)); m.scale.set(.8 * (W.long ? 1.8 : 1) * size, .09 * size, .09 * size); }
+  m.position.set(x, y, .1); scene.add(m);
+  shots.push({ m, vx, vy, dmg: W.dmg, size, pierce: W.pierce || 0, home: !!W.home, splash: W.splash || 0, freeze: W.freeze || 0, chain: W.chain || 0, wave: !!W.wave, bounce: !!W.bounce, y0: y, t: 0, hit: new Set() });
 }
+// v3.14 each gun fires its own pattern; power-ups still add more
 function fire() {
-  const x = sx + 1.1;
-  if (level >= 2) { shoot(x, sy + .22); shoot(x, sy - .22); } else shoot(x, sy);
+  const x = sx + 1.1, W = WPN, two = level >= 2 && !W.fan && !W.twin && !W.cross;
+  if (W.fan) for (let i = 0; i < W.fan; i++) { const a = (i - (W.fan - 1) / 2) * (W.fan > 3 ? .18 : .22); shoot(x, sy, Math.sin(a) * W.sp, Math.cos(a) * W.sp); }
+  else if (W.cross) { shoot(x, sy + .2); shoot(x, sy - .2); shoot(sx, sy + .5, W.sp * .8, 0); shoot(sx, sy - .5, -W.sp * .8, 0); }
+  else if (W.twin || two) { shoot(x, sy + .24); shoot(x, sy - .24); }
+  else if (W.bounce) { bounceUp = !bounceUp; shoot(x, sy, (bounceUp ? 1 : -1) * W.sp * .55, W.sp * .8); }
+  else shoot(x, sy);
   if (level >= 3) { shoot(x - .2, sy + .1, 3.2); shoot(x - .2, sy - .1, -3.2); }
   if (buddy) shoot(buddy.position.x + .4, buddy.position.y);
-  kit.tones([880 + level * 40], .03, 'square', .035);
+  kit.tones([(W.dmg > 2 ? 420 : 880) + level * 40], .03, W.home ? 'triangle' : 'square', .035);
+}
+let bounceUp = false;
+// a hit: damage, then the gun's extra (pierce, splash, freeze, chain)
+function hitFoe(o, s) {
+  s.hit.add(o); if (s.pierce > 0) s.pierce--; else s.used = true;
+  hurtFoe(o, s.dmg);
+  const px = o.x, py = o.y;
+  if (s.freeze) { o.frozen = s.freeze; look.boom(px, py, .3, .5, ['#d8fbff', '#9fe6ff', '#ffffff']); }
+  if (s.splash) { look.boom(px, py, .3, s.splash * .6, ['#ff9a3d', '#ffd23f', '#ff5a1f']); foes.forEach(q => { if (q !== o && !q.dead && Math.hypot(q.x - px, q.y - py) < s.splash + q.r) hurtFoe(q, 1); }); }
+  if (s.chain) { let best = null, bd = s.chain; foes.forEach(q => { if (q !== o && !q.dead) { const d = Math.hypot(q.x - px, q.y - py); if (d < bd) { bd = d; best = q; } } });
+    if (best) { zapLine(px, py, best.x, best.y); hurtFoe(best, s.dmg); } }
+  return o.dead;
+}
+function hurtFoe(o, d) { if (o.dead) return; o.hp -= d; if (o.hp <= 0) killFoe(o); else { kit.tones([300], .03, 'square', .05); o.g.scale.setScalar(1.15); } }
+const zapLineMat = new THREE.LineBasicMaterial({ color: '#bff4ff', toneMapped: false });
+function zapLine(x0, y0, x1, y1) {
+  const pts = []; for (let i = 0; i <= 6; i++) { const t = i / 6; pts.push(new THREE.Vector3(x0 + (x1 - x0) * t + (i % 6 ? rand(-.25, .25) : 0), y0 + (y1 - y0) * t + (i % 6 ? rand(-.25, .25) : 0), .2)); }
+  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), zapLineMat); scene.add(l); kit.tones([1200, 900], .02, 'sawtooth', .04);
+  setTimeout(() => { scene.remove(l); l.geometry.dispose(); }, 160);
 }
 const zapMat = look.glow('#ff3b6b', 4);
 function zap(x, y, vx, vy) { const m = new THREE.Mesh(GEO.sph, zapMat); m.scale.setScalar(.17); m.add(look.glowSprite('#ff3b6b', 6, 1.3)); m.position.set(x, y, .2); scene.add(m); zaps.push({ m, vx, vy }); }
@@ -431,9 +459,28 @@ function over() {
     buttons: [{ text: '🔄 เล่นอีก', fn: newRun }, { text: '🛠️ แต่งยาน', white: true, fn: toBuild }, { text: '🕹️ กลับอาเขต', white: true, fn: fk.toArcade }],
   }), 1100);
 }
-function toBuild() { clearAll(); state = 'dress'; pad.visible = true; camReady = false; cols.forEach(c => { c.g.visible = c.c.visible = false; }); chooser.show(true); }
+function toBuild() { clearAll(); state = 'dress'; pad.visible = true; camReady = false; cols.forEach(c => { c.g.visible = c.c.visible = false; }); SEL.show(); }
 const saved = Object.assign({}, fk.load().blaster || {});
-fk.mathGate(() => {
+// ── v3.14 SELECT: ready-made fighters, or 🔧 build your own (saved) ──
+const PRESETS = [
+  { id: 'shark', en: 'SKY SHARK', th: 'ฉลามฟ้า', c: '#5fd0ff', parts: { nose: 'shark', wing: 'swept', engine: 'blue', color: 'sky', gun: 'laser' } },
+  { id: 'dragon', en: 'FIRE DRAGON', th: 'มังกรไฟ', c: '#ff6a4a', parts: { nose: 'cone', wing: 'bat', engine: 'big', color: 'red', gun: 'fire' } },
+  { id: 'bee', en: 'GOLD BEE', th: 'ผึ้งทอง', c: '#ffd23f', parts: { nose: 'round', wing: 'star', engine: 'three', color: 'yellow', gun: 'star' } },
+  { id: 'hawk', en: 'NIGHT HAWK', th: 'เหยี่ยวราตรี', c: '#b77dff', parts: { nose: 'needle', wing: 'wide', engine: 'four', color: 'black', gun: 'blue' } },
+  { id: 'kitty', en: 'PINK KITTY', th: 'แมวชมพู', c: '#ff8fbf', parts: { nose: 'cat', wing: 'butterfly', engine: 'pink', color: 'pink', gun: 'heart' } },
+  { id: 'thunder', en: 'THUNDER', th: 'สายฟ้า', c: '#7dd8ff', parts: { nose: 'drill', wing: 'bolt', engine: 'turbo', color: 'purple', gun: 'bolt' } },
+  { id: 'frost', en: 'FROST', th: 'น้ำแข็ง', c: '#d8fbff', parts: { nose: 'crystal', wing: 'x', engine: 'ice', color: 'white', gun: 'ice' } },
+  { id: 'king', en: 'KING STAR', th: 'ราชาดาว', c: '#ffcc33', parts: { nose: 'crown', wing: 'double', engine: 'star', color: 'gold', gun: 'rainbow' } },
+  { id: 'jungle', en: 'JUNGLE', th: 'ใบไม้', c: '#6dff8a', parts: { nose: 'dome', wing: 'leaf', engine: 'green', color: 'green', gun: 'flower' } },
+  { id: 'duck', en: 'UFO DUCK', th: 'เป็ดจานบิน', c: '#f28c38', parts: { nose: 'duck', wing: 'ring', engine: 'ring', color: 'orange', gun: 'bubble' } },
+  { id: 'box', en: 'ROCKET BOX', th: 'กล่องจรวด', c: '#c98a4b', parts: { nose: 'box', wing: 'tiny', engine: 'pods', color: 'brown', gun: 'rocket' } },
+  { id: 'bulb', en: 'LIGHT BULB', th: 'หลอดไฟ', c: '#2bb5a0', parts: { nose: 'bulb', wing: 'feather', engine: 'purple', color: 'teal', gun: 'note' } },
+  { id: 'donut', en: 'DONUT UFO', th: 'โดนัทบิน', c: '#ff9a3d', parts: { nose: 'dome', wing: 'ring', engine: 'ring', color: 'orange', gun: 'donut' } },
+  { id: 'soccer', en: 'SOCCER', th: 'ลูกบอล', c: '#ffffff', parts: { nose: 'round', wing: 'tiny', engine: 'two', color: 'white', gun: 'ball' } },
+  { id: 'candy', en: 'CANDY', th: 'ลูกอม', c: '#9be24a', parts: { nose: 'clown', wing: 'cloud', engine: 'rainbow', color: 'lime', gun: 'candy' } },
+];
+function openBuilder() {
+  if (chooser) { state = 'dress'; chooser.show(true); buildFighter(chooser.value); return; }
   state = 'dress'; fk.caption('🛠️ สร้างยานยิงดาวของเราเอง'); fk.say('Let\'s build a space fighter!', 'สร้างยานยิงดาวเลย');
   chooser = fk.chooser({
     cats: PARTS, value: saved, doneText: '👾 Start!',
@@ -441,7 +488,16 @@ fk.mathGate(() => {
     onComplete: () => { fx.burst(0, .8, 0); kit.cheer(); fk.banner('👾 ยานพร้อมรบ!'); },
     onDone: newRun,
   });
+  buildFighter(chooser.value);
+}
+const SEL = fk.presetSelect({
+  key: 'blasterPick', customKey: 'blaster', t2: 'YOUR FIGHTER', th: 'เลือกยาน ปืนแต่ละแบบยิงไม่เหมือนกัน!', presets: PRESETS, partsInfo: PARTS,
+  thumb: fk.thumbMaker(THREE, v => { buildFighter(v); return ship.g; }, { yaw: -2.35 }),
+  extra: v => fk.weaponInfo(v.gun),
+  onGo: v => { buildFighter(v); newRun(); },
+  onBuild: openBuilder,
 });
+fk.mathGate(() => { state = 'dress'; SEL.show(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 // ── Controls: joystick (analog), arrows / WASD, 💥 (Space or B) ──
@@ -498,19 +554,29 @@ function game(dt) {
   if (!boss && stageT < STAGE_LEN) { spawnIn -= dt; if (spawnIn <= 0) { spawnWave(); spawnIn = Math.max(1.3, 2.6 - themeI * .25) + rand(0, .8); } }
   else if (!boss && stageT >= STAGE_LEN && !foes.some(o => !o.dead && o.type !== 'turret')) { addBoss(); stageT = -999; }
   // fire by itself
-  fireIn -= dt; if (fireIn <= 0) { fire(); fireIn = FIRE_GAP; }
+  fireIn -= dt; if (fireIn <= 0) { fire(); fireIn = WPN.gap; }
   // buddy follows a little behind
   trail.push([sx, sy]); if (trail.length > 14) trail.shift();
   if (buddy) { const [bx2, by2] = trail[0]; buddy.position.set(bx2 - 1.1, by2 + .3, 0); buddy.rotation.y += dt * 3; }
   // shots
-  shots.forEach(s => { s.m.position.x += 22 * dt; s.m.position.y += s.vy * dt; });
+  shots.forEach(s => {
+    s.t += dt;
+    if (s.home && s.t > .08) { let ty = null, bd = 1e9; foes.forEach(o => { if (!o.dead && o.x > s.m.position.x - .5) { const d = Math.hypot(o.x - s.m.position.x, o.y - s.m.position.y); if (d < bd) { bd = d; ty = o.y; } } }); if (boss && ty === null) ty = boss.g.position.y;
+      if (ty !== null) s.vy += clamp((ty - s.m.position.y) * 9 - s.vy, -40 * dt, 40 * dt) * 6; }
+    s.m.position.x += s.vx * dt;
+    if (s.wave) s.m.position.y = s.y0 + Math.sin(s.t * 14) * .7; else s.m.position.y += s.vy * dt;
+    if (s.bounce && Math.abs(s.m.position.y) > halfH - .4) { s.vy = -Math.sign(s.m.position.y) * Math.abs(s.vy); s.m.position.y = Math.sign(s.m.position.y) * (halfH - .4); }
+    if (!shotLook.e && s.vx) s.m.rotation.z = Math.atan2(s.vy, s.vx);
+    if (s.t > 4) s.used = true;
+  });
   // foes
   foes.forEach(o => {
     if (o.dead) return;
-    o.t += dt;
+    const odt = o.frozen > 0 ? dt * .3 : dt; if (o.frozen > 0) o.frozen -= dt;
+    o.t += odt;
     if (o.type === 'turret') { o.x = o.col.x; o.y = o.col.gTop; const h = o.g.userData.head; h.rotation.z = Math.atan2(sy - o.y, sx - o.x) + Math.PI; o.fireIn -= dt; if (o.fireIn <= 0 && o.x < W && o.x > sx + 1.5) { o.fireIn = 3 - themeI * .15; const a = Math.atan2(sy - o.y - .6, sx - o.x), v = 3.2 + themeI * .25; zap(o.x, o.y + .6, Math.cos(a) * v, Math.sin(a) * v); } }
     else {
-      o.x += o.vx * dt;
+      o.x += o.vx * odt;
       if (o.type === 'bee') o.y = o.y0 + Math.sin(o.t * 3 + o.ph) * 1.4;
       if (o.type === 'ufo' && o.x < W * .7) o.y += clamp(sy - o.y, -1, 1) * 1.6 * dt;
       if (o.type === 'jelly') o.y = o.y0 + Math.sin(o.t * 1.6) * 1.8;
@@ -518,7 +584,7 @@ function game(dt) {
       if (o.type === 'ufo') o.g.rotation.y += dt * 4;
     }
     o.g.position.set(o.x, o.y, 0);
-    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - o.x) < o.r + .3 && Math.abs(s.m.position.y - o.y) < o.r + .2) { s.used = true; if (--o.hp <= 0) { killFoe(o); break; } else { kit.tones([300], .03, 'square', .05); o.g.scale.setScalar(1.15); } }
+    for (const s of shots) if (!s.used && !s.hit.has(o) && Math.abs(s.m.position.x - o.x) < o.r + .3 * s.size && Math.abs(s.m.position.y - o.y) < o.r + .2 * s.size) { if (hitFoe(o, s)) break; }
     if (!o.dead) { o.g.scale.lerp(new THREE.Vector3(1, 1, 1), .2); if (Math.hypot(o.x - sx, o.y - sy) < o.r + .45) { hurt(); if (o.type !== 'turret') killFoe(o, true); } }
     if (o.x < -W - 3) { o.dead = true; scene.remove(o.g); if (o.wave && waves[o.wave]) waves[o.wave].killed = -99; }
   });
@@ -532,7 +598,7 @@ function game(dt) {
     b.fireIn -= dt;
     if (b.fireIn <= 0 && b.g.position.x < W) { b.fireIn = Math.max(1.4, 2.4 - themeI * .15); const n = 5, v = 3.6 + themeI * .25; for (let i = 0; i < n; i++) { const a = Math.PI + (i - (n - 1) / 2) * .28; zap(b.g.position.x - 1.2, b.g.position.y, Math.cos(a) * v, Math.sin(a) * v); } kit.tones([240, 200], .05, 'square', .06); }
     const bx = b.g.position.x, by = b.g.position.y;
-    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - bx) < b.r && Math.abs(s.m.position.y - by) < b.r * .8) { s.used = true; b.hp--; score += 2; }
+    for (const s of shots) if (!s.used && Math.abs(s.m.position.x - bx) < b.r && Math.abs(s.m.position.y - by) < b.r * .8) { s.used = true; b.hp -= s.dmg; score += 2; if (s.splash) look.boom(s.m.position.x, s.m.position.y, .3, s.splash * .5, ['#ff9a3d', '#ffd23f']); }
     if (Math.abs(sx - bx) < b.r && Math.abs(sy - by) < b.r * .8) hurt();
     if (b.hp <= 0) beatBoss();
   }
@@ -552,7 +618,7 @@ function game(dt) {
   if (h && (sy - .4 < h.gTop || sy + .4 > h.cBot)) { hurt(); sy = clamp(sy, h.gTop + .5, h.cBot - .5); }
   // tidy up
   const gone = (arr, test) => { for (let i = arr.length - 1; i >= 0; i--) if (test(arr[i])) { const o = arr.splice(i, 1)[0]; scene.remove(o.g || o.m); } };
-  gone(foes, o => o.dead); gone(shots, s => s.used || s.m.position.x > W + 2 || Math.abs(s.m.position.y) > halfH + 1);
+  gone(foes, o => o.dead); gone(shots, s => s.used || s.m.position.x > W + 2 || s.m.position.x < -W - 2 || Math.abs(s.m.position.y) > halfH + 1);
   gone(zaps, z => z.used || z.m.position.x < -W - 2 || Math.abs(z.m.position.y) > halfH + 1 || z.m.position.x > W + 6);
   gone(pickups, p => p.used || p.m.position.x < -W - 2);
   showHud();

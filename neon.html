@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.13">
-<link rel="stylesheet" href="floor-theme.css?v=3.13">
+<link rel="stylesheet" href="world-theme.css?v=3.14">
+<link rel="stylesheet" href="floor-theme.css?v=3.14">
 <style>
   .f-hud .box { white-space: nowrap; }
   .f-pad.boost { width: auto; min-width: 110px; padding: 0 14px; font-size: 20px; }
@@ -60,9 +60,9 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.13"></script>
-<script src="world-kit.js?v=3.13"></script>
-<script src="floor-kit.js?v=3.13"></script>
+<script src="voice-kit.js?v=3.14"></script>
+<script src="world-kit.js?v=3.14"></script>
+<script src="floor-kit.js?v=3.14"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -353,7 +353,7 @@ function clearBikes() { bikes.forEach(b => { scene.remove(b.g); b.segs.forEach(m
 function clearAll() { clearInterval(startTimer); clearBikes(); clearRoad(); clearPaint(); document.body.classList.remove('road'); }
 const RIVAL_TRAILS = ['orange', 'pink', 'lime', 'purple', 'yellow', 'red', 'white', 'blue'];
 function randomBike(trail) { const r = list => fk.pick(list)[0]; return { body: r(BODIES), wheel: r(WHEELS), top: r(TOPS), color: fk.pick(fk.COLORS).id, trail }; }
-const otherTrails = () => { const c = trailColors(chooser.value.trail)[0]; return RIVAL_TRAILS.filter(t => trailColors(t)[0] !== c); };
+const otherTrails = () => { const c = trailColors(PLAY.trail)[0]; return RIVAL_TRAILS.filter(t => trailColors(t)[0] !== c); };
 // 3 · 2 · 1 · go
 function countdown(go) {
   clearInterval(startTimer);
@@ -370,7 +370,7 @@ function countdown(go) {
 function startRound() {
   clearAll();
   setTheme(round - 1);
-  const v = chooser.value, n = Math.min(RIVALS_MAX, RIVALS0 + wins);
+  const v = PLAY, n = Math.min(RIVALS_MAX, RIVALS0 + wins);
   // a pinwheel: one bike in each corner, all going round the same way, so nobody meets head-on at the start
   addBike(0, -H + 6, H - 7, 0, Object.assign({}, v), true);
   const spots = [[H - 7, -H + 6, 2], [-H + 6, -H + 6, 1], [H - 7, H - 7, 3], [0, -4, 1], [-2, 4, 3]];
@@ -406,7 +406,7 @@ function clearRoad() {
 function startRoad() {
   clearAll(); setTheme(0);
   document.body.classList.add('road'); road.visible = true; arena.visible = false;
-  const v = Object.assign({}, chooser.value);
+  const v = Object.assign({}, PLAY);
   rp = Object.assign(buildBike(v), { lane: 2, x: laneX(2), y: 0, z: 0, col: trailColors(v.trail), pts: [] });
   scene.add(rp.g);
   for (let i = 0; i < TRAIL_N; i++) { const m = new THREE.Mesh(kit.UNIT, new THREE.MeshBasicMaterial({ color: rp.col[i % rp.col.length], transparent: true, opacity: .8 * (1 - i / TRAIL_N) })); m.visible = false; scene.add(m); trail.push({ m }); }
@@ -519,7 +519,7 @@ function brush(b, r = 1) { const who = b.me ? 1 : 2; for (let dx = -r; dx <= r; 
 function placeStar(p) { let x, z; do { x = ((Math.random() * (N - 6)) | 0) - H + 3; z = ((Math.random() * (N - 6)) | 0) - H + 3; } while (paintStars.some(o => o !== p && Math.abs(o.x - x) + Math.abs(o.z - z) < 6)); p.x = x; p.z = z; p.s.position.set(x, .9, z); }
 function startPaint() {
   clearAll(); setTheme(1); arena.visible = true; tiles.visible = true; miniClear();
-  const v = Object.assign({}, chooser.value), rt = otherTrails();
+  const v = Object.assign({}, PLAY), rt = otherTrails();
   myCol = trailColors(v.trail)[0]; friendCol = trailColors(rt[(Math.random() * rt.length) | 0])[0];
   counts[0] = N * N;
   const a = addBike(0, -6, 8, 0, v, true), f = addBike(1, 6, -8, 2, randomBike(rt.find(t => trailColors(t)[0] === friendCol)), false);
@@ -593,7 +593,7 @@ function over() {
   }), 900);
 }
 function backToPad() { clearAll(); hud.show(false); $('pads').classList.remove('show'); pad.visible = true; arena.visible = false; camReady = false; setTheme(0); }
-function toBuild() { backToPad(); state = 'dress'; chooser.show(true); }
+function toBuild() { backToPad(); state = 'dress'; SEL.show(); }
 // pick a mode: big cards, easiest first
 function showModes() {
   backToPad(); state = 'mode';
@@ -620,17 +620,42 @@ function boost() {
 }
 // the bike on the pad
 const saved = Object.assign({}, fk.load().neon || {});
+let PLAY = saved;
 let show = null;
 function showBike(v) { if (show) pad.remove(show.g); show = buildBike(v); show.g.position.y = .17; pad.add(show.g); }
-fk.mathGate(() => {
+// ── v3.14 SELECT: ready-made bikes, or 🔧 build your own (saved) ──
+const PRESETS = [
+  { id: 'cyber', en: 'CYBER', th: 'ไซเบอร์', c: '#5fd0ff', parts: { body: 'sport', wheel: 'neon', trail: 'cyan', top: 'antenna', color: 'blue' } },
+  { id: 'police', en: 'POLICE', th: 'ตำรวจ', c: '#5f8fff', parts: { body: 'police', wheel: 'double', trail: 'blue', top: 'star', color: 'white' } },
+  { id: 'dragon', en: 'DRAGON', th: 'มังกร', c: '#ff6a4a', parts: { body: 'dragon', wheel: 'fire', trail: 'fire', top: 'horns', color: 'red' } },
+  { id: 'kitty', en: 'KITTY', th: 'แมวเหมียว', c: '#ff8fbf', parts: { body: 'cat', wheel: 'heart', trail: 'pink', top: 'ears', color: 'pink' } },
+  { id: 'shark', en: 'SHARK', th: 'ฉลาม', c: '#7dd8ff', parts: { body: 'shark', wheel: 'spike', trail: 'ice', top: 'fin', color: 'sky' } },
+  { id: 'bee', en: 'BUZZ BEE', th: 'ผึ้ง', c: '#ffd23f', parts: { body: 'bee', wheel: 'sun', trail: 'yellow', top: 'antenna', color: 'yellow' } },
+  { id: 'unicorn', en: 'UNICORN', th: 'ยูนิคอร์น', c: '#b77dff', parts: { body: 'unicorn', wheel: 'rainbow', trail: 'rainbow', top: 'uni', color: 'purple' } },
+  { id: 'robot', en: 'ROBOT', th: 'หุ่นยนต์', c: '#ffcc33', parts: { body: 'robot', wheel: 'gold', trail: 'gold', top: 'crown', color: 'silver' } },
+  { id: 'hover', en: 'GALAXY', th: 'กาแล็กซี', c: '#9a6fd0', parts: { body: 'hover', wheel: 'galaxy', trail: 'galaxy', top: 'halo', color: 'black' } },
+  { id: 'dino', en: 'DINO', th: 'ไดโน', c: '#9be24a', parts: { body: 'dirt', wheel: 'spike', trail: 'lime', top: 'dino', color: 'green' } },
+  { id: 'duck', en: 'DUCKY', th: 'เป็ด', c: '#f28c38', parts: { body: 'duck', wheel: 'donut', trail: 'candy', top: 'bow', color: 'orange' } },
+  { id: 'rocket', en: 'ROCKET', th: 'จรวด', c: '#ff5a8a', parts: { body: 'rocket', wheel: 'star', trail: 'purple', top: 'mohawk', color: 'black' } },
+];
+function openBuilder() {
+  if (chooser) { state = 'dress'; chooser.show(true); PLAY = chooser.value; showBike(PLAY); return; }
   state = 'dress'; fk.caption('🛠️ แต่งมอเตอร์ไซค์แสงของเราเอง'); fk.say('Let\'s build a light bike!', 'แต่งมอเตอร์ไซค์แสงเลย');
   chooser = fk.chooser({
     cats: PARTS, value: saved, doneText: '🏍️ Start!',
-    onPick: (c, id, v) => { showBike(v); fk.write({ neon: Object.assign({}, v) }); },
+    onPick: (c, id, v) => { PLAY = v; showBike(v); fk.write({ neon: Object.assign({}, v) }); },
     onComplete: () => { fx.burst(0, 1, 0); kit.cheer(); fk.banner('🏍️ รถพร้อมแล้ว!'); },
     onDone: showModes,
   });
+  PLAY = chooser.value; showBike(PLAY);
+}
+const SEL = fk.presetSelect({
+  key: 'neonPick', customKey: 'neon', t2: 'YOUR BIKE', th: 'เลือกมอเตอร์ไซค์แสง', presets: PRESETS, partsInfo: PARTS,
+  thumb: fk.thumbMaker(THREE, v => buildBike(v).g, { yaw: -2.2 }),
+  onGo: v => { PLAY = v; showBike(v); showModes(); },
+  onBuild: openBuilder,
 });
+fk.mathGate(() => { state = 'dress'; SEL.show(); });
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
 
 // ── Controls: joystick ◀ ▶ turn, ▲ boost; tap left / right half of the screen; arrows / A D, Space ──
