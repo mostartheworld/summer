@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Mali:wght@500;700&family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="floor-theme.css?v=3.16">
+<link rel="stylesheet" href="floor-theme.css?v=3.17">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -470,10 +470,10 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.16"></script>
-<script src="news-kit.js?v=3.16"></script>
-<script src="world-kit.js?v=3.16"></script>
-<script src="floor-kit.js?v=3.16"></script>
+<script src="voice-kit.js?v=3.17"></script>
+<script src="news-kit.js?v=3.17"></script>
+<script src="world-kit.js?v=3.17"></script>
+<script src="floor-kit.js?v=3.17"></script>
 <script>
   // If the 3D engine hasn't started after 10s (offline / old device), offer the plain menu instead
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
@@ -495,7 +495,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
-import { Diorama } from './diorama-look.js?v=3.16';
+import { Diorama } from './diorama-look.js?v=3.17';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
