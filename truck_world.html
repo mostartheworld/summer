@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Press+Start+2P&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="world-theme.css?v=3.15">
-<link rel="stylesheet" href="floor-theme.css?v=3.15">
+<link rel="stylesheet" href="world-theme.css?v=3.16">
+<link rel="stylesheet" href="floor-theme.css?v=3.16">
 <style>
   /* v3.8 — an open world to drive a monster truck around (the user showed a playful drive-around website as the
      style: a top-down camera following a toy car that knocks things over). Our own world: bowling, soccer, ramps,
@@ -120,15 +120,15 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.15"></script>
-<script src="world-kit.js?v=3.15"></script>
-<script src="floor-kit.js?v=3.15"></script>
+<script src="voice-kit.js?v=3.16"></script>
+<script src="world-kit.js?v=3.16"></script>
+<script src="floor-kit.js?v=3.16"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { TruckLook } from './truck-look.js?v=3.15';
+import { TruckLook } from './truck-look.js?v=3.16';
 
 const kit = WorldKit(THREE, OrbitControls);
 const fk = FloorKit(kit);
@@ -177,7 +177,7 @@ const grain = (() => { const c = document.createElement('canvas'); c.width = c.h
 
 let world = new THREE.Group(); scene.add(world);
 let TH = THEMES[0], themeIdx = 0, mapSeed = 1, HP = [], FLAT = [], ROADS = [], SOLIDS = [];
-let AREA = {}, RAMPS = [], bodies = [], pins = [], stars = [], bowlBall = null, soccer = null, GOAL = null, STAR_N = 0;
+let AREA = {}, RAMPS = [], PADS = [], bodies = [], pins = [], stars = [], bowlBall = null, soccer = null, GOAL = null, STAR_N = 0;
 
 // ground height: rolling hills, flattened where the games are, rising to a bank at the edge (the beach slopes into the sea)
 function terrain(x, z) {
@@ -191,20 +191,30 @@ function terrain(x, z) {
 function groundH(x, z) { return terrain(x, z) + rampOnly(x, z); }
 
 // ── Ramps: wedges you drive up ──
-function ramp(x, z, ang, len, w, h, color = '#ff8a3d') {
+// v3.16: every ramp has a slope on its back too (`back` long), so there is no tall wall to get stuck against —
+// a truck that falls short of a jump can always drive out of the gap
+function ramp(x, z, ang, len, w, h, color = '#ff8a3d', back = Math.max(1.2, h * .8)) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; world.add(g);
-  const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(len, 0); shape.lineTo(len, h); shape.lineTo(len - .4, h); shape.lineTo(0, 0);
+  const shape = new THREE.Shape(); shape.moveTo(0, 0); shape.lineTo(len + back, 0); shape.lineTo(len, h); shape.lineTo(0, 0);
   const geo = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false }); geo.translate(-len / 2, 0, -w / 2);
   const m = new THREE.Mesh(geo, kit.shiny(color)); m.rotation.y = -Math.PI / 2; m.castShadow = m.receiveShadow = true; g.add(m);
   for (let i = 0; i < 4; i++) { const st = box(g, w * .9, .03, .25, '#ffffff', 0, 0, 0, false); const t = (i + .5) / 4; st.position.set(0, h * t + .03, len / 2 - len * t); st.rotation.x = Math.atan2(h, len); }
-  RAMPS.push({ x, z, ang, len, w, h, cos: Math.cos(ang), sin: Math.sin(ang) });
+  RAMPS.push({ x, z, ang, len, w, h, back, cos: Math.cos(ang), sin: Math.sin(ang) });
 }
+// fire pad: drive over it and the truck gets a free boost (so little drivers make the big jumps)
+function pad(x, z, ang, len, w) {
+  const g = new THREE.Group(); g.position.set(x, terrain(x, z) + .04, z); g.rotation.y = ang; world.add(g);
+  box(g, w, .06, len, '#ff7a1a', 0, 0, 0, false);
+  for (let i = 0; i < 3; i++) { const a = new THREE.Mesh(new THREE.ConeGeometry(w * .28, 1.3, 3), mat('#ffe066')); a.rotation.x = -Math.PI / 2; a.scale.z = .25; a.position.set(0, .08, len / 2 - .9 - i * (len - 1.8) / 2); g.add(a); }
+  PADS.push({ x, z, len, w, cos: Math.cos(ang), sin: Math.sin(ang) });
+}
+function flag(x, y, z, c) { box(world, .18, 3, .18, '#ffffff', x, y + 1.5, z); box(world, .08, .9, 1.4, c, x, y + 2.5, z + .7); }
 function rampOnly(x, z) {
   let best = 0;
   for (const r of RAMPS) {
     const dx = x - r.x, dz = z - r.z, lx = dx * r.cos - dz * r.sin, lz = dx * r.sin + dz * r.cos;
-    if (Math.abs(lx) > r.w / 2 || Math.abs(lz) > r.len / 2) continue;
-    best = Math.max(best, r.h * (r.len / 2 - lz) / r.len);
+    if (Math.abs(lx) > r.w / 2 || lz > r.len / 2 || lz < -r.len / 2 - r.back) continue;
+    best = Math.max(best, lz >= -r.len / 2 ? r.h * (r.len / 2 - lz) / r.len : r.h * (1 - (-r.len / 2 - lz) / r.back));
   }
   return best;
 }
@@ -269,7 +279,7 @@ const AREA_DEFS = {
   bowling: { th: 'โบว์ลิ่ง', en: 'BOWLING', em: '🎳', r: 26 }, soccer: { th: 'ฟุตบอล', en: 'SOCCER', em: '⚽', r: 26 },
   ramps: { th: 'ทางกระโดด', en: 'RAMPS', em: '🛹', r: 32 }, crates: { th: 'ตึกกล่อง', en: 'CRATES', em: '📦', r: 24 },
   slalom: { th: 'ซิกแซก', en: 'SLALOM', em: '🚧', r: 24 }, loop: { th: 'สนามวงกลม', en: 'RING', em: '⭕', r: 28 },
-  jump: { th: 'กระโดดไกล', en: 'BIG JUMP', em: '🚀', r: 30 }, pit: { th: 'บ่อบอล', en: 'BALL PIT', em: '🔴', r: 22 },
+  jump: { th: 'กระโดดไกล', en: 'BIG JUMP', em: '🚀', r: 32 }, mountain: { th: 'ภูเขากระโดด', en: 'MOUNTAIN JUMP', em: '⛰️', r: 40 }, pit: { th: 'บ่อบอล', en: 'BALL PIT', em: '🔴', r: 22 },
 };
 function clearWorld() {
   world.traverse(o => {
@@ -281,7 +291,7 @@ function clearWorld() {
 function buildWorld(ti, s) {
   clearWorld();
   themeIdx = ti; TH = THEMES[ti]; mapSeed = s; seed = s;
-  RAMPS = []; bodies = []; pins = []; stars = []; SOLIDS = []; ROADS = [];
+  RAMPS = []; PADS = []; bodies = []; pins = []; stars = []; SOLIDS = []; ROADS = [];
   // hills: four waves of different sizes, each in its own direction
   HP = [[150, .42], [100, .3], [66, .18], [40, .1]].map(([wl, a]) => { const ang = srnd(0, 6.28), f = 6.283 / (wl * srnd(.8, 1.2)); return [Math.cos(ang) * f, Math.sin(ang) * f, srnd(0, 6.28), a * TH.hill]; });
   // areas: a random spot for each, not too close to each other
@@ -365,7 +375,7 @@ function buildWorld(ti, s) {
   // signs
   Object.values(AREA).forEach(a => {
     const s = kit.labelSprite(`${a.em} ${a.th} · ${a.en}`, 1.3, { bg: '#ff8a3d', fg: '#fff' }); s.userData.ownMat = true;
-    const sz = a === AREA.start ? -14 : (a.z < 0 ? a.r - 6 : -(a.r - 6)); s.position.set(a.x, 5.6, a.z + sz); world.add(s);
+    const sz = a === AREA.start ? -14 : (a.z < 0 ? a.r - 6 : -(a.r - 6)); s.position.set(a.x + (a === AREA.jump || a === AREA.mountain ? 9 : 0), 5.6, a.z + sz); world.add(s);   // (jump signs stand beside the road, not on it)
     box(world, .25, 5, .25, '#8a5a30', s.position.x, 2.5, s.position.z);
   });
   // ── ramps ──
@@ -373,7 +383,13 @@ function buildWorld(ti, s) {
   ramp(RX - 10, RZ + 6, 0, 8, 6, 1.6, '#4aa8e8'); ramp(RX, RZ + 6, 0, 9, 6, 2.6, '#ff8a3d'); ramp(RX + 10, RZ + 6, 0, 10, 6, 3.8, '#e4574f');
   ramp(RX - 24, RZ - 2, Math.PI / 2, 8, 5, 2, '#9a6fd0'); ramp(RX + 24, RZ - 2, -Math.PI / 2, 8, 5, 2, '#4fb86a');
   ramp(AREA.loop.x - 16, AREA.loop.z, Math.PI, 7, 5, 1.4, '#ffd23f');
-  { const J = AREA.jump; ramp(J.x, J.z + 12, 0, 16, 8, 6, '#e4574f'); ramp(J.x, J.z - 13, Math.PI, 14, 8, 4.4, '#ffd23f'); }
+  // v3.16 BIG JUMP: a fire pad, a kicker, then fly across the gap onto the landing ramp
+  { const J = AREA.jump; pad(J.x, J.z + 28, 0, 6, 6); ramp(J.x, J.z + 14, 0, 18, 8, 6.5, '#e4574f', 3); ramp(J.x, J.z - 17, Math.PI, 22, 10, 5.5, '#ffd23f', 3);
+    flag(J.x - 4.4, 6.5, J.z + 5, '#ffd23f'); flag(J.x + 4.4, 6.5, J.z + 5, '#ffd23f'); }
+  // v3.16 MOUNTAIN JUMP: drive all the way up a mountain road, then jump off the top and fly down onto a long landing slope
+  { const M = AREA.mountain; pad(M.x, M.z + 38, 0, 6, 7);
+    ramp(M.x, M.z + 18, 0, 34, 10, 12, '#a47a55', 6); ramp(M.x, M.z - 24, Math.PI, 26, 13, 7, '#7cbf5a', 4);
+    flag(M.x - 5.4, 12, M.z + 1, '#e4574f'); flag(M.x + 5.4, 12, M.z + 1, '#e4574f'); }
   // ── things to knock over ──
   const CR = AREA.crates;
   [[-6, -6], [4, -6], [-1, 6], [9, 4]].forEach(([ox, oz], gi) => {
@@ -397,7 +413,8 @@ function buildWorld(ti, s) {
   for (let i = 0; i < 6; i++) body(crateMesh(BB[i % 5]), -12 + (i % 3) * 2.1, -10, { y: i < 3 ? 0 : 2, r: 1.1, m: .9, kind: 'crate', sleep: i >= 3, group: i >= 3 ? { awake: false } : null });
   // ── stars: over the ramps and the big jump, near every area, and hidden all over the hills ──
   [[-10, 4.5], [0, 6], [10, 8]].forEach(([x, y]) => star(RX + x, y, RZ - 4));
-  [[0, 8.5, -1], [0, 7.5, -5]].forEach(([x, y, z]) => star(AREA.jump.x + x, y, AREA.jump.z + z));
+  [[0, 9, 2], [0, 9.5, -3], [0, 8, -8]].forEach(([x, y, z]) => star(AREA.jump.x + x, y, AREA.jump.z + z));
+  [[0, 14.5, -2], [0, 15, -8], [0, 13, -14], [0, 10, -20]].forEach(([x, y, z]) => star(AREA.mountain.x + x, y, AREA.mountain.z + z));
   Object.entries(AREA).forEach(([k, a]) => { if (k === 'start') return; for (let i = 0; i < 2; i++) { const x = a.x + srnd(-9, 9), z = a.z + (a.z < 0 ? 1 : -1) * (a.r - 9) + srnd(-3, 3); star(x, groundH(x, z) + 1.4, z); } });
   for (let i = 0, n = 0; i < 400 && n < 24; i++) { const a = srnd(0, 6.283), r = srnd(30, EDGE - 16), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (SOLIDS.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 2.5) || stars.some(s => Math.hypot(s.x - x, s.z - z) < 25)) continue; star(x, terrain(x, z) + 1.4, z); n++; }
@@ -436,7 +453,7 @@ const partsOf = id => { const p = TL.PRESETS.find(q => q.id === id); return p ? 
 let pickId = saved.truckPick || 'rex';
 let T = TL.makeTruck(partsOf(pickId)); scene.add(T.g);
 function setTruck(id) { scene.remove(T.g); T = TL.makeTruck(partsOf(id)); scene.add(T.g); }
-const car = { x: 0, z: 6, y: 0, vy: 0, h: Math.PI, v: 0, air: false, boost: 0, boostLeft: 3, tilt: 0, pitch: 0, roll: 0, flipped: 0, lastH: 0 };
+const car = { x: 0, z: 6, y: 0, vy: 0, h: Math.PI, v: 0, air: false, airT: 0, boost: 0, boostLeft: 3, tilt: 0, pitch: 0, roll: 0, flipped: 0, lastH: 0 };
 const CAR_R = 1.7;
 
 // ── Controls ──
@@ -509,16 +526,22 @@ function stepCar(dt) {
     nx = o.x + dx / d * min; nz = o.z + dz / d * min; if (Math.abs(car.v) > 8 && hitT <= 0) { kit.tones([140, 100], .05, 'square', .08); hitT = .25; } car.v *= .55; }
   let gh = groundH(nx, nz);
   // v3.14 fix: the high back side of a ramp is a WALL — bump off it instead of jumping up on top of it
-  if (gh - car.y > .9) { nx = car.x; nz = car.z; car.v *= -.3; gh = groundH(nx, nz); if (hitT <= 0) { kit.tones([140, 100], .05, 'square', .08); hitT = .25; } }
+  if (gh - car.y > .9 + Math.hypot(nx - car.x, nz - car.z) * 2.2) {   // (a steep slope is fine, only a real wall stops you — the same at any frame rate)
+   nx = car.x; nz = car.z; car.v *= -.3; gh = groundH(nx, nz); if (hitT <= 0) { kit.tones([140, 100], .05, 'square', .08); hitT = .25; } }
   if (!car.air) {
-    if (gh < car.y - .35) { car.air = true; car.vy = (car.y - car.lastH) / Math.max(dt, 1e-3) * .9; }   // ran off the top of a ramp
+    // ran off the top of a ramp (or over a crest fast) — fly, keeping the speed it was climbing at
+    const vyG = Math.min(16, (car.y - car.lastH) / Math.max(dt, 1e-3));
+    if (gh < car.y - .35 || (vyG > 3 && gh < car.y + vyG * dt * .5)) { car.air = true; car.vy = vyG * .9; car.airT = 0; }
     else { car.lastH = car.y; car.y = gh; }
   }
   if (car.air) {
     car.vy -= G * dt; car.y += car.vy * dt;
-    if (car.y <= gh) { car.y = gh; car.air = false; car.lastH = gh; if (car.vy < -9) { kit.tones([120, 90], .06, 'square', .1); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; puff(nx, gh + .3, nz, Math.cos(a) * 5, 1, Math.sin(a) * 5, 2.2); } } car.vy = 0; }
+    car.airT += dt;
+    if (car.y <= gh) { car.y = gh; car.air = false; car.lastH = gh; if (car.airT > 1.1) shout('🚀 บินสุดยอด!', 'Big air! Awesome!'); if (car.vy < -9) { kit.tones([120, 90], .06, 'square', .1); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; puff(nx, gh + .3, nz, Math.cos(a) * 5, 1, Math.sin(a) * 5, 2.2); } } car.vy = 0; }
   }
   car.x = nx; car.z = nz;
+  if (!car.air) for (const p of PADS) { const dx = car.x - p.x, dz = car.z - p.z, lx = dx * p.cos - dz * p.sin, lz = dx * p.sin + dz * p.cos;
+    if (Math.abs(lx) < p.w / 2 && Math.abs(lz) < p.len / 2 && car.boost < 1) { car.boost = 1.3; car.v = Math.max(car.v, 26); kit.tones([300, 450, 700], .04, 'sawtooth', .07); } }
   // visuals: lean into turns, nose up on a ramp / in the air
   const slope = car.air ? clamp(car.vy * .03, -.5, .5) : clamp((groundH(car.x + fx_ * 1.2, car.z + fz * 1.2) - groundH(car.x - fx_ * 1.2, car.z - fz * 1.2)) / 2.4, -.8, .8);
   car.pitch += (Math.atan(slope) - car.pitch) * Math.min(1, dt * 8);
@@ -826,7 +849,7 @@ window.__yard = {
   info: () => ({ got, STAR_N, goals, strikes, knocked, pinsDown: pins.filter(p => p.fall).length, bodies: bodies.length }),
   drive(sec, thr = 1, steer = 0, dt = 1 / 60) { keys.y = thr; keys.x = steer; for (let t = 0; t < sec; t += dt) step(dt); keys.x = keys.y = 0; return this.car(); },
   map: () => ({ theme: TH.id, seed: mapSeed, size: SIZE, areas: Object.keys(AREA).length, solids: SOLIDS.length, stars: STAR_N }), newMap, groundH, cam: m => { if (m) { camMode = m; camReady = false; } return camMode; },
-  place(x, z, h) { car.x = x; car.z = z; car.h = h; car.v = 0; car.y = groundH(x, z); car.air = false; camReady = false; },
+  place(x, z, h) { car.x = x; car.z = z; car.h = h; car.v = 0; car.y = car.lastH = groundH(x, z); car.air = false; camReady = false; },
   AREA, areas: () => AREA, camDir: () => { camera.getWorldDirection(camF); return [+camF.x.toFixed(2), +camF.z.toFixed(2)]; }, camPos: () => [camera.position.x, camera.position.z], soccer: () => ({ x: soccer.x, z: soccer.z }), start: () => { state = 'run'; }, showSelect, choose, cursor, pick: () => pickId, heading: () => car.h, joy,
 };
 </script>
