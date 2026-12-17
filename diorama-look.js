@@ -461,6 +461,37 @@ export function Diorama(THREE, kit, look) {
         note(.55, .9, '#ff8fbf'); note(-.5, 1.0, '#ffd23f');
         h = 1.25; break;
       }
+      case 'heart': {            // 🫀 v3.19 Body House: a big smiling heart that beats, with a stethoscope
+        const hg = new THREE.Group(); hg.position.y = .62; g.add(hg);
+        [-1, 1].forEach(k => ball(hg, .26, shiny('#e8553e'), k * .17, .1, 0, 18));
+        const tip = mesh(hg, G('heartTip', () => new THREE.ConeGeometry(.37, .5, 18)), shiny('#e8553e'), 0, -.2, 0);
+        tip.rotation.z = Math.PI; tip.scale.z = .7;
+        face(hg, .06, .24, 1);
+        const st = mesh(g, G('steth', () => new THREE.TorusGeometry(.38, .03, 6, 20, Math.PI)), chrome('#9aa1aa'), 0, .5, .05, false);
+        st.rotation.z = Math.PI;
+        ball(g, .07, chrome('#c9ced6'), 0, .1, .1, 10);
+        spin.push({ o: hg, axis: 'y', speed: .5 });
+        h = 1.1; break;
+      }
+      case 'abc': {              // 🔤 v3.19 English House: A B C letter blocks
+        [['A', '#e8553e', -.3, .2], ['B', '#3b7dd8', .3, .2], ['C', '#5bb36a', 0, .6]].forEach(([n, col, x, y]) => {
+          const t = canvasTex(64, 64, (gg) => { gg.fillStyle = col; gg.fillRect(0, 0, 64, 64); gg.fillStyle = '#fff'; gg.font = `900 48px ${FONT}`; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(n, 32, 35); });
+          box(g, .4, .4, .4, new THREE.MeshStandardMaterial({ map: t, roughness: .6 }), x, y, 0);
+        });
+        h = 1.0; break;
+      }
+      case 'recycle': {          // ♻️ v3.19 Safe & Green House: a green recycling bin with a turning ♻ sign + a little traffic light
+        cyl(g, .26, .22, .6, shiny('#3f9e54'), -.15, .3, 0, 16);
+        cyl(g, .29, .29, .07, shiny('#2f7d3d'), -.15, .63, 0, 16);
+        const t = canvasTex(64, 64, (gg) => { gg.fillStyle = '#ffffff'; gg.beginPath(); gg.arc(32, 32, 30, 0, Math.PI * 2); gg.fill(); gg.fillStyle = '#3f9e54'; gg.font = `900 46px ${FONT}`; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText('♻', 32, 35); });
+        const sign = new THREE.Group(); sign.position.set(-.15, 1.0, 0); g.add(sign);
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(.24, 24), new THREE.MeshStandardMaterial({ map: t, roughness: .6, side: THREE.DoubleSide })); sign.add(disc);
+        spin.push({ o: sign, axis: 'y', speed: .8 });
+        box(g, .05, .8, .05, '#3b4256', .32, .4, 0);
+        box(g, .18, .42, .14, '#23293a', .32, .95, 0);
+        ['#e8553e', '#f6c445', '#5bb36a'].forEach((col, i) => ball(g, .05, glowMat(col, col), .32, 1.08 - i * .13, .08, 8));
+        h = 1.25; break;
+      }
       default: h = .5;
     }
     return { g, spin, hands, h };

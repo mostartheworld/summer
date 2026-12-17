@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🔤 บ้านภาษาอังกฤษ — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.6.2">
+<style>
+  .abc { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+  .abc button { border: none; border-radius: 16px; font: 700 30px 'Fredoka', sans-serif; color: #fff; padding: 8px 0; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.15); }
+  .abc button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.15); }
+  .show { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: 120px; }
+  .show .L { font: 700 86px 'Fredoka', sans-serif; color: var(--ink); line-height: 1; }
+  .show .pic { font-size: 84px; line-height: 1; }
+  .show .w { font: 700 30px 'Fredoka', sans-serif; } .show .w small { display: block; font: 600 18px 'Noto Sans Thai', sans-serif; color: var(--muted); }
+  .show.pop { animation: s-pop .35s cubic-bezier(.3,1.6,.6,1); }
+  .score { position: absolute; top: 10px; right: 16px; font-weight: 700; color: var(--muted); }
+  .bigpic { text-align: center; font-size: 96px; line-height: 1.1; cursor: pointer; }
+  .slots, .tiles { display: flex; justify-content: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+  .slot { width: 64px; height: 72px; border-radius: 16px; background: #fff; box-shadow: inset 0 -5px 0 #e6dcc9; font: 700 44px 'Fredoka', sans-serif;
+    display: flex; align-items: center; justify-content: center; color: var(--blue); }
+  .tile { width: 64px; height: 72px; border: none; border-radius: 16px; background: var(--yellow); box-shadow: 0 6px 0 #c99a22; font: 700 44px 'Fredoka', sans-serif;
+    color: var(--ink); cursor: pointer; }
+  .tile:active { transform: translateY(3px); box-shadow: 0 3px 0 #c99a22; } .tile.used { visibility: hidden; }
+  .tile.no { animation: shake .12s linear 3; background: #ffb4a6; }
+  .row { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+  .btn { border: none; border-radius: 999px; padding: 10px 20px; font: 700 18px 'Fredoka','Noto Sans Thai',sans-serif; color: #fff; cursor: pointer; }
+  .btn.hear { background: var(--purple); box-shadow: 0 5px 0 #6b4fb0; } .btn.hint { background: var(--teal); box-shadow: 0 5px 0 #1d8478; }
+  .four { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .four button { border: none; background: #fff; border-radius: 22px; box-shadow: 0 6px 0 #e6dcc9; font-size: 70px; padding: 10px 0; cursor: pointer; }
+  .four button.ok { background: #d9f5df; } .four button.no { background: #ffe0da; animation: shake .12s linear 3; }
+  .listen { display: block; margin: 6px auto 0; width: 110px; height: 110px; border-radius: 50%; border: none; background: var(--purple); color: #fff; font-size: 50px;
+    box-shadow: 0 7px 0 #6b4fb0; cursor: pointer; }
+  .listen:active { transform: translateY(4px); box-shadow: 0 3px 0 #6b4fb0; }
+</style>
+</head>
+<body>
+<script src="voice-kit.js?v=3.19"></script>
+<script src="stem-kit.js?v=3.19"></script>
+<script>
+/* =========================================================
+   🔤 English House — first steps in reading English (ป.1 level)
+   1) ABC: tap a letter → see and hear "A is for apple" (big letter, small letter, a picture and the Thai word).
+   2) Spell it: a picture of a short word (cat, dog, sun…). Tap the letters in order to spell it.
+   3) Listen and pick: hear a word, tap the right picture of four.
+   ========================================================= */
+const { say, el } = Stem;
+Stem.top('🔤', 'บ้านภาษาอังกฤษ', 'ENGLISH HOUSE');
+function sayLine(box, en, th) {
+  box.innerHTML = `${th}<span class="en">${en}</span>`;
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  say(en, th);
+}
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const COLORS = ['#e8553e', '#f08a3c', '#f6c445', '#5bb36a', '#2bb3a3', '#3b7dd8', '#8c6bd6', '#f39bb5'];
+
+// ─────────────────────────── 1) ABC ───────────────────────────
+const ABC = [
+  ['A', 'apple', '🍎', 'แอปเปิล'], ['B', 'ball', '⚽', 'ลูกบอล'], ['C', 'cat', '🐱', 'แมว'], ['D', 'dog', '🐶', 'หมา'],
+  ['E', 'egg', '🥚', 'ไข่'], ['F', 'fish', '🐟', 'ปลา'], ['G', 'goat', '🐐', 'แพะ'], ['H', 'hat', '👒', 'หมวก'],
+  ['I', 'ice cream', '🍦', 'ไอศกรีม'], ['J', 'juice', '🧃', 'น้ำผลไม้'], ['K', 'kite', '🪁', 'ว่าว'], ['L', 'lion', '🦁', 'สิงโต'],
+  ['M', 'moon', '🌙', 'ดวงจันทร์'], ['N', 'nose', '👃', 'จมูก'], ['O', 'octopus', '🐙', 'ปลาหมึกยักษ์'], ['P', 'pig', '🐷', 'หมู'],
+  ['Q', 'queen', '👸', 'ราชินี'], ['R', 'rabbit', '🐰', 'กระต่าย'], ['S', 'sun', '☀️', 'ดวงอาทิตย์'], ['T', 'tree', '🌳', 'ต้นไม้'],
+  ['U', 'umbrella', '☂️', 'ร่ม'], ['V', 'van', '🚐', 'รถตู้'], ['W', 'watch', '⌚', 'นาฬิกาข้อมือ'], ['X', 'fox', '🦊', 'สุนัขจิ้งจอก'],
+  ['Y', 'yo-yo', '🪀', 'โยโย่'], ['Z', 'zebra', '🦓', 'ม้าลาย'],
+];
+const P1 = Stem.panel('🔤 ABC · ตัวอักษร', '0 0 10 1', 'wide'); P1.svg.remove();
+const show = el('div', 'show', P1.card, '<div class="L">Aa</div><div class="pic">🍎</div><div class="w">apple<small>แอปเปิล</small></div>');
+const p1Say = el('div', 's-say', P1.card, 'แตะตัวอักษร ฟังเสียง<span class="en">Tap a letter</span>');
+const grid1 = el('div', 'abc', P1.card);
+ABC.forEach(([L, w, pic, th], i) => {
+  const b = el('button', '', grid1, L); b.style.background = COLORS[i % COLORS.length];
+  b.onclick = () => {
+    Stem.audio();
+    const word = L === 'X' ? `fo<b style="color:var(--red)">x</b>` : `<b style="color:var(--red)">${w[0]}</b>${w.slice(1)}`;
+    show.innerHTML = `<div class="L">${L}${L.toLowerCase()}</div><div class="pic">${pic}</div><div class="w">${word}<small>${th}</small></div>`;
+    show.classList.remove('pop'); void show.offsetWidth; show.classList.add('pop');
+    const line = L === 'X' ? 'X. X is in fox.' : `${L}. ${L} is for ${w}.`;
+    sayLine(p1Say, line, `${L} ${th}`);
+  };
+});
+
+// ─────────────────────────── 2) spell it ───────────────────────────
+const WORDS = [
+  ['cat', '🐱', 'แมว'], ['dog', '🐶', 'หมา'], ['sun', '☀️', 'ดวงอาทิตย์'], ['bus', '🚌', 'รถบัส'], ['hat', '👒', 'หมวก'],
+  ['pig', '🐷', 'หมู'], ['cup', '🥤', 'แก้ว'], ['bed', '🛏️', 'เตียง'], ['fox', '🦊', 'สุนัขจิ้งจอก'], ['egg', '🥚', 'ไข่'],
+  ['car', '🚗', 'รถยนต์'], ['bee', '🐝', 'ผึ้ง'], ['cow', '🐮', 'วัว'], ['ant', '🐜', 'มด'], ['box', '📦', 'กล่อง'],
+  ['fish', '🐟', 'ปลา'], ['frog', '🐸', 'กบ'], ['duck', '🦆', 'เป็ด'], ['star', '⭐', 'ดาว'], ['cake', '🍰', 'เค้ก'],
+  ['book', '📚', 'หนังสือ'], ['milk', '🥛', 'นม'], ['bird', '🐦', 'นก'], ['moon', '🌙', 'ดวงจันทร์'],
+];
+const P2 = Stem.panel('✏️ สะกดคำ · Spell it', '0 0 10 1'); P2.svg.remove();
+const score2 = el('div', 'score', P2.card, '⭐ 0');
+const pic2 = el('div', 'bigpic', P2.card), slots2 = el('div', 'slots', P2.card), tiles2 = el('div', 'tiles', P2.card);
+const row2 = el('div', 'row', P2.card);
+const hear2 = el('button', 'btn hear', row2, '🔊 ฟังคำ'), hint2 = el('button', 'btn hint', row2, '💡 ช่วยหน่อย');
+const p2Say = el('div', 's-say', P2.card, '');
+let deck2 = [], w2 = null, at2 = 0, stars2 = 0, tileEls = [];
+function next2() {
+  if (!deck2.length) deck2 = shuffle(WORDS.slice());
+  w2 = deck2.pop(); at2 = 0;
+  pic2.textContent = w2[1]; slots2.innerHTML = ''; tiles2.innerHTML = '';
+  [...w2[0]].forEach(() => el('div', 'slot', slots2, ''));
+  // the word's letters plus one or two extra letters to choose from
+  const extra = 'abcdefghijklmnoprstuw'.split('').filter(c => !w2[0].includes(c));
+  const letters = shuffle([...w2[0], ...shuffle(extra).slice(0, w2[0].length > 3 ? 1 : 2)]);
+  tileEls = letters.map(c => { const t = el('button', 'tile', tiles2, c); t.onclick = () => press2(c, t); return t; });
+  p2Say.innerHTML = `${w2[2]}<span class="en">Spell the word</span>`;
+  setTimeout(() => say(`Spell ${w2[0]}.`, w2[2]), 300);
+}
+function press2(c, t) {
+  Stem.audio();
+  if (c === w2[0][at2]) {
+    t.classList.add('used'); slots2.children[at2].textContent = c; at2++; Stem.tone([520 + at2 * 90], 0, 'sine', .15, .15);
+    say(c, c);
+    if (at2 === w2[0].length) {
+      stars2++; score2.textContent = '⭐ ' + stars2;
+      setTimeout(() => { Stem.cheer(); sayLine(p2Say, `${[...w2[0]].join(', ')}. ${w2[0]}! Great spelling!`, `${w2[0]} แปลว่า ${w2[2]} เก่งมาก!`); }, 450);
+      setTimeout(next2, 3600);
+    }
+  } else { t.classList.remove('no'); void t.offsetWidth; t.classList.add('no'); Stem.click(); setTimeout(() => t.classList.remove('no'), 400); }
+}
+hear2.onclick = () => { Stem.audio(); say(`${w2[0]}. ${[...w2[0]].join(', ')}.`, w2[2]); };
+pic2.onclick = hear2.onclick;
+hint2.onclick = () => { if (at2 >= w2[0].length) return; const c = w2[0][at2]; const t = tileEls.find(x => x.textContent === c && !x.classList.contains('used')); if (t) press2(c, t); };
+next2();
+
+// ─────────────────────────── 3) listen and pick ───────────────────────────
+const P3 = Stem.panel('👂 ฟังแล้วเลือก · Listen and pick', '0 0 10 1'); P3.svg.remove();
+const score3 = el('div', 'score', P3.card, '⭐ 0');
+const POOL = [...ABC.filter(a => a[0] !== 'X').map(a => [a[1], a[2], a[3]]), ...WORDS];
+const uniq = []; POOL.forEach(p => { if (!uniq.some(u => u[0] === p[0])) uniq.push(p); });
+const listen = el('button', 'listen', P3.card, '🔊');
+const four = el('div', 'four', P3.card);
+const p3Say = el('div', 's-say', P3.card, 'แตะลำโพง ฟังคำ แล้วเลือกรูป<span class="en">Listen, then tap the picture</span>');
+let ans3 = null, stars3 = 0, lock3 = false, tries3 = 0;
+function next3() {
+  lock3 = false; tries3 = 0; four.innerHTML = '';
+  const opts = shuffle(uniq.slice()).slice(0, 4); ans3 = opts[Math.floor(Math.random() * 4)];
+  opts.forEach(o => { const b = el('button', '', four, o[1]); b.onclick = () => pick3(o, b); });
+}
+function pick3(o, b) {
+  if (lock3) return; Stem.audio();
+  if (o === ans3) {
+    lock3 = true; b.className = 'ok'; if (!tries3) { stars3++; score3.textContent = '⭐ ' + stars3; }
+    Stem.pop(); sayLine(p3Say, `Yes! ${ans3[0]}.`, `ใช่! ${ans3[0]} คือ ${ans3[2]}`);
+    setTimeout(() => { next3(); say(ans3[0], ans3[0]); }, 2200);
+  } else { tries3++; b.className = 'no'; Stem.click(); sayLine(p3Say, `No, that is ${o[0]}. Listen again: ${ans3[0]}.`, `อันนั้นคือ ${o[0]} ฟังอีกที`); }
+}
+listen.onclick = () => { Stem.audio(); say(ans3[0], ans3[0]); };
+next3();
+
+window.__eng = { word: () => w2 && w2[0], tiles: () => tileEls.map(t => t.textContent), stars: () => ({ spell: stars2, listen: stars3 }), ans: () => ans3 && ans3[0] };
+</script>
+</body>

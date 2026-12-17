@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Mali:wght@500;700&family=Bungee&family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="floor-theme.css?v=3.18">
+<link rel="stylesheet" href="floor-theme.css?v=3.19">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
@@ -470,10 +470,10 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.18"></script>
-<script src="news-kit.js?v=3.18"></script>
-<script src="world-kit.js?v=3.18"></script>
-<script src="floor-kit.js?v=3.18"></script>
+<script src="voice-kit.js?v=3.19"></script>
+<script src="news-kit.js?v=3.19"></script>
+<script src="world-kit.js?v=3.19"></script>
+<script src="floor-kit.js?v=3.19"></script>
 <script>
   // If the 3D engine hasn't started after 10s (offline / old device), offer the plain menu instead
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
@@ -495,7 +495,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
-import { Diorama } from './diorama-look.js?v=3.18';
+import { Diorama } from './diorama-look.js?v=3.19';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
@@ -589,6 +589,10 @@ const PLACES = [
   { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 15, y: 37, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
   // v3.6: IQ-style thinking puzzles (from a "ทดสอบ IQ 15 ข้อ" video the user showed) — has a score, unlike the STEM toys
   { id: 'puzzle',  href: 'stem_puzzle.html',  emoji: '🧩', th: 'บ้านปริศนา',    en: 'PUZZLE HOUSE',  desc: 'ปริศนาฝึกสมอง 15 ข้อ 3 ระดับ',   x: 25, y: 37, style: 'shop', color: '#d7f0ff', roof: '#1f8fbf' },
+  // v3.19: three more learning houses (the user picked them): the body, first English, recycling + safety
+  { id: 'body',    href: 'stem_body.html',    emoji: '🫀', th: 'บ้านร่างกายเรา', en: 'BODY HOUSE',    desc: 'อวัยวะ 5 ประสาทสัมผัส แปรงฟัน อาหารดี', x: 29, y: 37, style: 'shop', color: '#ffe0e0', roof: '#e8553e' },
+  { id: 'english', href: 'english.html',      emoji: '🔤', th: 'บ้านภาษาอังกฤษ', en: 'ENGLISH HOUSE', desc: 'ABC สะกดคำ ฟังแล้วเลือกรูป',     x: 19, y: 37, style: 'shop', color: '#e3edff', roof: '#3b7dd8' },
+  { id: 'safety',  href: 'stem_safety.html',  emoji: '♻️', th: 'บ้านรักษ์โลก',   en: 'SAFE & GREEN',  desc: 'แยกขยะ 4 ถัง ข้ามถนน เบอร์ฉุกเฉิน', x: 45, y: 43, style: 'shop', color: '#dff5e3', roof: '#3f9e54' },
 ];
 window.__placePages = PLACES.map(p => p.href).filter(Boolean);   // for the 🧹 clear-cache button
 // How each house looks. v3.9: form = its own shape (diorama-look.js dio.house) so no two houses look alike;
@@ -616,6 +620,9 @@ const LOOKS = {
   weather:  { form: 'observatory', floors: 3, mascot: 'weather' },
   sound:    { form: 'shell', floors: 2, mascot: 'speaker' },
   puzzle:   { form: 'puzzlecube', floors: 2, mascot: 'puzzle', awning: ['#1f8fbf', '#ffd23f'] },
+  body:     { floors: 2, mascot: 'heart', awning: ['#e8553e', '#ffffff'], tile: '#e8553e' },
+  english:  { floors: 3, mascot: 'abc', awning: ['#3b7dd8', '#ffd23f'], tile: '#3b7dd8' },
+  safety:   { floors: 2, mascot: 'recycle', awning: ['#3f9e54', '#ffffff'], tile: '#3f9e54' },
 };
 // The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
 const BIG_LIFT = { id: 'lift', gate: true, href: 'lift.html?from=1', emoji: '🛗', th: 'ลิฟต์ใหญ่', en: 'TO THE ARCADE', desc: 'ขึ้นลิฟต์ไปชั้น 2 อาเขต มีเกมให้เลือกเล่นเยอะเลย', x: 32, y: 22, style: 'bigLift', color: '#fff1c9', roof: '#f59e0b' };
