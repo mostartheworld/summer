@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🫀 บ้านร่างกายเรา — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.6.2">
+<style>
+  .pick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+  .pick button, .food button { border: none; background: #fff; border-radius: 18px; box-shadow: 0 5px 0 #e6dcc9; font-size: 38px; padding: 8px 0 4px;
+    font-family: inherit; cursor: pointer; color: var(--ink); }
+  .pick button small, .food button small { display: block; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .pick button:active, .food button:active { transform: translateY(3px); box-shadow: 0 2px 0 #e6dcc9; }
+  .pick button.ok { background: #d9f5df; } .pick button.no { background: #ffe0da; animation: shake .12s linear 3; }
+  .big { text-align: center; font-size: 84px; line-height: 1.1; margin-top: 6px; }
+  .q { text-align: center; font-size: 20px; font-weight: 700; } .q .en { display: block; color: var(--muted); font-size: 15px; }
+  .score { position: absolute; top: 10px; right: 16px; font-weight: 700; color: var(--muted); }
+  .food { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+  .food button.gone { visibility: hidden; }
+  .bins { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .bin { border-radius: 20px; padding: 10px; min-height: 92px; text-align: center; font-weight: 700; font-size: 17px; }
+  .bin .en { display: block; font-size: 13px; opacity: .7; } .bin .in { font-size: 26px; margin-top: 4px; min-height: 30px; word-break: break-all; }
+  .bin.go { background: #d9f5df; } .bin.slow { background: #ffe6c7; }
+  .again { display: block; margin: 10px auto 0; border: none; background: var(--teal); color: #fff; border-radius: 999px; padding: 10px 22px;
+    font: 700 17px 'Fredoka','Noto Sans Thai',sans-serif; box-shadow: 0 5px 0 #1d8478; cursor: pointer; }
+</style>
+</head>
+<body>
+<script src="voice-kit.js?v=3.19"></script>
+<script src="stem-kit.js?v=3.19"></script>
+<script>
+/* =========================================================
+   🫀 Body House — how our body works and how to look after it
+   1) Inside me: drag each organ (brain, lungs, heart, stomach, intestines) to its place in the body. Tap it to hear its job.
+   2) Five senses: see a thing, tap the body part you use to sense it.
+   3) Brush the teeth: rub the toothbrush over the teeth until every germ is gone.
+   4) Healthy plate: tap each food — it jumps into "eat every day" or "just a little".
+   ========================================================= */
+const { svg, tap, say, el } = Stem;
+Stem.top('🫀', 'บ้านร่างกายเรา', 'BODY HOUSE');
+function sayLine(box, en, th) {
+  box.innerHTML = `${th}<span class="en">${en}</span>`;
+  box.classList.remove('bump'); void box.offsetWidth; box.classList.add('bump');
+  say(en, th);
+}
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ─────────────────────────── 1) inside me ───────────────────────────
+const P1 = Stem.panel('🧠 ข้างในตัวเรา · Inside me', '0 0 600 520');
+const S1 = P1.svg;
+// the body (a friendly kid shape)
+const bodyG = svg('g', {}, S1);
+svg('circle', { cx: 190, cy: 92, r: 70, fill: '#ffd9b8' }, bodyG);
+svg('rect', { x: 120, y: 160, width: 140, height: 220, rx: 50, fill: '#ffd9b8' }, bodyG);
+svg('rect', { x: 66, y: 176, width: 46, height: 170, rx: 23, fill: '#ffd9b8' }, bodyG);
+svg('rect', { x: 268, y: 176, width: 46, height: 170, rx: 23, fill: '#ffd9b8' }, bodyG);
+svg('rect', { x: 134, y: 360, width: 50, height: 140, rx: 24, fill: '#ffd9b8' }, bodyG);
+svg('rect', { x: 196, y: 360, width: 50, height: 140, rx: 24, fill: '#ffd9b8' }, bodyG);
+[-22, 22].forEach(k => svg('circle', { cx: 190 + k, cy: 104, r: 6, fill: '#2e3a59' }, bodyG));
+svg('path', { d: 'M172 128 Q190 142 208 128', stroke: '#2e3a59', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, bodyG);
+// organs: where they belong (x, y on the body) + how to draw them
+const ORGANS = [
+  { id: 'brain', th: 'สมอง', en: 'brain', at: [190, 62], col: '#f39bb5',
+    job: ['The brain is the boss. It thinks, remembers and tells your body what to do.', 'สมองเป็นหัวหน้า คิด จำ และสั่งร่างกาย'],
+    draw: g => { svg('ellipse', { cx: 0, cy: 0, rx: 44, ry: 30, fill: '#f39bb5' }, g); svg('path', { d: 'M-30 -6 Q-18 -20 -6 -6 Q6 8 18 -6 Q26 -16 34 -4 M-26 12 Q-10 2 4 14 Q16 22 28 10 M0 -28 L0 28', stroke: '#d06a8e', 'stroke-width': 4, fill: 'none' }, g); } },
+  { id: 'lungs', th: 'ปอด', en: 'lungs', at: [190, 214], col: '#7fc4f0',
+    job: ['The lungs breathe in fresh air. Take a big breath!', 'ปอดหายใจเอาอากาศดีเข้าไป ลองหายใจลึกๆ'],
+    draw: g => { [-1, 1].forEach(k => svg('ellipse', { cx: k * 26, cy: 4, rx: 22, ry: 38, fill: '#7fc4f0' }, g)); svg('path', { d: 'M0 -40 L0 -14 M0 -14 L-14 0 M0 -14 L14 0', stroke: '#4a90c2', 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round' }, g); } },
+  { id: 'heart', th: 'หัวใจ', en: 'heart', at: [204, 226], col: '#e8553e', small: true,
+    job: ['The heart pumps blood all around your body. Ba-dum, ba-dum!', 'หัวใจสูบฉีดเลือดไปทั่วร่างกาย ตึกตัก ตึกตัก'],
+    draw: g => { svg('path', { d: 'M0 18 C-30 -2 -22 -28 -8 -24 C-2 -22 0 -16 0 -14 C0 -16 2 -22 8 -24 C22 -28 30 -2 0 18Z', fill: '#e8553e' }, g); } },
+  { id: 'stomach', th: 'กระเพาะอาหาร', en: 'stomach', at: [206, 290], col: '#f6c445',
+    job: ['The stomach mashes up the food you eat.', 'กระเพาะอาหารบดย่อยอาหารที่เรากิน'],
+    draw: g => { svg('path', { d: 'M-24 -22 Q-30 10 -6 20 Q20 28 30 4 Q34 -14 16 -12 Q2 -10 0 -24Z', fill: '#f6c445' }, g); } },
+  { id: 'gut', th: 'ลำไส้', en: 'intestines', at: [190, 342], col: '#f08a3c',
+    job: ['The intestines take the good stuff from food into your body.', 'ลำไส้ดูดซึมสารอาหารดีๆ เข้าสู่ร่างกาย'],
+    draw: g => { svg('path', { d: 'M-34 -16 H30 Q38 -16 38 -8 Q38 0 30 0 H-30 Q-38 0 -38 8 Q-38 16 -30 16 H34', stroke: '#f08a3c', 'stroke-width': 11, fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, g); } },
+];
+// faint dotted outlines where each organ goes
+const ghosts = svg('g', { opacity: .35 }, S1);
+ORGANS.forEach(o => { const g = svg('g', { transform: `translate(${o.at[0]},${o.at[1]})`, 'stroke-dasharray': '6 6' }, ghosts); o.draw(g);
+  g.querySelectorAll('*').forEach(e => { e.setAttribute('fill', 'none'); e.setAttribute('stroke', '#8a8fa3'); e.setAttribute('stroke-width', 3); }); o.ghost = g; });
+svg('text', { x: 470, y: 36, 'text-anchor': 'middle', 'font-size': 20, fill: '#8a8fa3' }, S1).textContent = 'ลากไปวางในตัว';
+const tray = ORGANS.map((o, i) => [470, 92 + i * 88]);
+let placed = 0;
+const p1Say = el('div', 's-say', P1.card, 'ลากอวัยวะไปวางให้ถูกที่<span class="en">Drag each part into the body</span>');
+shuffle(ORGANS.slice()).forEach((o, i) => {
+  const home = tray[i];
+  const g = svg('g', { class: 'organ', transform: `translate(${home[0]},${home[1]})` }, S1);
+  svg('rect', { x: -50, y: -44, width: 100, height: 88, rx: 20, fill: '#fff', opacity: 0 }, g);   // easy to grab (no gaps)
+  o.draw(g); o.g = g; o.pos = home.slice(); o.done = false;
+  const label = svg('text', { x: 0, y: 52, 'text-anchor': 'middle', 'font-size': 17, fill: '#2e3a59' }, g); label.textContent = o.th;
+  const move = (x, y) => { o.pos = [x, y]; g.setAttribute('transform', `translate(${x},${y})`); };
+  Stem.drag(g, p => { if (!o.done) move(p.x, p.y); }, p => {
+    if (o.done) { sayLine(p1Say, o.job[0], o.job[1]); return; }
+    const d = Math.hypot(p.x - o.at[0], p.y - o.at[1]);
+    if (d < 48) {
+      move(o.at[0], o.at[1]); o.done = true; label.remove(); o.ghost.remove(); placed++;
+      if (o.small) S1.appendChild(g);           // the heart sits on top of the lungs
+      Stem.pop(); sayLine(p1Say, o.job[0], o.job[1]);
+      if (placed === ORGANS.length) setTimeout(() => { Stem.cheer(); sayLine(p1Say, 'Well done! You built a whole body.', 'เก่งมาก! ประกอบร่างกายครบแล้ว'); }, 2600);
+    } else { move(home[0], home[1]); Stem.click(); sayLine(p1Say, `The ${o.en} goes somewhere else. Try again!`, `${o.th} อยู่ที่อื่นนะ ลองใหม่`); }
+  }, () => { if (!o.done) S1.appendChild(g); });
+});
+// the heart beats once it is in
+(function beat(t) { const h = ORGANS.find(o => o.id === 'heart'); if (h.done) { const s = 1 + .08 * Math.max(0, Math.sin(t / 130)); h.g.setAttribute('transform', `translate(${h.at[0]},${h.at[1]}) scale(${s})`); } requestAnimationFrame(beat); })(0);
+
+// ─────────────────────────── 2) five senses ───────────────────────────
+const P2 = Stem.panel('👀 ประสาทสัมผัส 5 · Five senses', '0 0 10 1'); P2.svg.remove();
+const SENSES = [
+  { em: '👁️', th: 'ตา', en: 'eyes', verb: ['see', 'มองเห็น'] }, { em: '👂', th: 'หู', en: 'ears', verb: ['hear', 'ได้ยิน'] },
+  { em: '👃', th: 'จมูก', en: 'nose', verb: ['smell', 'ได้กลิ่น'] }, { em: '👅', th: 'ลิ้น', en: 'tongue', verb: ['taste', 'รู้รส'] },
+  { em: '✋', th: 'มือ', en: 'hands', verb: ['feel', 'สัมผัส'] },
+];
+const THINGS = [
+  ['🌈', 'a rainbow', 'สายรุ้ง', 0], ['⭐', 'a star', 'ดาว', 0], ['🎨', 'colours', 'สีสวยๆ', 0],
+  ['🎵', 'music', 'เพลง', 1], ['🔔', 'a bell', 'กระดิ่ง', 1], ['🐶', 'a dog barking', 'หมาเห่า', 1],
+  ['🌹', 'a flower', 'ดอกไม้หอม', 2], ['🍞', 'fresh bread', 'ขนมปังอบใหม่', 2], ['🧄', 'garlic', 'กระเทียม', 2],
+  ['🍋', 'a sour lemon', 'มะนาวเปรี้ยว', 3], ['🍬', 'a sweet candy', 'ลูกอมหวาน', 3], ['🧂', 'salty food', 'อาหารเค็ม', 3],
+  ['🧸', 'a soft teddy', 'ตุ๊กตานุ่มๆ', 4], ['🧊', 'cold ice', 'น้ำแข็งเย็นๆ', 4], ['🌵', 'a spiky cactus', 'กระบองเพชรหนามแหลม', 4],
+];
+const score2 = el('div', 'score', P2.card, '⭐ 0');
+const big2 = el('div', 'big', P2.card), q2 = el('div', 'q', P2.card), pick2 = el('div', 'pick', P2.card);
+const p2Say = el('div', 's-say', P2.card, '');
+let deck2 = [], cur2 = null, stars2 = 0, lock2 = false;
+const btn2 = SENSES.map((s, i) => { const b = el('button', '', pick2, `${s.em}<small>${s.th}</small>`); b.onclick = () => answer2(i, b); return b; });
+function next2() {
+  if (!deck2.length) deck2 = shuffle(THINGS.slice());
+  cur2 = deck2.pop(); lock2 = false; btn2.forEach(b => b.className = '');
+  big2.textContent = cur2[0];
+  q2.innerHTML = `ใช้อะไรรู้จัก ${cur2[2]}?<span class="en">What do you use for ${cur2[1]}?</span>`;
+}
+function answer2(i, b) {
+  if (lock2) return; Stem.audio();
+  const s = SENSES[cur2[3]];
+  if (i === cur2[3]) {
+    lock2 = true; b.className = 'ok'; stars2++; score2.textContent = '⭐ ' + stars2; Stem.pop();
+    sayLine(p2Say, `Yes! We ${s.verb[0]} ${cur2[1]} with our ${s.en}.`, `ใช่! เรา${s.verb[1]}${cur2[2]}ด้วย${s.th}`);
+    setTimeout(next2, 2300);
+  } else { b.className = 'no'; Stem.click(); sayLine(p2Say, 'Hmm, try another one.', 'อืม ลองอันอื่นนะ'); }
+}
+next2();
+
+// ─────────────────────────── 3) brush the teeth ───────────────────────────
+const P3 = Stem.panel('🪥 แปรงฟัน · Brush the teeth', '0 0 400 300');
+const S3 = P3.svg;
+svg('ellipse', { cx: 200, cy: 150, rx: 180, ry: 120, fill: '#e8697a' }, S3);
+svg('ellipse', { cx: 200, cy: 150, rx: 150, ry: 92, fill: '#8e2a3c' }, S3);
+svg('ellipse', { cx: 200, cy: 196, rx: 80, ry: 30, fill: '#f08b9b' }, S3);
+const teeth = [];
+for (let i = 0; i < 6; i++) { teeth.push([86 + i * 45.6, 78]); teeth.push([86 + i * 45.6, 214]); }
+const germsAll = [];
+teeth.forEach(([x, y]) => {
+  svg('rect', { x: x - 19, y: y - 22, width: 38, height: 44, rx: 12, fill: '#fffdf6' }, S3);
+});
+const germG = svg('g', {}, S3);
+function addGerms() {
+  germG.innerHTML = ''; germsAll.length = 0;
+  teeth.forEach(([x, y]) => {
+    const n = 1 + Math.floor(Math.random() * 2);
+    for (let k = 0; k < n; k++) {
+      const gx = x + (Math.random() - .5) * 22, gy = y + (Math.random() - .5) * 26;
+      const g = svg('g', { transform: `translate(${gx},${gy})` }, germG);
+      svg('circle', { r: 9, fill: '#7ab547' }, g);
+      [-3, 3].forEach(k2 => svg('circle', { cx: k2, cy: -2, r: 2, fill: '#2e3a59' }, g));
+      svg('path', { d: 'M-3 4 Q0 1 3 4', stroke: '#2e3a59', 'stroke-width': 1.5, fill: 'none' }, g);
+      germsAll.push({ g, x: gx, y: gy, hp: 3 });
+    }
+  });
+}
+addGerms();
+const brush = svg('g', { transform: 'translate(330,150)' }, S3);
+svg('rect', { x: -6, y: 0, width: 12, height: 110, rx: 6, fill: '#3b7dd8' }, brush);
+svg('rect', { x: -14, y: -34, width: 28, height: 36, rx: 6, fill: '#ffffff' }, brush);
+for (let k = 0; k < 4; k++) svg('rect', { x: -12 + k * 7, y: -44, width: 4, height: 12, rx: 2, fill: '#7fc4f0' }, brush);
+svg('rect', { x: -30, y: -56, width: 60, height: 170, fill: '#fff', opacity: 0 }, brush);   // a fat invisible grip, easy for small fingers
+const bubbles = svg('g', {}, S3);
+const p3Say = el('div', 's-say', P3.card, 'ลากแปรงถูฟันให้เชื้อโรคหายไป<span class="en">Rub the brush over the germs</span>');
+let left3 = 0, scrubSnd = 0;
+const updLeft = () => { left3 = germsAll.filter(g => g.hp > 0).length; };
+updLeft();
+Stem.drag(brush, p => {
+  brush.setAttribute('transform', `translate(${p.x},${p.y + 30})`);
+  germsAll.forEach(gm => {
+    if (gm.hp > 0 && Math.abs(gm.x - p.x) < 26 && gm.y > p.y - 30 && gm.y < p.y + 22) {   // the bristles + the head
+      gm.hp -= 1; gm.g.setAttribute('opacity', gm.hp / 3);
+      const b = svg('circle', { cx: gm.x + (Math.random() - .5) * 20, cy: gm.y + (Math.random() - .5) * 20, r: 4 + Math.random() * 5, fill: '#fff', opacity: .9 }, bubbles);
+      setTimeout(() => b.remove(), 700);
+      if (gm.hp <= 0) { gm.g.remove(); Stem.tone([880 + Math.random() * 300], 0, 'sine', .12, .12); }
+    }
+  });
+  const now = performance.now(); if (now - scrubSnd > 160) { scrubSnd = now; Stem.noise(.12, .06, 3000, 1500); }
+  const was = left3; updLeft();
+  if (was > 0 && left3 === 0) {
+    Stem.cheer(); sayLine(p3Say, 'Sparkly clean! Brush your teeth two times every day.', 'ฟันสะอาดวิ้งๆ! แปรงฟันวันละ 2 ครั้งนะ');
+    setTimeout(() => { addGerms(); updLeft(); }, 4000);
+  }
+}, () => {});
+
+// ─────────────────────────── 4) healthy plate ───────────────────────────
+const P4 = Stem.panel('🥦 อาหารดีมีประโยชน์ · Healthy food', '0 0 10 1'); P4.svg.remove();
+const FOODS = [
+  ['🥦', 'broccoli', 'บรอกโคลี', 1], ['🍎', 'an apple', 'แอปเปิล', 1], ['🥚', 'an egg', 'ไข่', 1], ['🐟', 'fish', 'ปลา', 1],
+  ['🍚', 'rice', 'ข้าว', 1], ['🥛', 'milk', 'นม', 1], ['🥕', 'a carrot', 'แครอท', 1], ['🍌', 'a banana', 'กล้วย', 1],
+  ['🍭', 'a lollipop', 'อมยิ้ม', 0], ['🍟', 'fries', 'เฟรนช์ฟรายส์', 0], ['🥤', 'fizzy soda', 'น้ำอัดลม', 0], ['🍩', 'a donut', 'โดนัท', 0],
+  ['🍫', 'chocolate', 'ช็อกโกแลต', 0], ['🍰', 'cake', 'เค้ก', 0],
+];
+const foodBox = el('div', 'food', P4.card), bins = el('div', 'bins', P4.card);
+const goBin = el('div', 'bin go', bins, '💪 กินได้ทุกวัน<span class="en">eat every day</span><div class="in"></div>');
+const slowBin = el('div', 'bin slow', bins, '🤏 กินนิดเดียวพอ<span class="en">just a little</span><div class="in"></div>');
+const p4Say = el('div', 's-say', P4.card, 'แตะอาหาร ดูว่าควรกินแบบไหน<span class="en">Tap a food to sort it</span>');
+const again4 = el('button', 'again', P4.card, '🔄 เล่นอีกครั้ง'); again4.style.display = 'none';
+function deal4() {
+  foodBox.innerHTML = ''; goBin.querySelector('.in').textContent = ''; slowBin.querySelector('.in').textContent = ''; again4.style.display = 'none';
+  let left = 0;
+  shuffle(FOODS.slice()).slice(0, 8).forEach(f => {
+    left++;
+    const b = el('button', '', foodBox, `${f[0]}<small>${f[2]}</small>`);
+    b.onclick = () => {
+      Stem.audio(); b.classList.add('gone'); Stem.pop();
+      (f[3] ? goBin : slowBin).querySelector('.in').textContent += f[0];
+      if (f[3]) sayLine(p4Say, `${f[1][0].toUpperCase() + f[1].slice(1)} makes you strong. Eat it every day!`, `${f[2]} ทำให้แข็งแรง กินได้ทุกวัน`);
+      else sayLine(p4Say, `${f[1][0].toUpperCase() + f[1].slice(1)} has lots of sugar or oil. Just a little!`, `${f[2]} หวานหรือมันเยอะ กินนิดเดียวพอ`);
+      if (--left === 0) setTimeout(() => { Stem.cheer(); again4.style.display = 'block'; }, 1800);
+    };
+  });
+}
+again4.onclick = deal4;
+deal4();
+
+window.__body = { organs: () => ORGANS.map(o => ({ id: o.id, done: o.done, at: o.at, pos: o.pos })), place: id => { const o = ORGANS.find(x => x.id === id); return o; }, germs: () => left3, senses: () => ({ stars: stars2, cur: cur2 && cur2[3] }) };
+</script>
+</body>
