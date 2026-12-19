@@ -471,7 +471,7 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.20"></script>
-<script src="news-kit.js?v=3.21"></script>
+<script src="news-kit.js?v=3.22"></script>
 <script src="world-kit.js?v=3.20"></script>
 <script src="floor-kit.js?v=3.20"></script>
 <script>
@@ -496,7 +496,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
 import { Diorama } from './diorama-look.js?v=3.20';
-import './fantasy-look.js?v=3.21';
+import './fantasy-look.js?v=3.22';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
@@ -586,7 +586,7 @@ const PLACES = [
   // STEM street (v3.0): press, turn and see what happens — no scores, no losing
   { id: 'electric', href: 'stem_electric.html', emoji: '💡', th: 'บ้านไฟฟ้า',  en: 'ELECTRIC HOUSE', desc: 'ต่อวงจร เปิดไฟ พัดลม กริ่ง',    x: 25, y: 43, style: 'shop', color: '#fff0b3', roof: '#e09a00' },
   { id: 'gears',   href: 'stem_gears.html',   emoji: '⚙️', th: 'โรงเฟือง',      en: 'GEAR WORKS',    desc: 'หมุนเฟือง รอก คานงัด',          x: 9, y: 37, style: 'shop', color: '#ffd9c2', roof: '#e8641e' },
-  { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 40, y: 43, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
+  { id: 'water',   href: 'stem_water.html',   emoji: '💧', th: 'บ้านน้ำ',       en: 'WATER WORKS',   desc: 'เปิดวาล์ว น้ำแข็ง ไอน้ำ',        x: 37, y: 43, style: 'shop', color: '#cdeefc', roof: '#2a8fd6' },
   { id: 'weather', href: 'stem_weather.html', emoji: '🌦️', th: 'สถานีอากาศ',    en: 'WEATHER STATION', desc: 'แดด ลม ฝน รุ้ง หิมะ',         x: 42, y: 22,  style: 'shop', color: '#e0f2e9', roof: '#2f9e75' },
   { id: 'sound',   href: 'stem_sound.html',   emoji: '🔊', th: 'บ้านเสียง',     en: 'SOUND HOUSE',   desc: 'กลอง ระนาด คลื่นเสียง',         x: 15, y: 37, style: 'shop', color: '#eadcff', roof: '#7c4dcc' },
   // v3.6: IQ-style thinking puzzles (from a "ทดสอบ IQ 15 ข้อ" video the user showed) — has a score, unlike the STEM toys
@@ -639,9 +639,9 @@ const BLOCKING = new Set([T.WATER, T.TREE, T.BUILDING, T.FOUNTAIN, T.EDGE, T.PRO
 const SAVE_KEY = 'summerWorld.v1';
 let save = { visited: [], sound: true, celebrated: false, pos: null };
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); } catch (e) {}
-if (save.map !== 4) save.pos = null;   // v3.5 / v3.8 / v3.9: the island changed — a spot saved on the old map means nothing now
+if (save.map !== 5) save.pos = null;   // v3.5 / v3.8 / v3.9 / v3.22 (river): the island changed — a spot saved on the old map means nothing now
 function persist() {
-  save.pos = { x: player.x, y: player.y }; save.map = 4;
+  save.pos = { x: player.x, y: player.y }; save.map = 5;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
 }
 
@@ -675,6 +675,40 @@ grid[FOUNTAIN.y][FOUNTAIN.x] = T.FOUNTAIN;
 STAIRS.forEach(([x, y]) => { grid[y][x] = T.STAIR; lvl[y][x] = runAt(x, y).hi; });
 LIFTS.forEach(([x, y]) => { grid[y][x] = T.LIFT; });
 for (let y = FALL_Y - 1; y <= FALL_Y + 2; y++) for (let x = FALLS.x; x <= FALLS.x + 1; x++) grid[y][x] = T.WATER;   // stream (deck) + pool (ground)
+// v3.22 the river: a spring on the summit, a waterfall off every floor, wooden bridges where the loop streets cross, out to the sea
+const RIVER = { x: 41, y0: 25, y1: MAP_H - 1, bridges: [31, 39, 45], falls: [26, 33, 41] };   // falls = last row of the floor it pours off
+for (let y = RIVER.y0; y <= RIVER.y1; y++) for (let x = RIVER.x; x <= RIVER.x + 1; x++) grid[y][x] = RIVER.bridges.includes(y) ? T.PATH : T.WATER;
+
+// v3.22 fun ways up and down (stand still on the start spot → ride): a tube slide off the summit, a hot-air balloon
+// between the beach and the summit (both ways), and bouncy mushrooms that hop you up one floor at a time
+const FUN = [
+  { id: 'slide', emoji: '🛝', th: 'สไลเดอร์', kind: 'slide', from: [46, 25], to: [65, 38], dur: 7,
+    pts: [[46.5, 25.5, 8.3], [49.5, 25.6, 8.0], [53, 26.3, 7.3], [56, 25.7, 6.3], [59, 26.6, 5.3], [61.6, 28.4, 4.3], [63.6, 30.8, 3.0], [65, 33.2, 1.8], [65.4, 35.6, .8], [65.5, 37.6, .25]] },
+  { id: 'balloon', emoji: '🎈', th: 'บอลลูน', kind: 'balloon', from: [24, 49], to: [30, 25], dur: 9, both: true,
+    pts: [[24.5, 49.5, 0], [24.5, 49.4, 3], [25.6, 44.5, 9.5], [27.8, 36, 13], [29.6, 29.5, 11.6], [30.5, 25.8, 9.4], [30.5, 25.5, 7.5]] },
+  ...[[42, 40], [34, 32], [27, 25]].map(([y0, y1], i) => ({ id: 'mush' + i, emoji: '🍄', th: 'เห็ดเด้ง', kind: 'mush', from: [32, y0], to: [32, y1], dur: 1.1 })),
+];
+FUN.forEach(r => {
+  const [fx, fy] = r.from, [tx, ty] = r.to;
+  if (r.kind === 'mush') {
+    const a = FLOOR_Y[lvl[fy][fx]], b = FLOOR_Y[lvl[ty][tx]];
+    r.pts = [[fx + .5, fy + .5, a], [fx + .5, fy - .2, b + 1.6], [tx + .5, ty + 1, b + 1.9], [tx + .5, ty + .5, b]];
+  }
+  r.curve = new THREE.CatmullRomCurve3(r.pts.map(([u, v, h]) => new THREE.Vector3(u - MAP_W / 2, h, v - MAP_H / 2)), false, 'centripetal');   // (WX/WZ are defined further down)
+});
+const FUN_KEY = (x, y) => y * MAP_W + x;
+const FUN_CLEAR = new Set();   // no trees, props or cabinets here (start/end spots and under the low parts of the slide)
+FUN.forEach(r => {
+  [r.from, r.to].forEach(([x, y]) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) FUN_CLEAR.add(FUN_KEY(x + i, y + j)); });
+  if (r.kind !== 'slide') return;
+  for (let i = 0; i <= 200; i++) {
+    const p = r.curve.getPoint(i / 200), u = p.x + MAP_W / 2, v = p.z + MAP_H / 2;
+    for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      const x = Math.floor(u) + k, y = Math.floor(v) + j;
+      if (inMap(x, y) && p.y - FLOOR_Y[lvl[y][x]] < 3.6) FUN_CLEAR.add(FUN_KEY(x, y));
+    }
+  }
+});
 PLACES.forEach(p => {
   for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) grid[y][x] = T.BUILDING;
 });
@@ -774,6 +808,7 @@ function streetTree(x, y) {
 for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
   if (grid[y][x] !== T.GRASS) continue;
   const r = rand();
+  if (FUN_CLEAR.has(FUN_KEY(x, y)) && !isBorder(x, y)) continue;   // v3.22 keep ride spots clear
   if (isBorder(x, y)) grid[y][x] = lvl[y][x] ? T.TREE : T.EDGE;   // a hedge round the decks, a road round the ground
   else if (streetTree(x, y)) grid[y][x] = T.TREE;                     // v3.8: trees in neat rows along the streets
   else if (!nearOpenArea(x, y) && r < 0.06) grid[y][x] = T.TREE;      // and only a few loose ones (was 0.2 — too busy)
@@ -790,7 +825,7 @@ const props = [], poles = [];
   const roadSide = (x, y) => N4.find(([dx, dy]) => inMap(x + dx, y + dy) && grid[y + dy][x + dx] === T.PATH && lvl[y + dy][x + dx] === lvl[y][x]);
   const far = (list, x, y, d) => list.every(q => Math.max(Math.abs(q.x - x), Math.abs(q.y - y)) >= d);
   for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
-    if (grid[y][x] !== T.GRASS || flowers[y][x] || nearDoor(x, y) || isLift(x, y)) continue;
+    if (grid[y][x] !== T.GRASS || flowers[y][x] || nearDoor(x, y) || isLift(x, y) || FUN_CLEAR.has(FUN_KEY(x, y))) continue;
     const side = roadSide(x, y);
     if (!side) continue;
     if (pr() < .1 && far(props, x, y, 7)) {
@@ -808,7 +843,7 @@ const hunt = (() => {
   try { h = JSON.parse(sessionStorage.getItem(HUNT_KEY)); } catch (e) {}
   const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   const games = window.GAMES || [];
-  const free = (x, y) => inMap(x, y) && grid[y][x] === T.GRASS && !flowers[y][x] && !poles.some(q => q.x === x && q.y === y);
+  const free = (x, y) => inMap(x, y) && grid[y][x] === T.GRASS && !flowers[y][x] && !poles.some(q => q.x === x && q.y === y) && !FUN_CLEAR.has(FUN_KEY(x, y));
   const pathy = (x, y) => inMap(x, y) && (grid[y][x] === T.PATH || grid[y][x] === T.PLAZA);
   const nearDoor = (x, y) => SPOTS.concat(STATIONS).some(p => Math.abs(p.door.x - x) <= 1 && Math.abs(p.door.y - y) <= 1);
   // tiles Summer can walk to from the start
@@ -1082,6 +1117,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     for (let yy = y; yy <= y1; yy++) for (let xx = x; xx <= x1; xx++) seen.add(yy * MAP_W + xx);
     waterAreas.push({ level: L, x0: x, y0: y, w: x1 - x + 1, h: y1 - y + 1 });
   }
+  waterAreas.push({ level: 0, x0: RIVER.x, y0: MAP_H, w: 2, h: 2.2, mouth: true });   // v3.22 the river runs over the beach into the sea
 }
 {
   // v3.21: ONE soft height field for the whole island instead of a block per tile: terraces get rocky cliffs with
@@ -1104,7 +1140,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     const x = Math.floor(u), y = Math.floor(v);
     if (!inMap(x, y)) {   // the beach: flat sand for a bit, then down under the sea
       const d = outside(u, v) + (fl.noise(u * .35, v * .35) - .5) * 2.2;
-      return d < 1.4 ? -.04 - d * .05 : Math.max(-2.6, -.11 - (d - 1.4) * .55);
+      return (d < 1.4 ? -.04 - d * .05 : Math.max(-2.6, -.11 - (d - 1.4) * .55)) - dip(u, v) * .3;
     }
     if (isStair(x, y)) return groundY(u, v) - .04;   // tucked under the steps
     let h = tileTop(x, y);
@@ -1207,7 +1243,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
       m.scale.set(a.rx + .12, a.ry + .12, 1); m.position.set(WX(a.cx), base + .04, WZ(a.cy));   // just above the snow layer
     } else {
       m = new THREE.Mesh(new THREE.PlaneGeometry(a.w - .1, a.h - .1), look.water('#5aa7cf', [a.w * .7, a.h * .7], .8));
-      m.position.set(WX(a.x0 + a.w / 2), base + .04, WZ(a.y0 + a.h / 2));
+      m.position.set(WX(a.x0 + a.w / 2), base + (a.mouth ? -.1 : .04), WZ(a.y0 + a.h / 2));
     }
     m.rotation.x = -Math.PI / 2; m.renderOrder = 2;
     island.add(m); groundMeshes.push(m);
@@ -1358,6 +1394,118 @@ const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStan
   for (let i = 0; i < 16; i++) fallBits.push({ m: box(island, .2, .45, .06, '#ffffff', x0 - .8 + (i % 8) * .23, 0, z0 + .16, false), ph: (i * .37) % 1, top, kind: 'drop' });
   for (let i = 0; i < 6; i++) fallBits.push({ m: part(island, FOAM, foamMat, x0 - .75 + i * .3, .06, z0 + .45, false), ph: i / 6, kind: 'foam' });
   [[-.7, -.2], [.6, .1], [0, -.35]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.26, 0), kit.surface('rock', '#9aa0a6'), x0 + dx, top + .05, WZ(FALL_Y - 1) + .3 + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring rocks
+}
+// v3.22 the river: a waterfall off each floor, mossy rocks round the spring, and a little wooden bridge at each street
+{
+  const rockMat = kit.surface('rock', '#9aa0a6');
+  RIVER.falls.forEach(row => {
+    const hi = FLOOR_Y[lvl[row][RIVER.x]], lo = FLOOR_Y[lvl[row + 1][RIVER.x]], x0 = WX(RIVER.x + 1), z0 = WZ(row + 1), hgt = hi - lo + .04;
+    const sheet = part(island, new THREE.PlaneGeometry(1, 1), look.fallMat(), x0, lo + hgt / 2, z0 + .1, false);
+    sheet.scale.set(1.9, hgt, 1);
+    for (let i = 0; i < 12; i++) fallBits.push({ m: box(island, .2, .45, .06, '#ffffff', x0 - .8 + (i % 8) * .23, 0, z0 + .16, false), ph: (i * .37) % 1, top: hi, base: lo, kind: 'drop' });
+    for (let i = 0; i < 5; i++) fallBits.push({ m: part(island, FOAM, foamMat, x0 - .7 + i * .35, lo + .06, z0 + .45, false), ph: i / 5, base: lo, kind: 'foam' });
+    [[-1.15, -.4], [1.15, -.2]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.3, 0), rockMat, x0 + dx, hi + .05, z0 + dz); m.scale.set(1, .75, .9); m.rotation.set(i, i * 2 + row, 0); });
+  });
+  const top = FLOOR_Y[lvl[RIVER.y0][RIVER.x]];
+  [[-.75, .15], [.7, .05], [0, -.15], [-1.2, .6], [1.2, .7]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.28, 0), rockMat, WX(RIVER.x + 1) + dx, top + .06, WZ(RIVER.y0) + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring
+  const wood = mat('#9b6a3f'), dark = mat('#6e4a2c');
+  RIVER.bridges.forEach(y => {
+    const f = FLOOR_Y[lvl[y][RIVER.x]], z = WZ(y + .5), xa = WX(RIVER.x) - .2, xb = WX(RIVER.x + 2) + .2, n = 10;
+    for (let i = 0; i < n; i++) {
+      const t = (i + .5) / n, x = xa + (xb - xa) * t;
+      const plank = part(island, new THREE.BoxGeometry((xb - xa) / n - .03, .07, 1.04), i % 2 ? wood : dark, x, f + .04 + Math.sin(t * Math.PI) * .1, z);
+      plank.rotation.z = Math.cos(t * Math.PI) * -.08;
+    }
+    [-.5, .5].forEach(side => {
+      [0, .5, 1].forEach(t => cyl(island, .045, .5, '#6e4a2c', xa + (xb - xa) * t, f + .28 + Math.sin(t * Math.PI) * .1, z + side * .98, 6));
+      const rail = part(island, new THREE.BoxGeometry(xb - xa, .06, .06), wood, (xa + xb) / 2, f + .52 + .06, z + side * .98);
+      rail.castShadow = false;
+    });
+  });
+}
+
+// ── v3.22 Fun rides: tube slide, hot-air balloon, bouncy mushrooms (rides are in FUN; Summer rides when he stops on a start spot) ──
+const funUp = new THREE.Vector3(0, 1, 0);
+function funFrame(curve, s) {   // tangent, sideways and "up" at a point on a ride
+  const t = curve.getTangentAt(s), side = new THREE.Vector3().crossVectors(t, funUp).normalize(), nrm = new THREE.Vector3().crossVectors(side, t).normalize();
+  return { t, side, nrm };
+}
+function funSign(r, x, y, z) {
+  const lab = labelSprite(r.th, .55); lab.position.set(x, y, z); island.add(lab);
+  const em = emojiSprite(r.emoji, '#ffb703', .75); em.position.set(x, y + .62, z); island.add(em);
+}
+const balloon = { g: new THREE.Group(), at: 'from', bob: 0 };
+const mushMeshes = {};
+{
+  const wood = mat('#9b6a3f');
+  FUN.forEach(r => {
+    const [fx, fy] = r.from, f0 = FLOOR_Y[lvl[fy][fx]];
+    if (r.kind === 'slide') {
+      // the trough: a U-shaped ribbon swept along the curve (bright yellow inside, orange rim)
+      const N = 220, K = 11, R = .42, pos = [], idx = [];
+      for (let i = 0; i <= N; i++) {
+        const s = i / N, p = r.curve.getPointAt(s), { side, nrm } = funFrame(r.curve, s);
+        for (let k = 0; k < K; k++) {
+          const a = k / (K - 1) * Math.PI;
+          pos.push(p.x + side.x * Math.cos(a) * R - nrm.x * Math.sin(a) * R, p.y + side.y * Math.cos(a) * R - nrm.y * Math.sin(a) * R + R, p.z + side.z * Math.cos(a) * R - nrm.z * Math.sin(a) * R);
+          if (i < N && k < K - 1) { const q = i * K + k; idx.push(q, q + K, q + 1, q + 1, q + K, q + K + 1); }
+        }
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+      const trough = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#ffc23d', roughness: .35, side: THREE.DoubleSide }));
+      trough.castShadow = true; trough.receiveShadow = true; island.add(trough);
+      // stilts every metre or so, down to whatever floor is underneath
+      for (let i = 6; i < N - 4; i += 12) {
+        const s = i / N, p = r.curve.getPointAt(s), u = p.x + MAP_W / 2, v = p.z + MAP_H / 2, x = Math.floor(u), y = Math.floor(v);
+        if (!inMap(x, y) || grid[y][x] === T.BUILDING || grid[y][x] === T.WATER) continue;
+        const base = groundY(u, v), h = p.y - base;
+        if (h > .3) { const c = cyl(island, .07, h, '#e76f51', p.x, base + h / 2, p.z, 7); c.castShadow = true; }
+      }
+      // a little wooden deck with steps at the top
+      const sx = WX(fx + .5), sz = WZ(fy + .5);
+      part(island, new THREE.BoxGeometry(1.05, .5, 1.05), wood, sx, f0 + .55, sz);
+      [0, 1, 2].forEach(i => part(island, new THREE.BoxGeometry(.8, .1, .28), wood, sx, f0 + .08 + i * .17, sz + .62 + (2 - i) * .2));
+      funSign(r, sx - .9, f0 + 2.1, sz);
+    } else if (r.kind === 'balloon') {
+      // landing pads at both ends
+      [r.from, r.to].forEach(([x, y]) => {
+        const f = FLOOR_Y[lvl[y][x]], pad = cyl(island, .78, .1, '#c8a06a', WX(x + .5), f + .05, WZ(y + .5), 20); pad.castShadow = false;
+        cyl(island, .5, .11, '#e9d8b4', WX(x + .5), f + .07, WZ(y + .5), 20).castShadow = false;
+        funSign(r, WX(x + .5) - 1.2, f + 2.4, WZ(y + .5));
+      });
+      const g = balloon.g, cols = ['#e63946', '#ffd166', '#2a9d8f', '#f4f1de'];
+      for (let i = 0; i < 8; i++) part(g, new THREE.SphereGeometry(1.05, 6, 14, i * Math.PI / 4, Math.PI / 4), cols[i % 4], 0, 2.75, 0).scale.set(1, 1.18, 1);
+      part(g, new THREE.ConeGeometry(.55, .7, 16, 1, true), '#e63946', 0, 1.62, 0).rotation.x = Math.PI;
+      part(g, new THREE.BoxGeometry(.85, .46, .85), '#a0703f', 0, .23, 0);
+      part(g, new THREE.BoxGeometry(.92, .07, .92), '#6e4a2c', 0, .47, 0);
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const rope = cyl(g, .015, .95, '#5a4632', a * .36, .95, b * .36, 4); rope.rotation.set(b * .25, 0, -a * .25); });
+      balloon.flame = part(g, new THREE.ConeGeometry(.09, .28, 8), glowMat('#ffb347', '#ff8a00'), 0, 1.3, 0, false);
+      balloon.flame.material.emissiveIntensity = 1.2;
+      island.add(g);
+    } else {   // a giant bouncy mushroom
+      const g = new THREE.Group(); g.position.set(WX(fx + .5), f0, WZ(fy + .5)); island.add(g);
+      part(g, new THREE.CylinderGeometry(.2, .27, .5, 12), '#f4ecd8', 0, .25, 0);
+      const cap = part(g, new THREE.SphereGeometry(.56, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), '#e63946', 0, .45, 0); cap.scale.y = .75;
+      for (let i = 0; i < 7; i++) { const a = i * 2.4, d = i ? .32 : 0, e = i ? .7 : 1; part(cap, new THREE.SphereGeometry(.07, 8, 6), '#ffffff', Math.cos(a) * d, Math.sqrt(Math.max(0, .31 - d * d)) * e + .02, Math.sin(a) * d, false).scale.y = .5; }
+      mushMeshes[r.id] = { g, squash: 0 };
+      if (r.id === 'mush0') funSign(r, WX(fx + .5) - 1, f0 + 1.8, WZ(fy + .5));
+    }
+  });
+  const p0 = FUN.find(r => r.kind === 'balloon').curve.getPointAt(0); balloon.g.position.copy(p0);
+}
+
+// ── v3.22 Lighthouse on the rocks off the front-right corner of the beach (its lamp sweeps the sea at night) ──
+const lighthouse = { g: new THREE.Group() };
+{
+  const g = lighthouse.g; g.position.set(WX(MAP_W + 2.2), -.35, WZ(MAP_H + 2.4)); island.add(g);
+  [[0, 0, 1.3], [.9, .5, .7], [-.8, .7, .6], [.4, -.9, .65]].forEach(([x, z, r], i) => { const m = part(g, new THREE.DodecahedronGeometry(r, 0), kit.surface('rock', '#8e949a'), x, .1, z); m.scale.y = .6; m.rotation.set(i, i * 1.7, 0); });
+  for (let i = 0; i < 5; i++) part(g, new THREE.CylinderGeometry(.62 - (i + 1) * .045, .62 - i * .045, .85, 18), i % 2 ? '#e63946' : '#fbf7ef', 0, .75 + i * .85, 0);
+  part(g, new THREE.CylinderGeometry(.62, .62, .08, 18), '#3b4256', 0, 5.0, 0);
+  lighthouse.lamp = part(g, new THREE.CylinderGeometry(.32, .32, .55, 12), glowMat('#fff6d8', '#ffe08a'), 0, 5.32, 0, false);
+  part(g, new THREE.ConeGeometry(.48, .55, 12), '#e63946', 0, 5.87, 0);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(1.4, 9, 16, 1, true), beamMat); beam.rotation.z = Math.PI / 2; beam.position.x = 4.5;
+  lighthouse.beam = new THREE.Group(); lighthouse.beam.position.y = 5.32; lighthouse.beam.add(beam); g.add(lighthouse.beam);
 }
 
 // ── Glass lifts between the ground and the upper deck ──
@@ -2037,7 +2185,9 @@ const floaters = [];
   // soft clouds circle above the little town (the background stays clean, like a model on a table)
   for (let i = 0; i < 8; i++) {
     const cloud = look.cloud(i + 1);
-    cloud.userData = { a: i / 8 * Math.PI * 2, dist: 28 + (i % 3) * 5, y: 11 + (i % 2) * 4, s: .9 + (i % 3) * .25 };
+    // v3.22: further out and higher (they used to drift right in front of the camera); each has its own material so it can fade
+    const cm = look.cloudMat.clone(); cm.transparent = true; cloud.traverse(o => { if (o.isMesh) o.material = cm; });
+    cloud.userData = { a: i / 8 * Math.PI * 2, dist: 50 + (i % 3) * 8, y: 19 + (i % 2) * 5, s: 1.1 + (i % 3) * .3, mat: cm };
     scene.add(cloud);
     floaters.push({ cloud });
   }
@@ -2495,6 +2645,7 @@ function applySky(dt, time) {
   stars.material.opacity = night * (1 - cloud * .85);
   look.cloudMat.color.set('#ffffff').lerp(tmp.set('#8f99a6'), amt.rain * .8 + cloud * .2).multiplyScalar(.35 + .65 * day);
   look.cloudMat.emissiveIntensity = .25 * day * (1 - cloud * .7);
+  floaters.forEach(f => { if (f.cloud) { f.cloud.userData.mat.color.copy(look.cloudMat.color); f.cloud.userData.mat.emissiveIntensity = look.cloudMat.emissiveIntensity; } });   // v3.22 each cloud has its own copy
 
   // Rain + snow particles
   rain.visible = amt.rain > .02;
@@ -2565,6 +2716,13 @@ function canStand(x, y) {
   }
   return true;
 }
+function funGo(f) {   // v3.22 a ride starts
+  const r = f.r;
+  if (r.kind === 'slide') { sayFor(player, 'วี้~ 🛝', 2600); tones([1047, 880, 740, 587], .09); }
+  else if (r.kind === 'balloon') { sayFor(player, f.dir > 0 ? 'ขึ้นยอดเขา 🎈' : 'ลงชายหาด 🎈', 2600); tones([523, 659, 784], .1); }
+  else { sayFor(player, 'ดึ๋ง! 🍄', 1200); tones([392, 784], .06); if (mushMeshes[r.id]) mushMeshes[r.id].squash = 1; }
+}
+const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const fwd = new THREE.Vector3(), camTarget = new THREE.Vector3(), camOff = new THREE.Vector3();
 let wasBelow = false, overSprites = [];
 const lerpAngle = (a, b, t) => a + (((b - a) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI) * t;
@@ -2607,8 +2765,40 @@ function update(dt, time) {
 
   // Keyboard/d-pad move relative to the camera: "up" = away from the camera
   const ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), iy = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+
+  // v3.22 fun rides: stop on a start spot for a moment → ride (the balloon flies over first if it is at the other end)
+  const funTile = FUN_KEY(ptx, pty);
+  if (player.funFrom !== undefined && player.funFrom !== funTile) player.funFrom = undefined;
+  if (!player.fun && !trip && !player.ride && !player.route.length && !ix && !iy && player.funFrom !== funTile) {
+    const r = FUN.find(f => (f.from[0] === ptx && f.from[1] === pty) || (f.both && f.to[0] === ptx && f.to[1] === pty));
+    player.funWait = r ? (player.funWait || 0) + dt : 0;
+    if (r && player.funWait > .45) {
+      const dir = r.from[0] === ptx && r.from[1] === pty ? 1 : -1, end = dir > 0 ? 'from' : 'to';
+      player.fun = { r, dir, t: 0, phase: r.kind === 'balloon' && balloon.at !== end ? 'fetch' : 'go' };
+      player.funWait = 0; hint.classList.add('hidden'); targetMarker.visible = false;
+      if (player.fun.phase === 'go') funGo(player.fun);
+      else sayFor(player, 'เรียกบอลลูน 🎈', 2000);
+    }
+  } else if (!player.fun) player.funWait = 0;
+  if (player.fun) {
+    const f = player.fun, r = f.r;
+    f.t = Math.min(1, f.t + dt / (r.dur * (f.phase === 'fetch' ? .55 : 1))); if (f.t > .9999) f.t = 1;
+    const e = r.kind === 'slide' ? f.t * f.t * (1.6 - .6 * f.t) : THREE.MathUtils.smootherstep(f.t, 0, 1);   // the slide speeds up; the others ease in and out
+    const s = THREE.MathUtils.clamp((f.dir > 0) !== (f.phase === 'fetch') ? e : 1 - e, 0, 1);
+    f.p = r.curve.getPointAt(s); f.s = s;
+    if (r.kind === 'balloon') balloon.g.position.copy(f.p);
+    if (f.t >= 1) {
+      if (f.phase === 'fetch') { f.phase = 'go'; f.t = 0; balloon.at = f.dir > 0 ? 'from' : 'to'; funGo(f); }
+      else {
+        const [ex, ey] = f.dir > 0 ? r.to : r.from;
+        player.x = ex + .5; player.y = ey + .5; player.route = []; player.funFrom = FUN_KEY(ex, ey); player.fun = null;
+        if (r.kind === 'balloon') balloon.at = f.dir > 0 ? 'to' : 'from';
+        tones(r.kind === 'mush' ? [784, 1175] : [659, 880, 1047], .07); persist();
+      }
+    }
+  }
   let dx = 0, dy = 0, step = SPEED * dt;
-  if (trip || (player.ride && player.ride.stage === 'ride')) { /* standing still in the moving cabin / riding the sky train */ }
+  if (trip || player.fun || (player.ride && player.ride.stage === 'ride')) { /* standing still in the moving cabin / riding the sky train */ }
   else if ((ix || iy) && !player.ride) {
     hint.classList.add('hidden'); targetMarker.visible = false;
     camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize();
@@ -2634,6 +2824,14 @@ function update(dt, time) {
   summer.g.rotation.y = player.yaw;
   kit.poseSummer(summer, time, player.moving ? 'walk' : 'idle');
   if (turning && !player.moving) { summer.armL.rotation.z = -2.5 + Math.sin(time * 12) * .4; summer.armL.rotation.x = 0; }
+  if (player.fun && player.fun.phase === 'go' && player.fun.p) {   // v3.22 riding: Summer follows the ride's curve
+    const f = player.fun, r = f.r, fr = funFrame(r.curve, f.s);
+    summer.g.position.copy(f.p);
+    if (r.kind === 'slide') summer.g.position.y += .1;
+    if (r.kind === 'balloon') summer.g.position.y += .2;
+    if (r.kind !== 'balloon') summer.g.rotation.y = player.yaw = Math.atan2(fr.t.x * f.dir, fr.t.z * f.dir);
+    if (r.kind !== 'balloon') { summer.armL.rotation.z = -2.6; summer.armR.rotation.z = 2.6; summer.armL.rotation.x = summer.armR.rotation.x = 0; }
+  }
   if (trip) updateTrip(dt, time);   // v3.5: on the sky train (overrides where Summer is drawn)
   if (umbrella.visible) { summer.armR.rotation.x = -1.3; summer.armR.rotation.z = 0; }
 
@@ -2692,8 +2890,8 @@ function update(dt, time) {
   // Waterfall chunks slide down; foam bobs in the pool
   fallBits.forEach(b => {
     const t = (time * (b.kind === 'drop' ? 1.3 : .8) + b.ph) % 1;
-    if (b.kind === 'drop') b.m.position.y = b.top - .3 - t * (b.top + .1);
-    else { b.m.position.y = .06 + Math.sin(t * Math.PI * 2) * .04; b.m.scale.set(.8 + Math.sin(t * Math.PI) * .4, .45, .8 + Math.sin(t * Math.PI) * .4); }
+    if (b.kind === 'drop') b.m.position.y = b.top - .3 - t * (b.top - (b.base || 0) + .1);
+    else { b.m.position.y = (b.base || 0) + .06 + Math.sin(t * Math.PI * 2) * .04; b.m.scale.set(.8 + Math.sin(t * Math.PI) * .4, .45, .8 + Math.sin(t * Math.PI) * .4); }
   });
 
   // Fountain drops arc from the top bowl into the basin
@@ -2746,12 +2944,37 @@ function update(dt, time) {
     l.g.scale.setScalar(Math.max(.001, amt.krathong * Math.min(1, l.t * 20)));
   });
 
+  // v3.22 rides: the parked balloon bobs, mushrooms wobble after a bounce, the lighthouse beam turns (seen at night)
+  if (!(player.fun && player.fun.r.kind === 'balloon')) {
+    const r = FUN.find(f => f.kind === 'balloon'), p = r.curve.getPointAt(balloon.at === 'from' ? 0 : 1);
+    balloon.g.position.set(p.x, p.y + .05 + Math.sin(time * 1.4) * .05, p.z);
+  }
+  balloon.flame.scale.setScalar(.85 + Math.sin(time * 17) * .15 + (player.fun && player.fun.r.kind === 'balloon' ? .5 : 0));
+  Object.values(mushMeshes).forEach(m => {
+    m.squash = Math.max(0, m.squash - dt * 2.2);
+    const k = Math.sin(m.squash * Math.PI * 3) * m.squash * .35;
+    m.g.scale.set(1.35 * (1 + k * .6), 1.35 * (1 - k), 1.35 * (1 + k * .6));   // a bit bigger than a tile so it is easy to spot
+  });
+  {
+    const night = 1 - THREE.MathUtils.smoothstep(Math.sin((sky.hour - 6) / 12 * Math.PI), -.18, .2);
+    lighthouse.beam.rotation.y = time * .7;
+    lighthouse.beam.children[0].material.opacity = night * .22;
+    lighthouse.beam.visible = night > .02;
+  }
+
   // Floating cubes bob and spin; clouds drift around the island (rain clouds grow bigger)
   floaters.forEach(f => {
     if (f.cloud) {
       const u = f.cloud.userData; u.a += dt * .02;
       f.cloud.position.set(Math.cos(u.a) * u.dist, u.y - amt.cloud * 2, Math.sin(u.a) * u.dist);
       f.cloud.scale.setScalar(u.s * (1 + amt.cloud * .5));
+      // fade a cloud that comes close to the camera or sits between the camera and Summer
+      const dc = f.cloud.position.distanceTo(camera.position);
+      tmpV.subVectors(controls.target, camera.position); const along = tmpV.dot(tmpV2.subVectors(f.cloud.position, camera.position)) / tmpV.lengthSq();
+      tmpV2.copy(f.cloud.position).project(camera);
+      const inFront = along > -.05 && along < .95 && Math.abs(tmpV2.x) < 1.25 && Math.abs(tmpV2.y) < 1.25;   // between the camera and the island, on screen
+      const op = Math.min(THREE.MathUtils.smoothstep(dc, 8, 20), inFront ? 0 : 1);
+      u.mat.opacity += (op - u.mat.opacity) * Math.min(1, dt * 4); f.cloud.visible = u.mat.opacity > .02;
     } else {
       f.m.position.y = f.base + Math.sin(time * .5 + f.ph) * .5;
       f.m.rotation.y += dt * f.spin;
@@ -2769,7 +2992,7 @@ function update(dt, time) {
 
   // Camera gently follows Summer (keeps whatever angle the user rotated to); idle for 30 s → slow auto-spin
   if (started) {
-    if (trip) camTarget.copy(summer.g.position).setY(summer.g.position.y + .8).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
+    if (trip || player.fun) camTarget.copy(summer.g.position).setY(summer.g.position.y + .8).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
     else camTarget.set(WX(player.x), sy + .8, WZ(player.y)).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
     controls.target.add(camTarget); camera.position.add(camTarget);
     controls.autoRotate = !player.moving && !trip && performance.now() - lastInput > 30000;
@@ -2860,6 +3083,7 @@ window.__worldReady = true;
 document.getElementById('fallback').classList.remove('show');   // a slow connection may have shown it already
 // Test hook (Playwright): change the sky instantly and read the state
 window.__island = {
+  fun: () => player.fun && { t: player.fun.t, phase: player.fun.phase, dir: player.fun.dir, id: player.fun.r.id, balloonAt: balloon.at },
   setTime: h => { setTime(h); sky.hour = h; }, setWeather, setFestival, walkTo,
   snap: () => { sky.hour = sky.target; Object.assign(amt, weatherGoal()); },
   calls: () => { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
