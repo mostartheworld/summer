@@ -471,7 +471,7 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.20"></script>
-<script src="news-kit.js?v=3.20"></script>
+<script src="news-kit.js?v=3.21"></script>
 <script src="world-kit.js?v=3.20"></script>
 <script src="floor-kit.js?v=3.20"></script>
 <script>
@@ -496,10 +496,12 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
 import { Diorama } from './diorama-look.js?v=3.20';
+import './fantasy-look.js?v=3.21';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
 const dio = Diorama(THREE, kit, look);  // miniature-street look: shophouses, rooftop mascots, poles, props (diorama-look.js)
+const fl = window.FantasyLook(THREE, kit);   // v3.21 painted fantasy look: soft terrain, rocky cliffs, sea, low-poly trees (fantasy-look.js)
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
 const MAP_W = 68, MAP_H = 56;   // v3.8: bigger again (v3.5 was 56×46, before that 40×33)
@@ -780,7 +782,7 @@ for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
 
 // Street life on the pavement beside the roads: food carts, vending machines, parked tuk-tuks… (each fills a tile)
 // and power poles (thin, you can walk past them) with wires sagging from pole to pole
-const PROP_KINDS = ['cart', 'bench', 'vending', 'planter', 'tuktuk', 'postbox'];
+const PROP_KINDS = fl.PROPS;   // v3.21: barrels, bench, crates, flowers, hay cart, signpost (was carts, vending machines, tuk-tuks…)
 const props = [], poles = [];
 {
   const pr = mulberry32(404), N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -794,7 +796,7 @@ const props = [], poles = [];
     if (pr() < .1 && far(props, x, y, 7)) {
       props.push({ x, y, kind: PROP_KINDS[props.length % PROP_KINDS.length], face: Math.atan2(side[0], side[1]) });
       grid[y][x] = T.PROP;
-    } else if (far(poles, x, y, 6) && far(props, x, y, 2) && pr() < .35) poles.push({ x, y, side });
+    }   // v3.21: no power poles or wires in the fantasy village
   }
 }
 
@@ -904,7 +906,7 @@ controls.enablePan = false;
 controls.enableDamping = true; controls.dampingFactor = .05;   // low damping = the island keeps gliding after a swipe
 controls.rotateSpeed = .6;
 controls.minDistance = 9; controls.maxDistance = 70;
-controls.minPolarAngle = .45; controls.maxPolarAngle = 2.55;   // past the side and under the island (v3.1)
+controls.minPolarAngle = .45; controls.maxPolarAngle = 1.42;   // v3.21: the island sits in the sea now (was 2.55 to look under the floating island)
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.autoRotate = true; controls.autoRotateSpeed = .8;   // slow spin behind the title screen
 
@@ -971,109 +973,101 @@ const snowMat = new THREE.MeshStandardMaterial({ color: '#f7fbff', roughness: .9
 // ── The island: a little town on a display base ──
 const island = new THREE.Group();
 scene.add(island);
-// v3.1: a floating island — turn the camera below to see its rocky underside, roots, crystals and little floating rocks
-const under = dio.floatBase(MAP_W, MAP_H, 13); under.g.position.y = -.3; island.add(under.g);
+// v3.21: the island sits in a painted sea (was a floating island, v3.1) — the terrain runs past the map into a sandy beach
+const SEA_Y = -.32, COAST = 7;   // sea level; how many tiles of beach + sea floor the terrain reaches past the map
+const sea = fl.sea(240, { w: MAP_W, d: MAP_H }); sea.position.y = SEA_Y; scene.add(sea);
 
 // Ground: earth blocks under every tile (their sides show at the island's edge), covered by one painted
 // surface per floor — grass with soft patches, worn dirt paths, stone plaza, sandy lake shore, soft shade under trees
 const dummy = new THREE.Object3D();
 const col = new THREE.Color();
 const groundMeshes = [];   // what a tap on the ground can hit
+let terrainH = () => 0;     // v3.21: height of the painted terrain at tile coords (set when the ground is built)
 let snowCover;
 const isWayTile = (x, y) => inMap(x, y) && [T.PATH, T.PLAZA, T.FOUNTAIN, T.STAIR, T.LIFT].includes(grid[y][x]);
-function paintFloor(L) {
-  const PX = small ? 24 : 32, W = MAP_W * PX, H = MAP_H * PX;
+// v3.21: one painted picture for the whole island + beach (was one per floor): soft teal-green grass with brush
+// flecks and white flower patches, curvy cream dirt paths, cobbled square, sandy shores. Coordinates: tile + COAST.
+function paintGround() {
+  const PX = small ? 20 : 28, CW = MAP_W + COAST * 2, CH = MAP_H + COAST * 2, W = CW * PX, H = CH * PX;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), r = mulberry32(100 + L);
-  const mine = (x, y) => inMap(x, y) && lvl[y][x] === L && !isStair(x, y);
-  g.beginPath();
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (mine(x, y)) g.rect(x * PX, y * PX, PX, PX);
-  g.clip();
+  const g = c.getContext('2d'), r = mulberry32(100), P = fl.PAL;
+  const X = u => (u + COAST) * PX, Y = v => (v + COAST) * PX;
   const blob = (x, y, rad, rgba) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, rgba); gr.addColorStop(1, rgba.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
-  // pavement: warm square paving slabs (2 per tile) with soft grime
-  g.fillStyle = '#b9b1a2'; g.fillRect(0, 0, W, H);
-  const S = PX / 2;
-  for (let y = 0; y < MAP_H * 2; y++) for (let x = 0; x < MAP_W * 2; x++) {
-    const v = 214 + r() * 22; g.fillStyle = `rgb(${v},${v - 6},${v - 18})`; g.fillRect(x * S + 1, y * S + 1, S - 2, S - 2);
+  const dot = (x, y, rad, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
+  // sea floor and beach, from the real terrain height
+  g.fillStyle = '#5c9fa6'; g.fillRect(0, 0, W, H);
+  const Q = .25;
+  for (let v = -COAST; v < MAP_H + COAST; v += Q) for (let u = -COAST; u < MAP_W + COAST; u += Q) {
+    if (inMap(Math.floor(u), Math.floor(v))) continue;
+    const h = terrainH(u + Q / 2, v + Q / 2), k = r() * 10;
+    g.fillStyle = h > SEA_Y + .06 ? `rgb(${232 + k},${214 + k},${160 + k})` : h > SEA_Y - .12 ? `rgb(${200 + k},${184 + k},${132 + k})` : h > SEA_Y - .6 ? `rgb(${120 + k},${178 + k},${170 + k})` : `rgb(${80 + k},${140 + k},${160 + k})`;
+    g.fillRect(X(u), Y(v), Q * PX + 1, Q * PX + 1);
   }
-  for (let i = 0; i < MAP_W * MAP_H * .08; i++) blob(r() * W, r() * H, PX * (.4 + r()), 'rgba(120,105,85,.06)');
-  // lawn on every tile that isn't a path, plaza or house lot: grass with a low stone kerb along the paths
-  // (v3.1: was grey paving everywhere with small beds — too busy)
-  const green = (x, y) => mine(x, y) && [T.TREE, T.GRASS, T.PROP].includes(grid[y][x]);
+  // grass over the whole map
+  g.fillStyle = P.grass; g.fillRect(X(0), Y(0), MAP_W * PX, MAP_H * PX);
+  g.save(); g.beginPath(); g.rect(X(0), Y(0), MAP_W * PX, MAP_H * PX); g.clip();
+  for (let i = 0; i < MAP_W * MAP_H * .25; i++) {
+    const k = r();
+    blob(X(r() * MAP_W), Y(r() * MAP_H), PX * (1 + r() * 2.5), k < .3 ? 'rgba(95,154,128,.35)' : k < .6 ? 'rgba(160,196,122,.3)' : 'rgba(80,128,84,.25)');
+  }
+  // brush flecks: short strokes in light and dark greens
+  g.lineCap = 'round';
+  for (let i = 0; i < MAP_W * MAP_H * (small ? 8 : 14); i++) {
+    const x = X(r() * MAP_W), y = Y(r() * MAP_H), a = -1.2 + r() * .5, l = PX * (.08 + r() * .12), k = r();
+    g.strokeStyle = k < .45 ? 'rgba(168,204,128,.55)' : k < .85 ? 'rgba(78,124,82,.45)' : 'rgba(110,170,150,.5)';
+    g.lineWidth = PX * (.04 + r() * .04); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  // soft shade under the trees
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE) blob(X(x + .5), Y(y + .6), PX * .7, 'rgba(30,60,40,.35)');
+  // white and lilac flower patches on the lawns
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (!green(x, y)) continue;
-    const k = .1, l = green(x - 1, y) ? 0 : k, rr = green(x + 1, y) ? 0 : k, t = green(x, y - 1) ? 0 : k, b = green(x, y + 1) ? 0 : k;
-    g.fillStyle = '#a39a8a'; g.fillRect((x + l * .4) * PX, (y + t * .4) * PX, (1 - (l + rr) * .4) * PX, (1 - (t + b) * .4) * PX);
-    g.fillStyle = '#6aa845'; g.fillRect((x + l) * PX, (y + t) * PX, (1 - l - rr) * PX, (1 - t - b) * PX);
+    if (grid[y][x] !== T.GRASS || r() > .12) continue;
+    const cx = X(x + r()), cy = Y(y + r()), col = r() < .75 ? 'rgba(250,248,236,.95)' : 'rgba(200,180,240,.95)';
+    for (let k = 0; k < 9; k++) dot(cx + (r() - .5) * PX * .7, cy + (r() - .5) * PX * .45, PX * (.03 + r() * .03), col);
   }
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (green(x, y)) {
-    if (r() < .35) blob((x + .2 + r() * .6) * PX, (y + .2 + r() * .6) * PX, PX * (.5 + r() * .5), r() > .5 ? 'rgba(84,140,52,.25)' : 'rgba(140,190,90,.22)');
-    if (grid[y][x] === T.TREE) blob((x + .5) * PX, (y + .55) * PX, PX * .55, 'rgba(25,45,15,.38)');
-  }
-  // building lots: concrete with a soft contact shadow
-  SPOTS.filter(p => p.level === L).forEach(p => {
-    g.save(); g.shadowColor = 'rgba(20,20,20,.5)'; g.shadowBlur = PX * .6;
-    g.fillStyle = '#a8a196'; g.fillRect((p.x + .02) * PX, (p.y + .05) * PX, 2.96 * PX, 1.9 * PX); g.restore();
-  });
-  // footpaths: smooth warm sand-stone with a soft kerb (v3.1: no asphalt, dashes or zebra crossings — calmer)
+  // house lots: a soft patch of packed earth
+  SPOTS.forEach(p => { for (let k = 0; k < 14; k++) dot(X(p.x + .3 + r() * 2.4), Y(p.y + .3 + r() * 1.5), PX * (.45 + r() * .25), 'rgba(214,193,148,.55)'); });
+  // dirt paths and the rim road: overlapping wobbly dabs → organic edges
+  const walk = t => t === T.PATH || t === T.EDGE || t === T.STAIR || t === T.LIFT;
   const segs = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (!mine(x, y) || grid[y][x] !== T.PATH) continue;
+    if (!walk(grid[y][x])) continue;
     segs.push([x, y, x, y]);
-    for (const [dx, dy] of [[1, 0], [0, 1]]) {
-      const nx = x + dx, ny = y + dy;
-      if (mine(nx, ny) && grid[ny][nx] === T.PATH) segs.push([x, y, nx, ny]);
+    for (const [dx, dy] of [[1, 0], [0, 1]]) if (inMap(x + dx, y + dy) && walk(grid[y + dy][x + dx])) segs.push([x, y, x + dx, y + dy]);
+  }
+  const dab = (rad, col, jit) => segs.forEach(([x1, y1, x2, y2]) => {
+    const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / .18));
+    for (let i = 0; i <= n; i++) { const t = i / n; dot(X(x1 + .5 + (x2 - x1) * t + (r() - .5) * jit), Y(y1 + .5 + (y2 - y1) * t + (r() - .5) * jit), PX * rad * (.85 + r() * .3), col); }
+  });
+  dab(.5, 'rgba(120,150,96,.5)', .14);   // a darker grass fringe
+  dab(.44, P.pathEdge, .1);
+  dab(.37, P.path, .08);
+  segs.forEach(([x, y]) => { if (r() < .5) for (let k = 0; k < 3; k++) dot(X(x + .2 + r() * .6), Y(y + .2 + r() * .6), PX * (.025 + r() * .03), r() < .5 ? 'rgba(170,146,104,.6)' : 'rgba(255,248,226,.7)'); });
+  // town square: rounded cobbles
+  {
+    const x0 = X(PLAZA.x), y0 = Y(PLAZA.y), w = PLAZA.w * PX, h = PLAZA.h * PX;
+    g.fillStyle = '#b8a888'; g.beginPath(); g.roundRect(x0, y0, w, h, PX * .8); g.fill();
+    const S = PX * .26;
+    for (let y = y0 + S / 2; y < y0 + h; y += S) for (let x = x0 + S / 2 + (Math.round((y - y0) / S) % 2) * S / 2; x < x0 + w; x += S) {
+      const k = r() * 22; g.fillStyle = `rgb(${212 + k},${200 + k},${176 + k})`;
+      g.beginPath(); g.ellipse(x, y, S * .44, S * .4, r() * 3, 0, 7); g.fill();
     }
+    g.lineWidth = PX * .14; g.strokeStyle = '#efe3c6'; g.beginPath(); g.arc(X(FOUNTAIN.x + .5), Y(FOUNTAIN.y + .5), PX * 1.15, 0, 7); g.stroke();
   }
-  const stroke = (w, col, cap = 'square', dash = []) => {
-    g.lineCap = cap; g.lineJoin = 'round'; g.lineWidth = PX * w; g.strokeStyle = col; g.setLineDash(dash); g.beginPath();
-    segs.forEach(([x1, y1, x2, y2]) => { g.moveTo((x1 + .5) * PX, (y1 + .5) * PX); g.lineTo((x2 + .5) * PX + .01, (y2 + .5) * PX); });
-    g.stroke(); g.setLineDash([]);
-  };
-  stroke(1.0, '#c4b89f', 'round'); stroke(.8, '#ece2cb', 'round');
-  for (let i = 0; i < segs.length; i++) { const [x, y] = segs[Math.floor(r() * segs.length)]; blob((x + r()) * PX, (y + r()) * PX, PX * (.3 + r() * .3), 'rgba(170,150,115,.12)'); }
-  // the road round the rim: asphalt, a white edge line and a dashed yellow middle line
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (mine(x, y) && grid[y][x] === T.EDGE) {
-    g.fillStyle = '#4d5057'; g.fillRect(x * PX, y * PX, PX, PX);
-  }
-  if (L === 0) {
-    const ring = [[.5, .5], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, .5], [.5, .5]];   // v3.9: the road goes all the way round
-    const line = (off, col, w, dash) => { g.setLineDash(dash); g.lineWidth = PX * w; g.strokeStyle = col; g.beginPath(); ring.forEach(([x, y], i) => { const px = (x + (x < 1 ? -off : x > MAP_W - 1 ? off : 0)) * PX, py = (y + (y < 1 ? -off : y > MAP_H - 1 ? off : 0)) * PX; i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.setLineDash([]); };
-    line(0, '#f2c230', .06, [PX * .35, PX * .25]);
-    line(.38, '#f4f0e6', .05, []);
-  }
-  // town square: red and cream bricks with a ring round the fountain
-  if (L === 0) {
-    const px0 = PLAZA.x * PX, py0 = PLAZA.y * PX, pw = PLAZA.w * PX, ph = PLAZA.h * PX;
-    g.fillStyle = '#9b6b55'; g.fillRect(px0, py0, pw, ph);
-    const B = PX / 4;
-    for (let y = 0; y < PLAZA.h * 4; y++) for (let x = 0; x < PLAZA.w * 2; x++) {
-      const off = y % 2 ? B : 0, v = r();
-      g.fillStyle = (x + y) % 5 === 0 ? `rgb(${226 + v * 15},${206 + v * 15},${176 + v * 10})` : `rgb(${178 + v * 30},${96 + v * 20},${76 + v * 16})`;
-      g.fillRect(px0 + x * B * 2 + off + 1, py0 + y * B + 1, B * 2 - 2, B - 2);
-    }
-    g.lineWidth = PX * .2; g.strokeStyle = '#e8dfcc'; g.strokeRect(px0 + PX * .1, py0 + PX * .1, pw - PX * .2, ph - PX * .2);
-    g.lineWidth = PX * .16; g.strokeStyle = '#efe6d4'; g.beginPath(); g.arc((FOUNTAIN.x + .5) * PX, (FOUNTAIN.y + .5) * PX, PX * 1.15, 0, 7); g.stroke();
-  }
-  // lift pads (yellow-striped concrete)
-  LIFTS.forEach(([x, y]) => { if (!mine(x, y)) return; g.fillStyle = '#c3c7cc'; g.fillRect(x * PX, y * PX, PX, PX); g.strokeStyle = '#f2c230'; g.lineWidth = 4; g.strokeRect(x * PX + 3, y * PX + 3, PX - 6, PX - 6); });
-  // water: a concrete-edged pond / canal, deep teal inside; the shiny water surface lies on top
-  const bed = (cx, cy, rx, ry) => {
-    g.fillStyle = '#d8d1c3'; g.beginPath(); g.ellipse(cx * PX, cy * PX, (rx + .4) * PX, (ry + .4) * PX, 0, 0, 7); g.fill();
-    g.fillStyle = '#8f897e'; g.beginPath(); g.ellipse(cx * PX, cy * PX, (rx + .16) * PX, (ry + .16) * PX, 0, 0, 7); g.fill();
-    const gr = g.createRadialGradient(cx * PX, cy * PX, 0, cx * PX, cy * PX, (rx + .05) * PX);
-    gr.addColorStop(0, '#174a5a'); gr.addColorStop(.7, '#246a72'); gr.addColorStop(1, '#3f8a84');
-    g.save(); g.translate(cx * PX, cy * PX); g.scale(1, (ry + .05) / (rx + .05)); g.translate(-cx * PX, -cy * PX);
-    g.fillStyle = gr; g.beginPath(); g.arc(cx * PX, cy * PX, (rx + .05) * PX, 0, 7); g.fill(); g.restore();
-  };
-  waterAreas.filter(a => a.level === L).forEach(a => {
-    if (a.lake) bed(a.cx, a.cy, a.rx, a.ry);
-    else {
-      g.fillStyle = '#d8d1c3'; g.beginPath(); g.roundRect(a.x0 * PX - 4, a.y0 * PX - 4, a.w * PX + 8, a.h * PX + 8, 6); g.fill();
-      g.fillStyle = '#245a68'; g.beginPath(); g.roundRect(a.x0 * PX + 3, a.y0 * PX + 3, a.w * PX - 6, a.h * PX - 6, 4); g.fill();
+  // ponds and the stream: sandy shore, teal bed
+  waterAreas.forEach(a => {
+    if (a.lake) {
+      g.fillStyle = P.sand; g.beginPath(); g.ellipse(X(a.cx), Y(a.cy), (a.rx + .45) * PX, (a.ry + .45) * PX, 0, 0, 7); g.fill();
+      const gr = g.createRadialGradient(X(a.cx), Y(a.cy), 0, X(a.cx), Y(a.cy), (a.rx + .1) * PX);
+      gr.addColorStop(0, '#1f5f78'); gr.addColorStop(.75, '#3f8aa0'); gr.addColorStop(1, '#8cbfb0');
+      g.save(); g.translate(X(a.cx), Y(a.cy)); g.scale(1, (a.ry + .1) / (a.rx + .1)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, (a.rx + .1) * PX, 0, 7); g.fill(); g.restore();
+    } else {
+      g.fillStyle = P.sand; g.beginPath(); g.roundRect(X(a.x0) - PX * .2, Y(a.y0) - PX * .2, a.w * PX + PX * .4, a.h * PX + PX * .4, PX * .4); g.fill();
+      g.fillStyle = '#2f748c'; g.beginPath(); g.roundRect(X(a.x0) + 2, Y(a.y0) + 2, a.w * PX - 4, a.h * PX - 4, PX * .3); g.fill();
     }
   });
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  g.restore();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
 // Water areas: the lake is a smooth oval; the stream and the pool are rectangles (worked out from the grid)
@@ -1090,62 +1084,84 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
   }
 }
 {
-  const tiles = [];
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] !== T.WATER && grid[y][x] !== T.STAIR) tiles.push([x, y]);
-  const ground = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#a69f94', [1, .3], { bump: 1 }), tiles.length);
-  snowCover = new THREE.InstancedMesh(UNIT, snowMat, tiles.length);
-  ground.receiveShadow = snowCover.receiveShadow = true;
-  tiles.forEach(([x, y], i) => {
-    const base = FLOOR_Y[lvl[y][x]];
-    dummy.position.set(WX(x + .5), base - .15, WZ(y + .5));
-    dummy.scale.set(1, .3, 1); dummy.updateMatrix();
-    ground.setMatrixAt(i, dummy.matrix);
-    dummy.position.y = base + .03; dummy.scale.set(1, .06, 1); dummy.updateMatrix();
-    snowCover.setMatrixAt(i, dummy.matrix);
-  });
-  snowCover.visible = false;
-  island.add(ground, snowCover);
+  // v3.21: ONE soft height field for the whole island instead of a block per tile: terraces get rocky cliffs with
+  // wobbly edges (an upper floor only ever grows a little outward, so railings and doors stay on solid ground),
+  // ponds sink into soft basins, and past the map the ground slopes into a sandy beach and the sea.
+  const near = (x, y, f) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (inMap(x + i, y + j) && f(x + i, y + j)) return true; return false; };
+  const calm = [];   // tiles where the cliff edge must stay straight (next to stairs, lifts and water)
+  for (let y = 0; y < MAP_H; y++) calm.push(Array.from({ length: MAP_W }, (_, x) => near(x, y, (a, b) => isStair(a, b) || isLift(a, b) || grid[b][a] === T.WATER)));
+  const outside = (u, v) => Math.hypot(Math.max(0, -u, u - MAP_W), Math.max(0, -v, v - MAP_H));
+  const dip = (u, v) => {   // how far the ground sinks under the ponds and the stream (0..1)
+    let d = 0;
+    waterAreas.forEach(a => {
+      if (a.lake) { const e = Math.hypot((u - a.cx) / (a.rx + .35), (v - a.cy) / (a.ry + .35)); d = Math.max(d, THREE.MathUtils.smoothstep(1, .78, e)); }
+      else { const ex = Math.max(a.x0 - u, u - a.x0 - a.w), ey = Math.max(a.y0 - v, v - a.y0 - a.h); d = Math.max(d, THREE.MathUtils.smoothstep(.05, -.3, Math.max(ex, ey))); }
+    });
+    return d;
+  };
+  const tileTop = (x, y) => FLOOR_Y[lvl[y][x]];
+  terrainH = (u, v) => {
+    const x = Math.floor(u), y = Math.floor(v);
+    if (!inMap(x, y)) {   // the beach: flat sand for a bit, then down under the sea
+      const d = outside(u, v) + (fl.noise(u * .35, v * .35) - .5) * 2.2;
+      return d < 1.4 ? -.04 - d * .05 : Math.max(-2.6, -.11 - (d - 1.4) * .55);
+    }
+    if (isStair(x, y)) return groundY(u, v) - .04;   // tucked under the steps
+    let h = tileTop(x, y);
+    if (!calm[y][x]) {   // borrow the height of a nudged neighbour → organic cliff outline (lawns bulge more than walkways)
+      const amp = [T.GRASS, T.TREE].includes(grid[y][x]) ? 1.3 : .55;
+      const wu = u + (fl.noise(u * .45, v * .45) - .5) * amp, wv = v + (fl.noise(u * .45 + 17, v * .45 + 9) - .5) * amp;
+      const xw = Math.floor(wu), yw = Math.floor(wv);
+      if (inMap(xw, yw) && !isStair(xw, yw) && !calm[yw][xw]) h = Math.max(h, tileTop(xw, yw));
+    }
+    return h - dip(u, v) * .38;
+  };
+  const ground = fl.terrain({ x0: WX(-COAST), z0: WZ(-COAST), w: MAP_W + COAST * 2, d: MAP_H + COAST * 2, res: small ? 3 : 4,
+    height: (wx, wz) => terrainH(wx + MAP_W / 2, wz + MAP_H / 2), map: paintGround() });
+  island.add(ground);
   groundMeshes.push(ground);
-  // the painted surface of each floor (see-through where another floor is)
-  const bump = kit.tex('noise', [MAP_W / 1.5, MAP_H / 1.5]);
-  FLOOR_Y.forEach((h, L) => {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_H), new THREE.MeshStandardMaterial({ map: paintFloor(L), alphaTest: .5, roughness: .95, bumpMap: bump, bumpScale: 1.5, envMapIntensity: .4 }));
-    plane.rotation.x = -Math.PI / 2; plane.position.y = h + .012; plane.receiveShadow = true;
-    island.add(plane);
-  });
+  snowCover = new THREE.Mesh(ground.geometry, snowMat);
+  snowCover.position.y = .03; snowCover.receiveShadow = true; snowCover.visible = false;
+  island.add(snowCover);
 
-  // Retaining walls under the upper deck and the hill: weathered concrete in courses (only the outside tiles need them)
-  const STRATA = ['#c9c2b6', '#c2bbaf', '#cec7bb', '#bdb6aa', '#c6bfb3', '#c2bbaf'];
-  const lowerNext = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => !inMap(x + dx, y + dy) || lvl[y + dy][x + dx] < lvl[y][x]);
-  const bands = [];
+  // boulders along the foot of every cliff and on the beach (they hide the seams and look hand-placed)
+  const rocks = [], rr = mulberry32(91);
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (!lvl[y][x] || isStair(x, y) || !lowerNext(x, y)) continue;
-    const h = FLOOR_Y[lvl[y][x]];
-    for (let b = 0; b < h; b++) bands.push([x, y, b, Math.min(1, h - b)]);
+    if (isStair(x, y) || grid[y][x] === T.WATER) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (!inMap(nx, ny) || lvl[ny][nx] >= lvl[y][x] || isStair(nx, ny) || calm[y][x] || rr() > .45) continue;
+      if (![T.GRASS, T.TREE].includes(grid[ny][nx])) continue;   // keep walkways clear
+      rocks.push([x + .5 + dx * (.62 + rr() * .2) + (rr() - .5) * .6 * !dx, y + .5 + dy * (.62 + rr() * .2) + (rr() - .5) * .6 * !dy, .5 + rr() * .7, lvl[ny][nx]]);
+    }
   }
-  const cliffs = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#ffffff', [1, 1], { bump: 1.5, rough: .9 }), bands.length);
-  cliffs.receiveShadow = cliffs.castShadow = true;
-  bands.forEach(([x, y, b, bh], i) => {
-    dummy.position.set(WX(x + .5), -.3 + b + bh / 2, WZ(y + .5)); dummy.scale.set(1, bh, 1); dummy.updateMatrix();
-    cliffs.setMatrixAt(i, dummy.matrix);
-    cliffs.setColorAt(i, col.set(shade(STRATA[b % STRATA.length], .92 + ((x * 7 + y * 3) % 5) * .03)));
-  });
-  island.add(cliffs);
-  groundMeshes.push(cliffs);
-  // concrete coping along the top edge of the walls
-  const lips = [];
-  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
-    if (!lvl[y][x] || isStair(x, y) || grid[y][x] === T.WATER) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (inMap(x + dx, y + dy) && lvl[y + dy][x + dx] < lvl[y][x] && !isStair(x + dx, y + dy)) lips.push([x, y, dx, dy]);
+  for (let i = 0; i < 140; i++) {   // beach and shallow-water rocks around the coast
+    const side = rr() * (MAP_W * 2 + MAP_H * 2); let u, v;
+    if (side < MAP_W) { u = side; v = -1.2 - rr() * 3.5; } else if (side < MAP_W * 2) { u = side - MAP_W; v = MAP_H + 1.2 + rr() * 3.5; }
+    else if (side < MAP_W * 2 + MAP_H) { v = side - MAP_W * 2; u = -1.2 - rr() * 3.5; } else { v = side - MAP_W * 2 - MAP_H; u = MAP_W + 1.2 + rr() * 3.5; }
+    rocks.push([u, v, .35 + rr() * .9, -1]);
   }
-  const lip = new THREE.InstancedMesh(kit.roundGeo(1.02, .12, .12, .05), kit.surface('stone', '#e4ddd0', [2, 1], { bump: .5 }), lips.length);
-  lips.forEach(([x, y, dx, dy], i) => {
-    dummy.position.set(WX(x + .5 + dx * .5), FLOOR_Y[lvl[y][x]] - .02, WZ(y + .5 + dy * .5)); dummy.rotation.set(0, dx ? Math.PI / 2 : 0, 0);
-    dummy.scale.set(1.02, .12, .12); dummy.updateMatrix(); lip.setMatrixAt(i, dummy.matrix);
+  const ROCK_TINT = ['#a1978a', '#8d857a', '#b3a998', '#978c7c', '#7f7a72'];
+  const boulders = new THREE.InstancedMesh(fl.rock, fl.rockMat, rocks.length);
+  rocks.forEach(([u, v, s, L], i) => {
+    const y = L >= 0 ? FLOOR_Y[L] : terrainH(u, v);
+    dummy.position.set(WX(u), y - .05, WZ(v)); dummy.rotation.set(rr() * .4, rr() * 6.3, rr() * .4); dummy.scale.setScalar(s); dummy.updateMatrix();
+    boulders.setMatrixAt(i, dummy.matrix); boulders.setColorAt(i, col.set(ROCK_TINT[i % ROCK_TINT.length]));
   });
   dummy.rotation.set(0, 0, 0);
-  lip.receiveShadow = true;
-  island.add(lip);
+  boulders.castShadow = boulders.receiveShadow = true;
+  island.add(boulders);
+  // pale reeds on the beach and round the ponds
+  const reedAt = [];
+  for (let i = 0; i < 220; i++) { const a = rr() * 6.283, u = MAP_W / 2 + Math.cos(a) * (MAP_W / 2 + .6 + rr() * 1.6), v = MAP_H / 2 + Math.sin(a) * (MAP_H / 2 + .6 + rr() * 1.6); if (outside(u, v) > .3 && terrainH(u, v) > SEA_Y + .02) reedAt.push([u, v]); }
+  waterAreas.filter(a => a.lake).forEach(a => { for (let i = 0; i < 26; i++) { const t = rr() * 6.283; reedAt.push([a.cx + Math.cos(t) * (a.rx + .25), a.cy + Math.sin(t) * (a.ry + .25)]); } });
+  const reeds = new THREE.InstancedMesh(fl.reed, fl.reedMat, reedAt.length);
+  reedAt.forEach(([u, v], i) => {
+    dummy.position.set(WX(u), terrainH(u, v), WZ(v)); dummy.rotation.set(0, rr() * 6.3, 0); dummy.scale.setScalar(.8 + rr() * .6); dummy.updateMatrix();
+    reeds.setMatrixAt(i, dummy.matrix); reeds.setColorAt(i, col.set(rr() > .5 ? '#d9c79a' : '#c9b98a'));
+  });
+  dummy.rotation.set(0, 0, 0);
+  island.add(reeds);
 
   // Stairs: 4 stone steps per tile, rising towards the back
   // v3.8: a stairway may be several tiles long (the steep ones up to the deck): 4 steps per tile, each a solid block down to the floor
@@ -1160,7 +1176,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
       dummy.position.set(WX(x + .5 + cx * along), (top - .3) / 2, WZ(y + .5 + cy * along));
       dummy.scale.set(cx ? .25 : 1, top + .3, cx ? 1 : .25); dummy.updateMatrix();
       steps.setMatrixAt(i * 4 + k, dummy.matrix);
-      steps.setColorAt(i * 4 + k, col.set(k % 2 ? '#d9cdb6' : '#e8dfcc'));
+      steps.setColorAt(i * 4 + k, col.set(k % 2 ? '#b3a998' : '#c4baa6'));   // v3.21: weathered stone
     }
   });
   island.add(steps);
@@ -1174,7 +1190,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     sides.forEach(sv => {
       for (let k = 0; k < r.len * 2; k++) {
         const along = (k + .5) / 2, h = lo + (hi - lo) * (k + 1) / (r.len * 2) + .35;
-        const m = new THREE.Mesh(UNIT, kit.surface('stone', '#cfc6b4', [1, .3]));
+        const m = new THREE.Mesh(UNIT, kit.surface('stone', '#9a8f7f', [1, .3]));
         m.scale.set(cx ? .5 : .2, h + .3, cx ? .2 : .5);
         m.position.set(WX(cx ? bx + cx * along : sv), (h - .3) / 2, WZ(cx ? sv : by + cy * along));
         m.castShadow = m.receiveShadow = true; island.add(m);
@@ -1187,11 +1203,11 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     const base = FLOOR_Y[a.level];
     let m;
     if (a.lake) {
-      m = new THREE.Mesh(new THREE.CircleGeometry(1, 64), look.water('#3f97bf', [a.rx * .8, a.ry * .8], .82));
-      m.scale.set(a.rx + .12, a.ry + .12, 1); m.position.set(WX(a.cx), base + .075, WZ(a.cy));   // just above the snow layer
+      m = new THREE.Mesh(new THREE.CircleGeometry(1, 64), look.water('#5aa7cf', [a.rx * .8, a.ry * .8], .82));
+      m.scale.set(a.rx + .12, a.ry + .12, 1); m.position.set(WX(a.cx), base + .04, WZ(a.cy));   // just above the snow layer
     } else {
-      m = new THREE.Mesh(new THREE.PlaneGeometry(a.w - .1, a.h - .1), look.water('#3f97bf', [a.w * .7, a.h * .7], .8));
-      m.position.set(WX(a.x0 + a.w / 2), base + .075, WZ(a.y0 + a.h / 2));
+      m = new THREE.Mesh(new THREE.PlaneGeometry(a.w - .1, a.h - .1), look.water('#5aa7cf', [a.w * .7, a.h * .7], .8));
+      m.position.set(WX(a.x0 + a.w / 2), base + .04, WZ(a.y0 + a.h / 2));
     }
     m.rotation.x = -Math.PI / 2; m.renderOrder = 2;
     island.add(m); groundMeshes.push(m);
@@ -1206,16 +1222,17 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
 }
 
 // Trees: round leafy crowns (3 shapes), pines, a few autumn and blossom trees — all instanced (+ snow caps for snowy days)
-const TREE_TINTS = { green: ['#5f9e3f', '#6aab45', '#78b54d', '#558f3a', '#6ea64a'], autumn: ['#e08a3c', '#d9772f', '#eba04e'], blossom: ['#f3a9c5', '#f7bdd3', '#ee98b8'], pine: ['#3f7a4a', '#4a8752', '#36703f'] };
+// v3.21: painted-fantasy trees — tall autumn poplars, soft round trees, dark teal pines, low bushes (fantasy-look.js)
+const TREE_TINTS = { green: fl.PAL.round, autumn: fl.PAL.autumn, blossom: ['#f0b9c9', '#eaa6bb'], pine: fl.PAL.pine, bush: fl.PAL.bush };
 let treeSnow;
 {
   const trees = [];
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE) {
     const r = mulberry32(x * 1000 + y), k = Math.floor(r() * 10);   // (the road round the rim is T.EDGE, not trees)
-    const type = k < 5 ? 'green' : k < 6 ? 'autumn' : k < 7 ? 'blossom' : 'pine';
-    trees.push({ x, y, r, type, shape: type === 'pine' ? 3 : Math.floor(r() * 3) });
+    const type = k < 3 ? 'autumn' : k < 6 ? 'green' : k < 7 ? 'bush' : k < 8 && r() < .3 ? 'blossom' : 'pine';
+    trees.push({ x, y, r, type, shape: { autumn: 0, green: 1, blossom: 1, pine: 2, bush: 3 }[type] });
   }
-  const TL = look.trees, geos = [...TL.round, TL.pine];
+  const TL = fl.trees, geos = [TL.poplar, TL.round, TL.pine, TL.bush];
   const crowns = geos.map((geo, i) => {
     const m = new THREE.InstancedMesh(geo, TL.leafMat, Math.max(1, trees.filter(t => t.shape === i).length));
     m.castShadow = m.receiveShadow = true; m.count = 0; return m;
@@ -1227,14 +1244,15 @@ let treeSnow;
     const { x, y, r } = t, s = .85 + r() * .35, rot = r() * Math.PI * 2, pine = t.type === 'pine';
     const cx = WX(x + .5) + (r() - .5) * .2, cz = WZ(y + .5) + (r() - .5) * .2, base = FLOOR_Y[lvl[y][x]];
     dummy.rotation.set(0, rot, 0);
-    dummy.position.set(cx, base, cz); dummy.scale.set(s, (pine ? .95 : 1.25) * s, s); dummy.updateMatrix();
+    const bushy = t.type === 'bush';
+    dummy.position.set(cx, base, cz); dummy.scale.set(s, (pine ? .95 : 1.25) * s * !bushy, s); dummy.updateMatrix();
     trunks.setMatrixAt(i, dummy.matrix);
     dummy.scale.setScalar(s); dummy.updateMatrix();
     const m = crowns[t.shape], k = m.count++;
     m.setMatrixAt(k, dummy.matrix);
     const tints = TREE_TINTS[t.type];
     m.setColorAt(k, col.set(tints[Math.floor(r() * tints.length)]));
-    dummy.position.set(cx, base + (pine ? 2.3 : 2.05) * s, cz); dummy.scale.set(.5 * s, .14, .5 * s); dummy.updateMatrix();
+    dummy.position.set(cx, base + { autumn: 2.9, green: 2.3, blossom: 2.3, pine: 2.55, bush: .6 }[t.type] * s, cz); dummy.scale.set((bushy ? .35 : .4) * s, .12, (bushy ? .35 : .4) * s); dummy.updateMatrix();
     treeSnow.setMatrixAt(i, dummy.matrix);
   });
   dummy.rotation.set(0, 0, 0);
@@ -1281,14 +1299,10 @@ const lampLights = [];
 const IRON = kit.shiny('#2c313b');
 const LANTERN = new THREE.CylinderGeometry(.12, .09, .3, 6), LAMP_CAP = new THREE.ConeGeometry(.19, .16, 6);
 function lamp(x, z, y0, light) {
-  cyl(island, .13, .12, IRON, x, y0 + .06, z, 10);
-  cyl(island, .045, 1.95, IRON, x, y0 + 1.02, z, 8);
-  part(island, LANTERN, lampMat, x, y0 + 2.12, z, false);
-  part(island, LAMP_CAP, IRON, x, y0 + 2.34, z, false);
-  part(island, new THREE.SphereGeometry(.04, 8, 6), IRON, x, y0 + 2.45, z, false);
+  const at = fl.lanternPost(island, x, y0, z, lampMat);   // v3.21: a wooden post with a hanging lantern (was an iron street lamp)
   if (!light) return;
   const l = new THREE.PointLight('#ffd58a', 0, 10, 1.6);
-  l.position.set(x, y0 + 2.1, z);
+  l.position.copy(at);
   island.add(l); lampLights.push(l);
 }
 // Plaza flower planters at the corners, each with a lamp
@@ -1321,24 +1335,17 @@ RUNS.forEach(r => {
       rails.push([ex, top + .5, ez, dx], [ex, top + .28, ez, dx]);
     }
   }
-  const fenceMat = kit.shiny('#3f6b5f');
-  const postMesh = new THREE.InstancedMesh(kit.roundGeo(.05, .6, .05, .02), fenceMat, posts.length), railMesh = new THREE.InstancedMesh(kit.roundGeo(.05, .06, 1, .02), fenceMat, rails.length);
-  posts.forEach(([x, y, z], i) => { dummy.position.set(x, y + .3, z); dummy.scale.set(.05, .6, .05); dummy.updateMatrix(); postMesh.setMatrixAt(i, dummy.matrix); });
-  rails.forEach(([x, y, z, dx], i) => { dummy.position.set(x, y, z); dummy.rotation.set(0, dx ? 0 : Math.PI / 2, 0); dummy.scale.set(.05, .06, 1); dummy.updateMatrix(); railMesh.setMatrixAt(i, dummy.matrix); });
+  // v3.21: a rustic wooden fence (was green metal)
+  const fenceMat = new THREE.MeshStandardMaterial({ color: '#8a6745', roughness: .9, flatShading: true });
+  const postMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .07, 1, 5), fenceMat, posts.length), railMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), fenceMat, rails.length);
+  const fr = mulberry32(17);
+  posts.forEach(([x, y, z], i) => { dummy.position.set(x, y + .28, z); dummy.rotation.set((fr() - .5) * .12, fr() * 3, (fr() - .5) * .12); dummy.scale.set(1, .6, 1); dummy.updateMatrix(); postMesh.setMatrixAt(i, dummy.matrix); });
+  rails.forEach(([x, y, z, dx], i) => { dummy.position.set(x, y - .04, z); dummy.rotation.set((fr() - .5) * .08, dx ? 0 : Math.PI / 2, 0); dummy.scale.set(.05, .07, 1.02); dummy.updateMatrix(); railMesh.setMatrixAt(i, dummy.matrix); });
   dummy.rotation.set(0, 0, 0);
   postMesh.castShadow = railMesh.castShadow = true;
   island.add(postMesh, railMesh);
 
-  // Vines hanging down the walls that face the front (v3.9: every terrace)
-  const r = mulberry32(31);
-  for (let y = 1; y < MAP_H - 1; y++) for (let x = 1; x < MAP_W - 1; x++) {
-    const L = lvl[y][x];
-    if (!L || isStair(x, y) || isStair(x, y + 1) || lvl[y + 1][x] >= L || grid[y][x] === T.WATER || grid[y + 1][x] === T.WATER || r() > .3) continue;
-    const top = FLOOR_Y[L], drop = top - FLOOR_Y[lvl[y + 1][x]];
-    const len = Math.min(drop - .4, 1 + r() * 1.4), vx = WX(x + .2 + r() * .6), vz = WZ(y + 1) + .04;
-    box(island, .04, len, .04, '#3f7a3a', vx, top - .3 - len / 2, vz, false);
-    for (let k = 0; k < 5; k++) part(island, FLOWER_BALL, mat(k % 2 ? '#4f8f45' : '#5fa552'), vx + (k % 2 ? .06 : -.06), top - .4 - k * len / 5, vz + .02, false).scale.set(1.3, 1, .6);
-  }
+  // (v3.21: the vines on the concrete walls are gone — the cliffs are rock now)
 }
 
 // ── Waterfall: the stream on the upper deck pours over the edge into a pool ──
@@ -1361,19 +1368,19 @@ LIFTS.forEach(([x, y]) => {
   const top = FLOOR_Y[lvl[y - 1][x]], H = top + 2.6;
   const g = new THREE.Group(); g.position.set(WX(x + .5), 0, WZ(y + .5)); island.add(g);
   // yellow frame with a ring every metre; glass on the sides (front and back stay open to walk through)
-  [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]].forEach(([px, pz]) => box(g, .1, H, .1, '#ffd23f', px, H / 2, pz));
-  for (let b = 1; b < H; b++) [-.5, .5].forEach(px => box(g, .06, .06, 1.0, '#ffd23f', px, b, 0, false));
+  [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]].forEach(([px, pz]) => box(g, .1, H, .1, '#d6a243', px, H / 2, pz));
+  for (let b = 1; b < H; b++) [-.5, .5].forEach(px => box(g, .06, .06, 1.0, '#d6a243', px, b, 0, false));
   [-.5, .5].forEach(px => part(g, UNIT, glassMat, px, H / 2, 0, false).scale.set(.04, H, 1));
-  box(g, 1.25, .45, 1.25, '#3b4256', 0, H + .2, 0);
-  box(g, 1.35, .08, 1.35, '#ffd23f', 0, H - .02, 0);
-  const sign = emojiSprite('🛗', '#ffd23f', .9); sign.position.y = H + 1.0; g.add(sign);
+  box(g, 1.25, .45, 1.25, '#5b4130', 0, H + .2, 0);
+  box(g, 1.35, .08, 1.35, '#d6a243', 0, H - .02, 0);
+  const sign = emojiSprite('🛗', '#d6a243', .9); sign.position.y = H + 1.0; g.add(sign);
   const cabin = new THREE.Group(); g.add(cabin);
-  box(cabin, .92, .1, .92, '#4a4f63', 0, .03, 0);
-  box(cabin, .92, .08, .92, '#4a4f63', 0, 1.95, 0);
+  box(cabin, .92, .1, .92, '#5b4130', 0, .03, 0);
+  box(cabin, .92, .08, .92, '#5b4130', 0, 1.95, 0);
   part(cabin, UNIT, cabinLightMat, 0, 1.89, 0, false).scale.set(.4, .05, .4);
   [-.44, .44].forEach(px => {
     part(cabin, UNIT, glassMat, px, 1.0, 0, false).scale.set(.04, 1.8, .9);
-    [.44, -.44].forEach(pz => box(cabin, .06, 1.9, .06, '#ffd23f', px, 1.0, pz, false));
+    [.44, -.44].forEach(pz => box(cabin, .06, 1.9, .06, '#d6a243', px, 1.0, pz, false));
     box(cabin, .05, .05, .8, '#c0c6cf', px * .9, .85, 0, false);
   });
   const up = emojiSprite('⬆️', null, .5), down = emojiSprite('⬇️', null, .5);
@@ -1432,12 +1439,42 @@ function lightString(g, y, w = 2.9, d = 1.9) {
   });
 }
 
+// v3.21: every place is a fantasy-village building (fantasy-look.js F.house). v3.21.1: the user asked that EVERY house
+// has its own body AND its own roof — no two places share a body, no two share a roof style + colour.
+const HOUSE_STYLE = {
+  satit:    { body: 'twostorey',  roof: 'gable',       roofC: '#3f6fae', extras: ['cupola'] },
+  library:  { body: 'octagon',    roof: 'dome',        roofC: '#7a5cb8', extras: ['books'] },
+  sara:     { body: 'round',      roof: 'mushroom',    roofC: '#d9533f', wall: '#f6e6cf' },
+  chinese:  { body: 'pillared',   roof: 'tiered',      roofC: '#b8402f', extras: ['lanterns'] },
+  gravity:  { body: 'tower',      roof: 'spire',       roofC: '#2f3f7a', wall: '#d8d4cc', extras: ['star'] },
+  clock:    { body: 'sqtower',    roof: 'hip',         roofC: '#6d4fc0', extras: ['clock'] },
+  math:     { body: 'brick',      roof: 'saltbox',     roofC: '#e0873a', wall: '#b5654a', extras: ['chimney'] },
+  talk:     { body: 'open',       roof: 'canopy',      roofC: '#4f9a6a' },
+  coins:    { body: 'stone',      roof: 'mansard',     roofC: '#c9932a' },
+  shop:     { body: 'timber',     roof: 'jerkin',       roofC: '#3f6b5a', wall: '#f1e4c6', extras: ['awning'] },
+  farm:     { body: 'planks',     roof: 'gambrel',     roofC: '#5b4636', wall: '#9b4a32', extras: ['barndoor', 'hay'] },
+  robot:    { body: 'workshop',      roof: 'sawtooth',    roofC: '#6b7585', wall: '#7a6a62', extras: ['gears'] },
+  homework: { body: 'log',        roof: 'turf',        roofC: '#6c9f58' },
+  reward:   { body: 'keep',      roof: 'crenel',      roofC: '#c9932a', wall: '#b8b0a2' },
+  art:      { body: 'lshape',     roof: 'garden',         roofC: '#3f8f8a', wall: '#f2c9c9', extras: ['bigwindow'] },
+  electric: { body: 'mill',       roof: 'cone',        roofC: '#a8503a', extras: ['sails'] },
+  gears:    { body: 'stilts',     roof: 'steep',       roofC: '#d6a243', wall: '#8a6142', extras: ['wheel'] },
+  water:    { body: 'barrel',      roof: 'thatchround', roofC: '#d6a243', wall: '#9c7a55', extras: ['well'] },
+  weather:  { body: 'striped',      roof: 'onion',       roofC: '#3f8fa8', wall: '#a39d92', extras: ['vane'] },
+  sound:    { body: 'openround',  roof: 'bell',        roofC: '#c46a8a' },
+  puzzle:   { body: 'crooked',    roof: 'witch',       roofC: '#6a4fa8', wall: '#cdb8e0' },
+  body:     { body: 'townhouse',  roof: 'vault',       roofC: '#c9533f', wall: '#f6dcd2', extras: ['flowers'] },
+  english:  { body: 'balcony',  roof: 'twin',       roofC: '#2f5d8a', wall: '#dfe6ee', extras: ['chimney'] },
+  safety:   { body: 'stoneround', roof: 'leafcone',    roofC: '#4f8a4f', extras: ['sprouts'] },
+  lift:     { body: 'portal' },
+};
+function houseStyle(p) { return HOUSE_STYLE[p.id] || { body: 'timber', roof: 'gable' }; }
 const buildingGroups = [];
 function makeBuilding(p) {
   const g = new THREE.Group();
   g.position.set(WX(p.x + 1.5), FLOOR_Y[p.level], WZ(p.y + 1));
   const L = LOOKS[p.id] || {};
-  const { top, eave, keep, hands } = dio.house(g, p, Object.assign({ seed: p.x * 31 + p.y * 7, glass: winMat, lamp: lampMat }, L));
+  const { top, eave, keep, hands } = fl.house(g, p, Object.assign({ seed: p.x * 31 + p.y * 7, glass: winMat, lamp: lampMat }, houseStyle(p)));
   if (hands) clockHands.push(hands);
   (g.userData.spin || []).forEach(s => spinners.push(s));
   lightString(g, eave);
@@ -1468,7 +1505,7 @@ SPOTS.forEach(makeBuilding);
 {
   const propGroup = new THREE.Group(); island.add(propGroup);
   props.forEach((q, i) => {
-    const m = dio.prop(q.kind, i + 1);
+    const m = fl.prop(q.kind, i + 1);
     m.position.set(WX(q.x + .5), FLOOR_Y[lvl[q.y][q.x]], WZ(q.y + .5)); m.rotation.y = q.face;
     propGroup.add(m);
   });
@@ -1494,7 +1531,7 @@ SPOTS.forEach(makeBuilding);
   look.bake(poleGroup);
 }
 // A tuk-tuk drives along the road round the rim of the ground floor, there and back
-const tuk = { m: dio.prop('tuktuk', 2), u: 0, dir: 1 };
+const tuk = { m: fl.cart(), u: 0, dir: 1 };   // v3.21: a pony cart (was a tuk-tuk)
 const RING = new THREE.CurvePath();
 {
   const pts = [[.5, .5], [.5, MAP_H - .5], [MAP_W - .5, MAP_H - .5], [MAP_W - .5, .5], [1.6, .5]].map(([x, y]) => new THREE.Vector3(WX(x), 0, WZ(y)));
@@ -1502,6 +1539,7 @@ const RING = new THREE.CurvePath();
   island.add(tuk.m);
 }
 // ── v3.5 Sky train: a monorail on tall pillars round the rim of the island, 4 stations with glass lifts ──
+// v3.21: re-coloured as a wooden sky tram on stone pillars (cream cars, green + gold trim) to suit the fantasy look
 // v3.9: level all the way round (the terraces start well inside the rim)
 const trackH = () => 5.4;   // v3.9: the rim is all ground now, so the track stays level
 const BEAM_TOP = .23, CAR_FLOOR = .42, CAR_LEN = 3, CAR_GAP = 3.25;
@@ -1520,8 +1558,8 @@ const trackPt = s => TRACK.getPointAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_LEN
 const trackTan = s => TRACK.getTangentAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_LEN) / TRACK_LEN);
 {
   // the guideway: short straight pieces of one instanced beam, with a pale running strip on top
-  const N = Math.round(TRACK_LEN / .5), beam = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#d7d3cb', [1, .3], { bump: .5 }), N);
-  const strip = new THREE.InstancedMesh(UNIT, mat('#9aa3ad'), N), side = new THREE.InstancedMesh(UNIT, mat('#17a2a0'), N * 2);
+  const N = Math.round(TRACK_LEN / .5), beam = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#8a6142', [1, .3], { bump: .5 }), N);
+  const strip = new THREE.InstancedMesh(UNIT, mat('#5b4130'), N), side = new THREE.InstancedMesh(UNIT, mat('#3f6b5a'), N * 2);
   const p = new THREE.Vector3(), q = new THREE.Vector3(), off = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
     TRACK.getPointAt(i / N, p); TRACK.getPointAt((i + 1) / N, q);
@@ -1547,8 +1585,8 @@ const trackTan = s => TRACK.getTangentAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_
     if (Math.min(Math.abs(tx), Math.abs(tx - MAP_W), Math.abs(ty), Math.abs(ty - MAP_H)) > .4) continue;
     spots.push(p.clone());
   }
-  const col1 = new THREE.InstancedMesh(new THREE.CylinderGeometry(.14, .18, 1, 10), kit.surface('stone', '#cfcac0', [1, 1], { bump: .5 }), spots.length);
-  const cap = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#c4bfb5', [1, .3]), spots.length);
+  const col1 = new THREE.InstancedMesh(new THREE.CylinderGeometry(.14, .18, 1, 10), kit.surface('stone', '#a39d92', [1, 1], { bump: .5 }), spots.length);
+  const cap = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#8e8b84', [1, .3]), spots.length);
   spots.forEach((v, i) => {
     const bot = -.85, top = v.y - .2;
     dummy.position.set(v.x, (bot + top) / 2, v.z); dummy.scale.set(1, top - bot, 1); dummy.updateMatrix(); col1.setMatrixAt(i, dummy.matrix);
@@ -1575,27 +1613,27 @@ STATIONS.forEach(st => {
   g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(-inZ, inX); island.add(g);
   const towerX = Math.hypot(WX(tx + .5) - p.x, WZ(ty + .5) - p.z);   // tower centre, measured inward from the track
   st.g = g; st.towerX = towerX;
-  const P = st.pTop, teal = '#17a2a0';
+  const P = st.pTop, teal = '#3f6b5a';
   // platform slab with a yellow edge line
   const pw = towerX + .5 - .72;
-  box(g, pw, .22, 4.6, kit.surface('stone', '#e7e1d5', [2, 1]), .72 + pw / 2, P - .11, 0);
-  box(g, .1, .015, 4.6, '#ffc531', .8, P + .005, 0, false);
+  box(g, pw, .22, 4.6, kit.surface('stone', '#c4b08a', [2, 1]), .72 + pw / 2, P - .11, 0);
+  box(g, .1, .015, 4.6, '#d6a243', .8, P + .005, 0, false);
   box(g, pw, .12, 4.6, teal, .72 + pw / 2, P - .28, 0, false);
   // glass back wall (the lift opening is in the middle) and a canopy over the platform and the train
   [-1, 1].forEach(sd => part(g, UNIT, glassMat, towerX + .48, P + .55, sd * 1.55, false).scale.set(.04, 1.1, 1.5));
   [-2.15, 2.15].forEach(z => box(g, .1, 2.5, .1, teal, towerX + .42, P + 1.25, z));
   box(g, towerX + 1.6, .14, 5, kit.shiny(teal), (towerX - .9) / 2 + .1, P + 2.55, 0);
-  box(g, towerX + 1.7, .05, 5.1, kit.shiny('#ffc531'), (towerX - .9) / 2 + .1, P + 2.46, 0, false);
+  box(g, towerX + 1.7, .05, 5.1, kit.shiny('#d6a243'), (towerX - .9) / 2 + .1, P + 2.46, 0, false);
   part(g, UNIT, cabinLightMat, towerX * .5, P + 2.48, 0, false).scale.set(.18, .03, 3.6);
   // the glass lift shaft from the ground (tower tile) up to the platform
   const H = P - st.floor;
-  [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]].forEach(([dx, dz]) => box(g, .08, H, .08, '#ffd23f', towerX + dx, st.floor + H / 2, dz));
+  [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]].forEach(([dx, dz]) => box(g, .08, H, .08, '#d6a243', towerX + dx, st.floor + H / 2, dz));
   [-.47, .47].forEach(dz => part(g, UNIT, glassMat, towerX, st.floor + H / 2, dz, false).scale.set(.9, H, .04));
   part(g, UNIT, glassMat, towerX - .47, st.floor + (H - 1.1) / 2, 0, false).scale.set(.04, H - 1.1, .9);
   const cabin = new THREE.Group(); cabin.position.set(towerX, st.floor, 0); g.add(cabin);
-  box(cabin, .86, .08, .86, '#4a4f63', 0, .04, 0);
+  box(cabin, .86, .08, .86, '#5b4130', 0, .04, 0);
   part(cabin, UNIT, cabinLightMat, 0, 1.9, 0, false).scale.set(.5, .04, .5);
-  box(cabin, .86, .06, .86, '#4a4f63', 0, 1.95, 0, false);
+  box(cabin, .86, .06, .86, '#5b4130', 0, 1.95, 0, false);
   st.cabin = cabin; st.cabinY = 0;
   // sign + name above the canopy, a ring at the door
   const sign = emojiSprite('🚝', teal, 1.0); sign.position.set(towerX * .5, P + 3.35, 0); g.add(sign);
@@ -1621,7 +1659,7 @@ STATIONS.forEach(st => { st.stop = (st.s + CAR_GAP) % TRACK_LEN; });   // the mi
 // The train: 3 white cars with a yellow + teal stripe (the "Summer Line"); the middle one is where Summer rides
 const trainCars = [];
 {
-  const W = 1.3, L = CAR_LEN, white = kit.shiny('#f6f7f9'), teal = '#17a2a0', yel = '#ffc531';
+  const W = 1.3, L = CAR_LEN, white = kit.shiny('#efe1c2'), teal = '#3f6b5a', yel = '#d6a243';
   const nameMat = textMat('SUMMER LINE', teal);
   const nose = (g, dir) => {
     const z = dir * L / 2;
@@ -1632,8 +1670,8 @@ const trainCars = [];
   };
   for (let i = 0; i < 3; i++) {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.position.y = BEAM_TOP;
-    box(body, .9, .55, L * .8, '#3b4256', 0, -.12, 0);                     // the bogie hugging the beam
-    box(body, W, .12, L, '#2b2f36', 0, CAR_FLOOR - .06, 0);
+    box(body, .9, .55, L * .8, '#5b4130', 0, -.12, 0);                     // the bogie hugging the beam
+    box(body, W, .12, L, '#4a3a2e', 0, CAR_FLOOR - .06, 0);
     [-1, 1].forEach(sd => {
       box(body, .06, .62, L, white, sd * (W / 2 - .03), CAR_FLOOR + .25, 0);
       box(body, .065, .1, L, kit.shiny(yel), sd * (W / 2 - .02), CAR_FLOOR + .5, 0, false);
@@ -2813,7 +2851,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(.05, clock.getDelta()), time = clock.elapsedTime;
   update(dt, time);
   look.update(dt);
-  under.floaters.forEach(f => { f.g.position.y = f.y + Math.sin(performance.now() / 1400 + f.ph) * .35; f.g.rotation.y += dt * .08; });
+  fl.update(dt);
   renderer.render(scene, camera);
   updateOverlays();
 });
