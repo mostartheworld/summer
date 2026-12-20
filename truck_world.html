@@ -469,7 +469,7 @@ const myParts = () => Object.assign({ body: 'pickup', color: 'orange', wheel: 'b
 const partsOf = id => { const p = TL.PRESETS.find(q => q.id === id); return p ? p.parts : myParts(); };
 let pickId = saved.truckPick || 'rex';
 let T = TL.makeTruck(partsOf(pickId)); scene.add(T.g);
-function setTruck(id) { scene.remove(T.g); T = TL.makeTruck(partsOf(id)); scene.add(T.g); }
+function setTruck(id) { scene.remove(T.g); T = TL.makeTruck(partsOf(id)); T.g.position.set(car.x, car.y, car.z); T.g.rotation.set(0, car.h, 0); scene.add(T.g); }   // stand it where the truck is (even before the first drive)
 const car = { x: 0, z: 6, y: 0, vy: 0, h: Math.PI, v: 0, air: false, airT: 0, boost: 0, boostLeft: 3, tilt: 0, pitch: 0, roll: 0, flipped: 0, lastH: 0 };
 const CAR_R = 1.7;
 
@@ -704,7 +704,12 @@ const want = new THREE.Vector3(), tgt = new THREE.Vector3();
 function setCam(dt) {
   const port = innerWidth < innerHeight;
   let fov = port ? 50 : 40;
-  if (camMode === 'top') { tgt.set(car.x, car.y * .5, car.z); want.copy(tgt).add(camOff()); }
+  if (state === 'dress') {   // garage: circle slowly round the truck, aimed low so it sits above the parts tray
+    if (!T.size) { const bb = new THREE.Box3().setFromObject(T.g); T.size = bb.getSize(new THREE.Vector3()).length(); }
+    const a = car.h + 2.3 + performance.now() / 9000, dist = T.size * (port ? 2.6 : 2);
+    want.set(car.x + Math.sin(a) * dist, car.y + dist * .32, car.z + Math.cos(a) * dist);
+    tgt.set(car.x, car.y + T.size * (port ? -.05 : .02), car.z); fov = port ? 50 : 42;
+  } else if (camMode === 'top') { tgt.set(car.x, car.y * .5, car.z); want.copy(tgt).add(camOff()); }
   else {
     let d = car.h - camH; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     camH = camReady ? camH + d * Math.min(1, dt * 1.3) : car.h;   // v3.18: the view swings round slower (was 2.6)
@@ -816,7 +821,23 @@ stage.start((dt, t) => {
   window.__worldReady = true;
 });
 // ── SELECT YOUR TRUCK (v3.12): the same 20 trucks as the race, + MY TRUCK from the garage ──
-const ALL = () => TL.PRESETS.concat(fk.load().truck ? [TL.MY_TRUCK] : []);
+// MY TRUCK is always there: tap it to open the garage tray and build your own (v3.23)
+const ALL = () => TL.PRESETS.concat([TL.MY_TRUCK]);
+const BUILD_PARTS = TL.PARTS.filter(c => c.id !== 'track');   // the playground has its own maps, so no race-track tab
+let garage = null;
+function openGarage() {
+  state = 'dress'; $('sel').classList.remove('show'); hud.show(false); $('pads').classList.remove('show');
+  pickId = 'custom'; fk.write({ truckPick: 'custom' }); setTruck('custom'); camReady = false;
+  fk.caption('🔧 แต่งรถมอนสเตอร์ทรัคของเราเอง', 2400); fk.say("Let's build a monster truck!", '');
+  if (garage) { garage.show(true); return; }
+  const v = {}; BUILD_PARTS.forEach(c => { const id = myParts()[c.id]; if (TL.valid(c.id, id)) v[c.id] = id; });
+  garage = fk.chooser({
+    cats: BUILD_PARTS, value: v, doneText: '🏜️ ออกไปซิ่ง!',
+    onPick: (c, id, val) => { fk.write({ truck: Object.assign({}, fk.load().truck || {}, val) }); setTruck('custom'); delete thumbs.custom; },
+    onComplete: () => { kit.cheer(); fk.banner('🛻 รถพร้อมแล้ว!'); },
+    onDone: () => { delete thumbs.custom; camReady = false; drive(); },
+  });
+}
 const thumbs = {};
 function makeThumbs() {
   let R = null;
@@ -836,14 +857,16 @@ function makeThumbs() {
   if (R) { R.dispose(); R.forceContextLoss(); }
 }
 const bars = n => Array.from({ length: 10 }, (_, i) => `<i class="${i < n * 2 ? 'on' : ''}"></i>`).join('');
+const goText = $('selGo').textContent;
 function cursor(id, sayIt) {
   pickId = id; const f = ALL().find(q => q.id === id) || TL.PRESETS[0];
   document.querySelectorAll('#selGrid .card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
+  $('selGo').textContent = f.custom ? 'แต่งรถ 🔧' : goText;
   $('selImg').src = thumbs[id] || ''; $('selSp').innerHTML = bars(f.speed); $('selPw').innerHTML = bars(f.crush); $('selNt').innerHTML = bars(f.nitro);
-  if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(f.custom ? 'My truck!' : f.en, f.th); }
+  if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(f.custom ? 'Build your own truck!' : f.en, f.th); }
 }
 function showSelect() {
-  const was = state; state = 'select'; $('pads').classList.remove('show'); hud.show(false);
+  const was = state; state = 'select'; if (garage) garage.show(false); $('pads').classList.remove('show'); hud.show(false);
   makeThumbs();
   const grid = $('selGrid'); grid.innerHTML = '';
   if (!ALL().some(f => f.id === pickId)) pickId = 'rex';
@@ -860,6 +883,10 @@ function showSelect() {
 let firstRun = true;
 function choose() {
   if (state !== 'select') return;
+  if (pickId === 'custom') { openGarage(); return; }
+  drive();
+}
+function drive() {
   $('sel').classList.remove('show'); kit.tones([523, 784, 1047], .07, 'square', .08);
   fk.write({ truckPick: pickId }); setTruck(pickId);
   hud.show(true); $('pads').classList.add('show');
@@ -892,6 +919,7 @@ window.__yard = {
         const seen = hit ? hit.point.y : 0, phys = groundH(x, z), d = Math.abs(seen - phys); if (d > worst) { worst = d; at = { lz: +lz.toFixed(1), seen: +seen.toFixed(2), phys: +phys.toFixed(2), terr: +terrain(x, z).toFixed(2) }; } }
       out.push({ h: r.h, len: r.len, ang: +r.ang.toFixed(2), worst: +worst.toFixed(2), at }); }
     return out; },
+  garageCam: () => ({ size: T.size, tgt: [controls.target.x, controls.target.y, controls.target.z], cam: [camera.position.x, camera.position.y, camera.position.z], tg: [T.g.position.x, T.g.position.z] }),
   solids: () => SOLIDS.map(o => ({ x: o.x, z: o.z, r: o.r, rock: !!o.rock })), ponds: () => PONDS.map(p => ({ x: +p.x.toFixed(0), z: +p.z.toFixed(0), r: p.r, y: +p.y.toFixed(2) })),
   ramps: () => RAMPS.map(r => ({ x: r.x, z: r.z, ang: r.ang, len: r.len, w: r.w, h: r.h, back: r.back })),
   AREA, areas: () => AREA, camDir: () => { camera.getWorldDirection(camF); return [+camF.x.toFixed(2), +camF.z.toFixed(2)]; }, camPos: () => [camera.position.x, camera.position.z], soccer: () => ({ x: soccer.x, z: soccer.z }), start: () => { state = 'run'; }, showSelect, choose, cursor, pick: () => pickId, heading: () => car.h, joy,
