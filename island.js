@@ -1456,7 +1456,9 @@ function makeCabinet(p) {
 CABS.forEach(makeCabinet);
 
 // ── v3.1 game coins: big spinning gold tokens with a joystick on each face, bobbing over the path ──
+// v3.23: a bit bigger, and they glow through the rainbow slowly so they are easy to spot
 const coinMeshes = [];
+let coinEdge = null, coinFace = null;
 {
   const face = canvasMat(128, 128, (c, w) => {
     const gr = c.createRadialGradient(w * .4, w * .35, 4, w / 2, w / 2, w / 2); gr.addColorStop(0, '#fff3b0'); gr.addColorStop(.6, '#ffc93c'); gr.addColorStop(1, '#d99a12');
@@ -1465,15 +1467,15 @@ const coinMeshes = [];
     c.font = '60px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🕹️', w / 2, w / 2 + 4);
   });
   face.emissive = new THREE.Color('#ffffff'); face.emissiveMap = face.map; face.emissiveIntensity = .35;
-  const edge = kit.shiny('#e0a820');
-  const geo = new THREE.CylinderGeometry(.4, .4, .08, 32); geo.rotateX(Math.PI / 2);
+  const edge = kit.shiny('#e0a820').clone(); edge.emissive = new THREE.Color('#000000'); coinEdge = edge; coinFace = face;
+  const geo = new THREE.CylinderGeometry(.55, .55, .1, 40); geo.rotateX(Math.PI / 2);
   hunt.coins.forEach((c, i) => {
     if (c.got) return;
     const m = new THREE.Mesh(geo, [edge, face, face]); m.castShadow = true;
-    const y0 = FLOOR_Y[lvl[c.y][c.x]] + .7;
+    const y0 = FLOOR_Y[lvl[c.y][c.x]] + .85;
     m.position.set(WX(c.x + .5), y0, WZ(c.y + .5));
-    const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(.26, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .18, depthWrite: false }));
-    shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.set(m.position.x, y0 - .66, m.position.z);
+    const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(.36, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: .18, depthWrite: false }));
+    shadowDisc.rotation.x = -Math.PI / 2; shadowDisc.position.set(m.position.x, y0 - .81, m.position.z);
     island.add(m, shadowDisc);
     coinMeshes.push({ m, shadowDisc, c, y0, ph: i * 2.1 });
   });
@@ -2314,6 +2316,11 @@ function update(dt, time) {
   else if (!here && currentPlace) closeCard();
 
   // v3.1 hunt: spin the coins (walk through one to pick it up), bob the cabinets' signs, pulse their rings
+  if (coinMeshes.length) {   // slow rainbow: the hue goes round every ~16 s, the glow breathes every ~4 s
+    const hue = (time * .06) % 1, glow = .5 + .5 * Math.sin(time * 1.6);
+    coinFace.emissive.setHSL(hue, 1, .5); coinFace.emissiveIntensity = .25 + glow * .55;
+    coinEdge.color.setHSL(hue, .9, .55); coinEdge.emissive.setHSL(hue, 1, .35 * glow);
+  }
   for (let i = coinMeshes.length - 1; i >= 0; i--) {
     const k = coinMeshes[i];
     k.m.rotation.y += dt * 2.4; k.m.position.y = k.y0 + Math.sin(time * 2.5 + k.ph) * .12;
@@ -2622,6 +2629,8 @@ window.__island = {
   grid: () => grid.map((row, y) => row.map((t, x) => STATIONS.some(s => s.door.x === x && s.door.y === y) ? 'S' : '.~#=T+F^LEP'[t] || '?').join('')).join('\n'),
   hunt: () => ({ hunt: JSON.parse(JSON.stringify(hunt)), open: arcadeOpen(), card: currentPlace && currentPlace.id }),
   unreachable: () => SPOTS.concat(STATIONS, CABS).filter(p => !bfs(Math.floor(SPAWN.x), Math.floor(SPAWN.y), (x, y) => x === p.door.x && y === p.door.y, (x, y, fx, fy) => blocked(x, y) || !canStep(fx, fy, x, y))).map(p => p.id),
+  coins: () => coinMeshes.map(k => ({ x: k.c.x, y: k.c.y, p: k.m.getWorldPosition(new THREE.Vector3()).toArray(), r: k.m.geometry.parameters.radiusTop, glow: coinFace.emissive.getHexString(), edge: coinEdge.color.getHexString() })),   // debug: where the game coins float
+  look: (x, y, z, d = 6) => { controls.target.set(x, y, z); camera.position.set(x + d * .6, y + d * .45, z + d * .65); controls.update(); },
   orbit: (az, pol, dist) => { camera.position.setFromSpherical(new THREE.Spherical(dist, pol, az)).add(controls.target); controls.update(); },
   look: (x, y, dist = 16) => { controls.target.set(WX(x), groundY(x, y) + .8, WZ(y)); camera.position.set(WX(x) + dist * .55, groundY(x, y) + dist * .75, WZ(y) + dist * .8); player.x = x; player.y = y; },
 };
