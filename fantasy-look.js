@@ -398,6 +398,16 @@ window.FantasyLook = function (THREE, kit) {
       bx(g, .8, .5, .5, WOOD, 0, .52, -.2);
       return { r: 1.0, top: 1.57, open: true };
     },
+    slate(g, o) {   // a little schoolhouse with a chalkboard front: chalk dots joined by one chalk line — the one-line house
+      plinth(g, 2.5, 1.6, 19);
+      bx(g, 2.2, 1.3, 1.25, o.wall || PLASTER, 0, .92, 0); timber(g, 2.2, 1.3, 1.25, .27);
+      bx(g, 1.15, .82, .05, BEAM, -.38, 1.0, .64, false); bx(g, 1.02, .68, .06, '#2f4a3a', -.38, 1.0, .645, false);
+      const chalk = M('#f3efe2', { emissive: '#3a3a30' }), P = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1], [0, 2], [1, 2], [2, 2]], at = ([i, j]) => [-.72 + i * .34, 1.24 - j * .24];
+      for (let k = 1; k < P.length; k++) { const [x1, y1] = at(P[k - 1]), [x2, y2] = at(P[k]); add(g, new THREE.BoxGeometry(Math.hypot(x2 - x1, y2 - y1), .025, .02), chalk, (x1 + x2) / 2, (y1 + y2) / 2, .68, false).rotation.z = Math.atan2(y2 - y1, x2 - x1); }
+      P.forEach(c => { const [x, y] = at(c); add(g, new THREE.CylinderGeometry(.04, .04, .03, 10), chalk, x, y, .685, false).rotation.x = Math.PI / 2; });
+      door(g, .65, .64, .62); windowAt(g, o, .65, 1.25, .64, 0, .24, .2);
+      return { w: 2.2, d: 1.25, top: 1.57 };
+    },
   };
   // A roof sits on top of the body's shape and returns its own top
   const ROOFS = {
@@ -509,6 +519,15 @@ window.FantasyLook = function (THREE, kit) {
       [[b.r + .35, 0], [b.r + .05, .38], [b.r * .6, .72]].forEach(([r, y], i) => cone(g, r, .6, b.top + y - .05, shadeC(c, 1 + i * .08), 12, 0, b.cz || 0));
       const sp = add(g, new THREE.SphereGeometry(.14, 6, 4), '#7cb84e', .08, b.top + 1.4, (b.cz || 0)); sp.scale.set(1.4, .5, .7);
       return b.top + 1.45;
+    },
+    quill(g, b, c) {   // a low square roof with an inkpot on top and a big feather quill stuck in it
+      const w = b.w || 1.6, d = b.d || 1.2, geo = lumpy(new THREE.ConeGeometry(1, .75, 4, 2), 77, .04); geo.rotateY(Math.PI / 4);
+      add(g, geo, c, 0, b.top + .43, 0).scale.set(w * .8, 1, d * .85);
+      add(g, new THREE.CylinderGeometry(.2, .27, .32, 12), '#2a3550', 0, b.top + .85, 0); add(g, new THREE.TorusGeometry(.17, .045, 6, 14), '#3a4a70', 0, b.top + 1.02, 0).rotation.x = Math.PI / 2;
+      const q = new THREE.Group(); q.position.set(0, b.top + .95, 0); q.rotation.set(.15, 0, .38); g.add(q);
+      add(q, new THREE.CylinderGeometry(.015, .02, 1.3, 5), '#d8c9a8', 0, .6, 0);
+      const f = add(q, new THREE.SphereGeometry(.5, 10, 8), '#f4efe4', 0, .85, 0); f.scale.set(.24, 1, .05);
+      return b.top + 2.1;
     },
   };
   // Extras that make a house its own (a chimney, a cupola, sails…)
