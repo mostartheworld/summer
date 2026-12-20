@@ -478,6 +478,17 @@ window.NeonLook = function (THREE, kit) {
       [-.6, .6].forEach(x => glassAt(g, o, .35, .35, x, .9, Math.sqrt(1 - x * x * .8) * .95 - .02, x * -.7));
       return { w: 2.0, d: 2.0, top: 1.36, r: 1, sign: null };
     },
+    // 25 a dark block whose front is a glowing dot grid joined by ONE neon line — the one-line house
+    dotwall(g, o) {
+      base(g, 2.5, 1.7, o.neon);
+      bx(g, 2.2, 2.1, 1.3, o.wall, 0, 1.21, 0); bx(g, 2.3, .1, 1.4, o.trim, 0, 2.3, 0);
+      bx(g, 1.7, 1.25, .05, '#10131c', 0, 1.52, .67, false);
+      const P = [[0, 0], [1, 0], [2, 0], [2, 1], [1, 1], [0, 1], [0, 2], [1, 2], [2, 2]], at = ([i, j]) => [-.55 + i * .55, 1.97 - j * .44];
+      for (let k = 1; k < P.length; k++) { const [x1, y1] = at(P[k - 1]), [x2, y2] = at(P[k]); neon(g, Math.hypot(x2 - x1, y2 - y1), .035, .03, o.neon, (x1 + x2) / 2, (y1 + y2) / 2, .7).rotation.z = Math.atan2(y2 - y1, x2 - x1); }
+      P.forEach((c, k) => { const [x, y] = at(c); add(g, new THREE.CylinderGeometry(.075, .075, .04, 14), NM(k === 0 ? '#ff3fb4' : '#ffffff'), x, y, .71, false).rotation.x = Math.PI / 2; });
+      door(g, .55, .66, o.neon, .5); [-1, 1].forEach(sd => pipes(g, sd * 1.05, .2, 2.2, .5, '#5d6371', 1));
+      return { w: 2.2, d: 1.3, top: 2.35, sign: [.48, .66, -.45] };
+    },
   };
 
   // ROOFS: what stands on top (each returns how high the building now reaches)
@@ -530,6 +541,8 @@ window.NeonLook = function (THREE, kit) {
     deck(g, b, o) { bx(g, b.w * .8, .06, b.d * .7, '#8a6142', 0, b.top + .03, 0); [-.45, .45].forEach((x, i) => { cyl(g, .02, .02, .55, METAL, x, b.top + .3, 0, 4); add(g, new THREE.ConeGeometry(.35, .15, 8), i ? '#ff3fb4' : '#2ff3ff', x, b.top + .6, 0); }); neon(g, b.w * .8, .03, .03, o.neon, 0, b.top + .07, b.d * .35); return b.top + .7; },
     // a big glowing orb on a stand
     orb(g, b, o) { cyl(g, .15, .25, .3, PANEL, 0, b.top + .15, 0, 10); add(g, new THREE.SphereGeometry(.32, 16, 12), LM(o.neon), 0, b.top + .6, 0, false); add(g, new THREE.TorusGeometry(.4, .025, 6, 24), METAL, 0, b.top + .6, 0, false).rotation.x = 1.2; return b.top + .95; },
+    // a giant stylus pen leaning over the roof, its glowing tip drawing a line
+    stylus(g, b, o) { const p = new THREE.Group(); p.position.set(-.2, b.top + .06, .1); p.rotation.z = -.55; g.add(p); add(p, new THREE.ConeGeometry(.1, .28, 12), '#c9ced8', 0, .14, 0).rotation.x = Math.PI; add(p, new THREE.SphereGeometry(.05, 8, 6), NM(o.neon), 0, .01, 0, false); cyl(p, .1, .1, 1.1, o.trim, 0, .83, 0, 12); cyl(p, .104, .104, .07, NM(o.neon), 0, .45, 0, 12, false); cyl(p, .106, .106, .2, '#e8ecf2', 0, 1.3, 0, 12); neon(g, 1.0, .03, .05, o.neon, -.75, b.top + .03, .1); return b.top + 1.25; },
   };
 
   F.house = function (g, p, o = {}) {
