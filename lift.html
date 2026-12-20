@@ -119,9 +119,9 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.20"></script>
-<script src="news-kit.js?v=3.26"></script>
+<script src="news-kit.js?v=3.27"></script>
 <script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.25.1"></script>
+<script src="floor-kit.js?v=3.27"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -321,9 +321,13 @@ FLOORS.slice().reverse().forEach(f => {
   if (!open) b.classList.add('locked');
   b.onclick = () => {
     if (!open) {
+      // v3.27: find the 3 coins on the island — or take the shortcut: one grade-6 question
       kit.tones([330, 262], .1);
-      fk.caption('🔒 เก็บเหรียญเกม 🪙 บนเกาะให้ครบ 3 เหรียญก่อนนะ', 3200);
-      fk.say('Find three game coins on the island first, then the arcade opens!', 'เก็บเหรียญเกมบนเกาะให้ครบสามเหรียญก่อนนะ แล้วอาเขตจะเปิด');
+      fk.caption('🔒 เก็บเหรียญเกม 🪙 บนเกาะให้ครบ 3 เหรียญ หรือตอบโจทย์ทางลัด ป.6', 3200);
+      fk.hardGate(() => {
+        try { sessionStorage.setItem('summerWorld.arcadeShortcut', '1'); sessionStorage.setItem('summerWorld.arcadeOpen', '1'); } catch (e) {}
+        open = true; b.classList.remove('locked'); ride(f, b);
+      });
       return;
     }
     ride(f, b);

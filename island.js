@@ -386,7 +386,9 @@ const hunt = (() => {
   return h;
 })();
 const coinsGot = () => hunt.coins.filter(c => c.got).length;
-const arcadeOpen = () => coinsGot() >= 3;
+// v3.27: or the shortcut — a grade-6 question answered right (fk.hardGate) opens it too, for this visit
+const shortcutOpen = () => { try { return sessionStorage.getItem('summerWorld.arcadeShortcut') === '1'; } catch (e) { return false; } };
+const arcadeOpen = () => coinsGot() >= 3 || shortcutOpen();
 function saveHunt() {
   try {
     sessionStorage.setItem(HUNT_KEY, JSON.stringify(hunt));
@@ -1946,6 +1948,7 @@ function openCard(place) {
   cGo.href = place.href;
   cGo.textContent = place.cab ? '🕹️ เล่นเลย ▶' : locked ? `🔒 เหรียญ ${coinsGot()}/3` : place.gate ? '🛗 เข้าลิฟต์ ▶' : cGoText;
   cGo.classList.toggle('locked', locked);
+  cShort.style.display = locked ? '' : 'none';   // v3.27 the shortcut button sits under the locked lift button
   card.classList.add('show'); document.body.classList.add('card-open');
   speak(locked ? 'เก็บเหรียญเกมให้ครบสามเหรียญก่อนนะ ลิฟต์ถึงจะเปิด' : place.th);
 }
@@ -1965,6 +1968,18 @@ function enterPlace(place) {
   kit.fadeTo(place.href, 650);
 }
 cGo.addEventListener('click', e => { e.preventDefault(); if (currentPlace) enterPlace(currentPlace); });
+// v3.27 the Arcade shortcut: answer one grade-6 question instead of finding the 3 coins
+const cShort = document.createElement('button');
+cShort.className = 'btn'; cShort.id = 'cShort'; cShort.textContent = '🧮 ทางลัด: ตอบโจทย์ ป.6'; cShort.style.cssText = 'display:none;margin-top:8px;background:#7a5cff;color:#fff;border:none;cursor:pointer;width:100%';
+cGo.after(cShort);
+cShort.addEventListener('click', e => {
+  e.preventDefault(); const place = currentPlace;
+  fk.hardGate(() => {
+    try { sessionStorage.setItem('summerWorld.arcadeShortcut', '1'); sessionStorage.setItem('summerWorld.arcadeOpen', '1'); } catch (err) {}
+    refreshHunt(); if (place) openCard(place);
+    sayFor(player, 'ลิฟต์เปิดแล้ว ไปอาเขตกัน!');
+  });
+});
 
 // ── Stamp book ──
 const bookModal = document.getElementById('bookModal');

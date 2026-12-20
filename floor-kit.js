@@ -63,6 +63,30 @@
     return q;
   }
 
+  // v3.27 the Arcade SHORTCUT (the user: "a box to type the answer, but hard — grade 6"): one grade-6 question with a
+  // whole-number answer — order of operations, fraction / percent of a number, LCM / HCF, decimals, area, ratio, powers,
+  // a simple equation, an average. Answer it right and the Arcade opens, the same as finding the 3 coins.
+  function makeHard(last) {
+    const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), P = l => l[Math.floor(Math.random() * l.length)];
+    const gcd = (a, b) => b ? gcd(b, a % b) : a;
+    const kinds = [
+      () => { const e = R(3, 9), q = R(4, 12), b = R(4, 12), c = R(3, 9), a = R(10, 60), d = R(5, 30); const ans = a + b * c + q - d; return { t: `${a} + ${b} × ${c} + ${e * q} ÷ ${e} − ${d}`, ans }; },
+      () => { const d = P([3, 4, 5, 6, 8]), n = R(2, d - 1), k = R(6, 25); return { t: `${n}/${d} ของ ${d * k}`, ans: n * k }; },
+      () => { const pc = P([15, 25, 35, 45, 60, 75, 12, 8]), base = pc % 5 === 0 ? 20 * R(3, 30) : 25 * R(2, 16); return { t: `${pc}% ของ ${base}`, ans: pc * base / 100 }; },
+      () => { const g = R(2, 9), x = R(2, 7), y = R(2, 7); if (gcd(x, y) !== 1 || x === y) return null; return { t: `ค.ร.น. ของ ${g * x} และ ${g * y}`, ans: g * x * y }; },
+      () => { const g = R(4, 15), x = R(2, 9), y = R(2, 9); if (gcd(x, y) !== 1 || x === y) return null; return { t: `ห.ร.ม. ของ ${g * x} และ ${g * y}`, ans: g }; },
+      () => { const [a, b, ans] = P([[2.5, 16, 40], [1.25, 8, 10], [0.75, 24, 18], [3.5, 12, 42], [2.4, 15, 36], [1.5, 26, 39], [0.25, 96, 24], [4.5, 18, 81], [1.2, 35, 42], [0.6, 45, 27]]); return { t: `${a} × ${b}`, ans }; },
+      () => { const b = R(6, 24), h = 2 * R(3, 12); return { t: `สามเหลี่ยม ฐาน ${b} ซม. สูง ${h} ซม. พื้นที่กี่ ตร.ซม.?`, ans: b * h / 2, w: 1 }; },
+      () => { const x = R(2, 7), y = R(2, 8), k = R(4, 15); if (x === y) return null; return { t: `แบ่งลูกแก้ว ${(x + y) * k} ลูก เป็นอัตราส่วน ${x} : ${y} คนที่ได้มากกว่าได้กี่ลูก?`, ans: Math.max(x, y) * k, w: 1 }; },
+      () => { const a = P([2, 3, 4, 5]), m = a === 2 ? R(4, 7) : a === 3 ? R(3, 4) : 3, b = R(2, 9); return { t: `${a}<sup>${m}</sup> + ${b}<sup>2</sup>`, ans: a ** m + b * b }; },
+      () => { const a = R(3, 9), x = R(4, 15), b = R(5, 40), sub = Math.random() < .5; return { t: `${a}x ${sub ? '−' : '+'} ${b} = ${sub ? a * x - b : a * x + b} &nbsp;→&nbsp; x = ?`, ans: x, w: 1 }; },
+      () => { const n = 4, mean = R(20, 80), xs = []; let sum = 0; for (let i = 0; i < n - 1; i++) { const v = mean + R(-15, 15); xs.push(v); sum += v; } const lastV = mean * n - sum; if (lastV < 1) return null; xs.push(lastV); return { t: `ค่าเฉลี่ยของ ${xs.join(', ')}`, ans: mean }; },
+    ];
+    let q; do q = P(kinds)(); while (!q || q.ans < 0 || q.ans > 9999 || (last && last.t === q.t));
+    return q;
+  }
+  window.makeHardSum = makeHard;
+
   window.FloorKit = function (kit) {
     const fk = { load, write, el, pick, makeSum, COLORS: window.FLOOR_COLORS };
     fk.colorOf = (id, fallback = '#c9ced6') => (fk.COLORS.find(c => c.id === id) || { color: fallback }).color;
@@ -102,6 +126,52 @@
       return b;
     };
 
+
+    // ── v3.27 the Arcade shortcut: a hard question (grade 6) in a card over the page; onPass when it is right ──
+    fk.hardGate = function (onPass, onClose) {
+      if (document.querySelector('.f-hard')) return;
+      if (!document.getElementById('fHardCss')) { const st = el('style'); st.id = 'fHardCss'; st.textContent = `
+        .f-hard { position: fixed; inset: 0; z-index: 90; background: rgba(20,16,50,.55); display: flex; align-items: center; justify-content: center; font-family: 'Noto Sans Thai', Fredoka, sans-serif; touch-action: none; }
+        .f-hard .bx { background: #fffaf0; color: #3a2a1a; width: min(94vw, 420px); border-radius: 26px; padding: 16px 16px 14px; box-shadow: 0 10px 0 #e6d6b4, 0 20px 40px rgba(0,0,0,.3); text-align: center; animation: fHardPop .35s cubic-bezier(.3,1.6,.6,1); }
+        @keyframes fHardPop { from { transform: scale(.8); opacity: 0; } }
+        .f-hard h2 { margin: 0; font-size: 21px; } .f-hard .tip { font-size: 14px; opacity: .7; margin: 2px 0 8px; }
+        .f-hard .q { background: #fff; border: 3px solid #f0dcb0; border-radius: 18px; padding: 12px 10px; font: 700 24px Fredoka, 'Noto Sans Thai', sans-serif; line-height: 1.35; min-height: 64px; display: flex; align-items: center; justify-content: center; }
+        .f-hard .ans { margin: 10px auto 8px; width: 170px; height: 54px; border: 3px dashed #e0a400; border-radius: 16px; font: 700 30px Fredoka, sans-serif; display: flex; align-items: center; justify-content: center; background: #fff; }
+        .f-hard.wrong .ans { animation: fHardShake .12s linear 3; border-color: #e4574f; } @keyframes fHardShake { 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+        .f-hard.ok .ans { border-style: solid; border-color: #2fb36a; background: #e3f8ea; color: #1f8a4f; }
+        .f-hard .keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .f-hard .keys button, .f-hard .row button { border: none; border-radius: 14px; padding: 11px 0; font: 700 22px Fredoka, 'Noto Sans Thai', sans-serif; background: #fff1d0; color: #3a2a1a; box-shadow: 0 4px 0 #e6d6b4; cursor: pointer; touch-action: manipulation; }
+        .f-hard .keys button:active, .f-hard .row button:active { transform: translateY(3px); box-shadow: 0 1px 0 #e6d6b4; }
+        .f-hard .keys .go { background: #2fb36a; color: #fff; box-shadow: 0 4px 0 #1f8a4f; }
+        .f-hard .row { display: flex; gap: 8px; margin-top: 9px; } .f-hard .row button { flex: 1; font-size: 15px; padding: 9px 0; }`; document.head.appendChild(st); }
+      let q = makeHard(), typed = '', done = false, miss = 0;
+      const g = el('div', 'f-hard', `<div class="bx"><h2>🧮 ทางลัดเข้าอาเขต</h2><div class="tip">โจทย์ระดับ ป.6 · ตอบถูกแล้วลิฟต์ไปอาเขตเปิดเลย</div>
+        <div class="q"></div><div class="ans">?</div><div class="keys"></div>
+        <div class="row"><button class="nw">🔄 ข้อใหม่</button><button class="cl">✖ ปิด · ไปเก็บ 🪙 แทน</button></div></div>`);
+      document.body.appendChild(g);
+      const $ = c => g.querySelector(c), show = () => { $('.q').innerHTML = q.t + (q.w ? '' : ' = ?'); $('.ans').textContent = typed || '?'; };
+      const close = () => { g.remove(); removeEventListener('keydown', onKey, true); if (onClose && !done) onClose(); };
+      const type = d => { if (done || typed.length >= 4) return; typed = (typed === '0' ? '' : typed) + d; show(); kit.tones([520 + d * 30], .05, 'triangle', .12); };
+      const del = () => { if (done) return; typed = typed.slice(0, -1); show(); };
+      const submit = () => {
+        if (done || !typed) return;
+        if (+typed === q.ans) {
+          done = true; g.classList.add('ok'); $('.tip').textContent = '✅ ถูกต้อง! เก่งมาก อาเขตเปิดแล้ว'; kit.cheer(); fk.say('Correct! The arcade is open!', '');
+          setTimeout(() => { close(); onPass(); }, 1200);
+        } else {
+          miss++; typed = ''; g.classList.remove('wrong'); void g.offsetWidth; g.classList.add('wrong'); kit.tones([300, 260], .12);
+          if (miss >= 2) { miss = 0; q = makeHard(q); $('.tip').textContent = 'ยังไม่ถูก ลองข้อใหม่นะ 💪'; } else $('.tip').textContent = 'ยังไม่ถูก ลองคิดอีกทีนะ 💪';
+          show();
+        }
+      };
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].forEach(k => { const b = el('button', k === '✓' ? 'go' : '', String(k)); b.onclick = () => k === '⌫' ? del() : k === '✓' ? submit() : type(k); $('.keys').appendChild(b); });
+      $('.nw').onclick = () => { if (done) return; q = makeHard(q); typed = ''; miss = 0; $('.tip').textContent = 'โจทย์ระดับ ป.6 · ตอบถูกแล้วลิฟต์ไปอาเขตเปิดเลย'; show(); kit.tones([600], .05); };
+      $('.cl').onclick = close;
+      const onKey = e => { if (/^[0-9]$/.test(e.key)) type(+e.key); else if (e.key === 'Backspace') del(); else if (e.key === 'Enter') submit(); else if (e.key === 'Escape') close(); else return; e.preventDefault(); e.stopImmediatePropagation(); };
+      addEventListener('keydown', onKey, true);
+      show(); fk.say('Solve this to open the arcade!', '');
+      return (window.__hardGate = { answer: () => q.ans, question: () => q.t });   // (test hook)
+    };
     // ── Best scores ──
     fk.best = id => (load().best || {})[id] || 0;
     fk.saveBest = function (id, value) {            // returns true when it's a new record
