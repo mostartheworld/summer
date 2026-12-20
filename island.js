@@ -18,11 +18,16 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
-import './neon-look.js?v=3.24';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
-const fl = window.NeonLook(THREE, kit);   // v3.24 cyberpunk neon city look: wet streets, concrete terraces, harbour, neon buildings + skyline (neon-look.js)
+// v3.24 themes: 'neon' = the cyberpunk city (default, neon-look.js) · 'fantasy' = the v3.21 painted village (fantasy-look.js), kept
+// as a spare. The 🎨 sky button swaps them (saved in localStorage) and reloads the page. Everything that looks different
+// branches on NEON; the layout, rides and games are the same in both.
+const THEME = (() => { try { return localStorage.getItem('summerWorld.theme') === 'fantasy' ? 'fantasy' : 'neon'; } catch (e) { return 'neon'; } })();
+const NEON = THEME === 'neon';
+await import(NEON ? './neon-look.js?v=3.24' : './fantasy-look.js?v=3.24');
+const fl = NEON ? window.NeonLook(THREE, kit) : window.FantasyLook(THREE, kit);
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
 const MAP_W = 68, MAP_H = 56;   // v3.8: bigger again (v3.5 was 56×46, before that 40×33)
@@ -426,7 +431,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 kit.skyEnv(renderer, scene, '#9fd0ff', '#fff4e0', '#6f7f55');   // soft sky reflections on glass, water and paint
-scene.fog = new THREE.Fog(0xf8dc95, 90, 245);   // v3.24 further out so the skyline across the harbour shows
+scene.fog = NEON ? new THREE.Fog(0xf8dc95, 90, 245) : new THREE.Fog(0xf8dc95, 75, 165);   // neon: further out so the skyline across the harbour shows
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 300);
 
 const controls = new OrbitControls(camera, canvas);
@@ -505,7 +510,7 @@ scene.add(island);
 const SEA_Y = -.32, COAST = 7;   // sea level; how many tiles of beach + sea floor the terrain reaches past the map
 const sea = fl.sea(240, { w: MAP_W, d: MAP_H }); sea.position.y = SEA_Y; scene.add(sea);
 // v3.24: the big city round the harbour — towers with lit windows, billboards, flying cars (neon-look.js)
-const city = fl.skyline({ r0: 92, r1: 138, n: small ? 48 : 72 }); scene.add(city.group);   // beyond the camera's reach (maxDistance 70)
+if (NEON) scene.add(fl.skyline({ r0: 92, r1: 138, n: small ? 48 : 72 }).group);   // beyond the camera's reach (maxDistance 70)
 
 // Ground: earth blocks under every tile (their sides show at the island's edge), covered by one painted
 // surface per floor — grass with soft patches, worn dirt paths, stone plaza, sandy lake shore, soft shade under trees
@@ -518,7 +523,7 @@ const isWayTile = (x, y) => inMap(x, y) && [T.PATH, T.PLAZA, T.FOUNTAIN, T.STAIR
 // v3.24: one painted picture for the whole island + quay (neon city): dark street tiles, lit grey walkways, a hex-tiled
 // square, concrete quay round the edge. A second, half-size picture is the glow map: neon lines along every walkway,
 // a pink ring round the square, cyan rims on the water — they light up at night. Coordinates: tile + COAST.
-function paintGround() {
+function paintGroundNeon() {
   const PX = small ? 20 : 28, CW = MAP_W + COAST * 2, CH = MAP_H + COAST * 2, W = CW * PX, H = CH * PX;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const gc = document.createElement('canvas'); gc.width = W / 2; gc.height = H / 2;
@@ -617,6 +622,91 @@ function paintGround() {
   const glowTex = new THREE.CanvasTexture(gc); glowTex.colorSpace = THREE.SRGBColorSpace;
   return { tex, glow: glowTex };
 }
+// v3.21: one painted picture for the whole island + beach (was one per floor): soft teal-green grass with brush
+// flecks and white flower patches, curvy cream dirt paths, cobbled square, sandy shores. Coordinates: tile + COAST.
+function paintGroundFantasy() {
+  const PX = small ? 20 : 28, CW = MAP_W + COAST * 2, CH = MAP_H + COAST * 2, W = CW * PX, H = CH * PX;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), r = mulberry32(100), P = fl.PAL;
+  const X = u => (u + COAST) * PX, Y = v => (v + COAST) * PX;
+  const blob = (x, y, rad, rgba) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, rgba); gr.addColorStop(1, rgba.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+  const dot = (x, y, rad, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
+  // sea floor and beach, from the real terrain height
+  g.fillStyle = '#5c9fa6'; g.fillRect(0, 0, W, H);
+  const Q = .25;
+  for (let v = -COAST; v < MAP_H + COAST; v += Q) for (let u = -COAST; u < MAP_W + COAST; u += Q) {
+    if (inMap(Math.floor(u), Math.floor(v))) continue;
+    const h = terrainH(u + Q / 2, v + Q / 2), k = r() * 10;
+    g.fillStyle = h > SEA_Y + .06 ? `rgb(${232 + k},${214 + k},${160 + k})` : h > SEA_Y - .12 ? `rgb(${200 + k},${184 + k},${132 + k})` : h > SEA_Y - .6 ? `rgb(${120 + k},${178 + k},${170 + k})` : `rgb(${80 + k},${140 + k},${160 + k})`;
+    g.fillRect(X(u), Y(v), Q * PX + 1, Q * PX + 1);
+  }
+  // grass over the whole map
+  g.fillStyle = P.grass; g.fillRect(X(0), Y(0), MAP_W * PX, MAP_H * PX);
+  g.save(); g.beginPath(); g.rect(X(0), Y(0), MAP_W * PX, MAP_H * PX); g.clip();
+  for (let i = 0; i < MAP_W * MAP_H * .25; i++) {
+    const k = r();
+    blob(X(r() * MAP_W), Y(r() * MAP_H), PX * (1 + r() * 2.5), k < .3 ? 'rgba(95,154,128,.35)' : k < .6 ? 'rgba(160,196,122,.3)' : 'rgba(80,128,84,.25)');
+  }
+  // brush flecks: short strokes in light and dark greens
+  g.lineCap = 'round';
+  for (let i = 0; i < MAP_W * MAP_H * (small ? 8 : 14); i++) {
+    const x = X(r() * MAP_W), y = Y(r() * MAP_H), a = -1.2 + r() * .5, l = PX * (.08 + r() * .12), k = r();
+    g.strokeStyle = k < .45 ? 'rgba(168,204,128,.55)' : k < .85 ? 'rgba(78,124,82,.45)' : 'rgba(110,170,150,.5)';
+    g.lineWidth = PX * (.04 + r() * .04); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+  }
+  // soft shade under the trees
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE) blob(X(x + .5), Y(y + .6), PX * .7, 'rgba(30,60,40,.35)');
+  // white and lilac flower patches on the lawns
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (grid[y][x] !== T.GRASS || r() > .12) continue;
+    const cx = X(x + r()), cy = Y(y + r()), col = r() < .75 ? 'rgba(250,248,236,.95)' : 'rgba(200,180,240,.95)';
+    for (let k = 0; k < 9; k++) dot(cx + (r() - .5) * PX * .7, cy + (r() - .5) * PX * .45, PX * (.03 + r() * .03), col);
+  }
+  // house lots: a soft patch of packed earth
+  SPOTS.forEach(p => { for (let k = 0; k < 14; k++) dot(X(p.x + .3 + r() * 2.4), Y(p.y + .3 + r() * 1.5), PX * (.45 + r() * .25), 'rgba(214,193,148,.55)'); });
+  // dirt paths and the rim road: overlapping wobbly dabs → organic edges
+  const walk = t => t === T.PATH || t === T.EDGE || t === T.STAIR || t === T.LIFT;
+  const segs = [];
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    if (!walk(grid[y][x])) continue;
+    segs.push([x, y, x, y]);
+    for (const [dx, dy] of [[1, 0], [0, 1]]) if (inMap(x + dx, y + dy) && walk(grid[y + dy][x + dx])) segs.push([x, y, x + dx, y + dy]);
+  }
+  const dab = (rad, col, jit) => segs.forEach(([x1, y1, x2, y2]) => {
+    const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / .18));
+    for (let i = 0; i <= n; i++) { const t = i / n; dot(X(x1 + .5 + (x2 - x1) * t + (r() - .5) * jit), Y(y1 + .5 + (y2 - y1) * t + (r() - .5) * jit), PX * rad * (.85 + r() * .3), col); }
+  });
+  dab(.5, 'rgba(120,150,96,.5)', .14);   // a darker grass fringe
+  dab(.44, P.pathEdge, .1);
+  dab(.37, P.path, .08);
+  segs.forEach(([x, y]) => { if (r() < .5) for (let k = 0; k < 3; k++) dot(X(x + .2 + r() * .6), Y(y + .2 + r() * .6), PX * (.025 + r() * .03), r() < .5 ? 'rgba(170,146,104,.6)' : 'rgba(255,248,226,.7)'); });
+  // town square: rounded cobbles
+  {
+    const x0 = X(PLAZA.x), y0 = Y(PLAZA.y), w = PLAZA.w * PX, h = PLAZA.h * PX;
+    g.fillStyle = '#b8a888'; g.beginPath(); g.roundRect(x0, y0, w, h, PX * .8); g.fill();
+    const S = PX * .26;
+    for (let y = y0 + S / 2; y < y0 + h; y += S) for (let x = x0 + S / 2 + (Math.round((y - y0) / S) % 2) * S / 2; x < x0 + w; x += S) {
+      const k = r() * 22; g.fillStyle = `rgb(${212 + k},${200 + k},${176 + k})`;
+      g.beginPath(); g.ellipse(x, y, S * .44, S * .4, r() * 3, 0, 7); g.fill();
+    }
+    g.lineWidth = PX * .14; g.strokeStyle = '#efe3c6'; g.beginPath(); g.arc(X(FOUNTAIN.x + .5), Y(FOUNTAIN.y + .5), PX * 1.15, 0, 7); g.stroke();
+  }
+  // ponds and the stream: sandy shore, teal bed
+  waterAreas.forEach(a => {
+    if (a.lake) {
+      g.fillStyle = P.sand; g.beginPath(); g.ellipse(X(a.cx), Y(a.cy), (a.rx + .45) * PX, (a.ry + .45) * PX, 0, 0, 7); g.fill();
+      const gr = g.createRadialGradient(X(a.cx), Y(a.cy), 0, X(a.cx), Y(a.cy), (a.rx + .1) * PX);
+      gr.addColorStop(0, '#1f5f78'); gr.addColorStop(.75, '#3f8aa0'); gr.addColorStop(1, '#8cbfb0');
+      g.save(); g.translate(X(a.cx), Y(a.cy)); g.scale(1, (a.ry + .1) / (a.rx + .1)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, (a.rx + .1) * PX, 0, 7); g.fill(); g.restore();
+    } else {
+      g.fillStyle = P.sand; g.beginPath(); g.roundRect(X(a.x0) - PX * .2, Y(a.y0) - PX * .2, a.w * PX + PX * .4, a.h * PX + PX * .4, PX * .4); g.fill();
+      g.fillStyle = '#2f748c'; g.beginPath(); g.roundRect(X(a.x0) + 2, Y(a.y0) + 2, a.w * PX - 4, a.h * PX - 4, PX * .3); g.fill();
+    }
+  });
+  g.restore();
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return { tex, glow: null };
+}
 // Water areas: the lake is a smooth oval; the stream and the pool are rectangles (worked out from the grid)
 const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.rx - .1, ry: LAKE.ry - .1 }];
 {
@@ -665,7 +755,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     return h - dip(u, v) * .38;
   };
   const ground = fl.terrain({ x0: WX(-COAST), z0: WZ(-COAST), w: MAP_W + COAST * 2, d: MAP_H + COAST * 2, res: small ? 3 : 4,
-    height: (wx, wz) => terrainH(wx + MAP_W / 2, wz + MAP_H / 2), ...(() => { const pg = paintGround(); return { map: pg.tex, glow: pg.glow }; })() });
+    height: (wx, wz) => terrainH(wx + MAP_W / 2, wz + MAP_H / 2), ...(() => { const pg = NEON ? paintGroundNeon() : paintGroundFantasy(); return { map: pg.tex, glow: pg.glow }; })() });
   island.add(ground);
   groundMeshes.push(ground);
   snowCover = new THREE.Mesh(ground.geometry, snowMat);
@@ -689,7 +779,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     else if (side < MAP_W * 2 + MAP_H) { v = side - MAP_W * 2; u = -1.2 - rr() * 3.5; } else { v = side - MAP_W * 2 - MAP_H; u = MAP_W + 1.2 + rr() * 3.5; }
     rocks.push([u, v, .35 + rr() * .9, -1]);
   }
-  const ROCK_TINT = ['#8a8f9e', '#6f7484', '#9aa1ae', '#e8742a', '#3f8cff'];   // concrete blocks + a few painted crates
+  const ROCK_TINT = NEON ? ['#8a8f9e', '#6f7484', '#9aa1ae', '#e8742a', '#3f8cff'] : ['#a1978a', '#8d857a', '#b3a998', '#978c7c', '#7f7a72'];   // neon: concrete blocks + a few painted crates
   const boulders = new THREE.InstancedMesh(fl.rock, fl.rockMat, rocks.length);
   rocks.forEach(([u, v, s, L], i) => {
     const y = L >= 0 ? FLOOR_Y[L] : terrainH(u, v);
@@ -706,14 +796,14 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
   const reeds = new THREE.InstancedMesh(fl.reed, fl.reedMat, reedAt.length);
   reedAt.forEach(([u, v], i) => {
     dummy.position.set(WX(u), terrainH(u, v), WZ(v)); dummy.rotation.set(0, rr() * 6.3, 0); dummy.scale.setScalar(.8 + rr() * .6); dummy.updateMatrix();
-    reeds.setMatrixAt(i, dummy.matrix); reeds.setColorAt(i, col.set(fl.NEON[Math.floor(rr() * 4)]));
+    reeds.setMatrixAt(i, dummy.matrix); reeds.setColorAt(i, col.set(NEON ? fl.NEON[Math.floor(rr() * 4)] : rr() > .5 ? '#d9c79a' : '#c9b98a'));
   });
   dummy.rotation.set(0, 0, 0);
   island.add(reeds);
 
   // Stairs: 4 stone steps per tile, rising towards the back
   // v3.8: a stairway may be several tiles long (the steep ones up to the deck): 4 steps per tile, each a solid block down to the floor
-  const steps = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#a9b0bf', [1, .3]), STAIRS.length * 4);   // v3.24 grey steel-and-concrete steps
+  const steps = new THREE.InstancedMesh(UNIT, kit.surface('stone', NEON ? '#a9b0bf' : '#ffffff', [1, .3]), STAIRS.length * 4);   // neon: grey steel-and-concrete steps
   steps.receiveShadow = steps.castShadow = true;
   STAIRS.forEach(([x, y], i) => {
     const r = runAt(x, y), lo = FLOOR_Y[r.lo], hi = FLOOR_Y[r.hi], n = r.len * 4, [cx, cy] = r.c;
@@ -770,8 +860,8 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
 }
 
 // Trees: round leafy crowns (3 shapes), pines, a few autumn and blossom trees — all instanced (+ snow caps for snowy days)
-// v3.24 neon-city trees — light pylons, glowing blossom trees, antenna trees, planter boxes (neon-look.js; was fantasy trees)
-const TREE_TINTS = { green: fl.PAL.round, autumn: fl.PAL.autumn, blossom: ['#ff5fc8', '#ff8ad8'], pine: fl.PAL.pine, bush: fl.PAL.bush };
+// trees from the look file — neon: light pylons, glowing blossom trees, antenna trees, planters · fantasy: poplars, round trees, pines, bushes
+const TREE_TINTS = { green: fl.PAL.round, autumn: fl.PAL.autumn, blossom: NEON ? ['#ff5fc8', '#ff8ad8'] : ['#f0b9c9', '#eaa6bb'], pine: fl.PAL.pine, bush: fl.PAL.bush };
 let treeSnow;
 {
   const trees = [];
@@ -812,7 +902,7 @@ let treeSnow;
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE) lawn.push([x, y]);   // only under the trees (v3.1: fewer, calmer)
   const per = small ? 1 : 2, tr = mulberry32(55);
   const tufts = new THREE.InstancedMesh(look.tuft, look.tuftMat, lawn.length * per);
-  const TUFT = ['#3fbfa0', '#4fd18a', '#2f9f8a', '#5fe0b0'];
+  const TUFT = NEON ? ['#3fbfa0', '#4fd18a', '#2f9f8a', '#5fe0b0'] : ['#6aa845', '#7cb84e', '#5d9a3e', '#8cbf55'];
   let ti = 0;
   lawn.forEach(([x, y]) => {
     for (let k = 0; k < per; k++) {
@@ -849,7 +939,7 @@ const LANTERN = new THREE.CylinderGeometry(.12, .09, .3, 6), LAMP_CAP = new THRE
 function lamp(x, z, y0, light) {
   const at = fl.lanternPost(island, x, y0, z, lampMat);   // v3.21: a wooden post with a hanging lantern (was an iron street lamp)
   if (!light) return;
-  const l = new THREE.PointLight('#d98bff', 0, 10, 1.6);
+  const l = new THREE.PointLight(NEON ? '#d98bff' : '#ffd58a', 0, 10, 1.6);
   l.position.copy(at);
   island.add(l); lampLights.push(l);
 }
@@ -883,8 +973,8 @@ RUNS.forEach(r => {
       rails.push([ex, top + .5, ez, dx], [ex, top + .28, ez, dx]);
     }
   }
-  // v3.24: a steel railing whose top rail is a neon tube (was a rustic wooden fence)
-  const fenceMat = new THREE.MeshStandardMaterial({ color: '#5d6371', roughness: .4, metalness: .6, flatShading: true });
+  // neon: a steel railing whose top rail is a neon tube · fantasy: a rustic wooden fence
+  const fenceMat = NEON ? new THREE.MeshStandardMaterial({ color: '#5d6371', roughness: .4, metalness: .6, flatShading: true }) : new THREE.MeshStandardMaterial({ color: '#8a6745', roughness: .9, flatShading: true });
   const postMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .07, 1, 5), fenceMat, posts.length), railMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), fenceMat, rails.length);
   const fr = mulberry32(17);
   posts.forEach(([x, y, z], i) => { dummy.position.set(x, y + .28, z); dummy.rotation.set((fr() - .5) * .12, fr() * 3, (fr() - .5) * .12); dummy.scale.set(1, .6, 1); dummy.updateMatrix(); postMesh.setMatrixAt(i, dummy.matrix); });
@@ -892,9 +982,11 @@ RUNS.forEach(r => {
   dummy.rotation.set(0, 0, 0);
   postMesh.castShadow = railMesh.castShadow = true;
   island.add(postMesh, railMesh);
+  if (NEON) {
   const neonRail = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), fl.neonMat('#2ff3ff'), rails.length / 2);   // the upper rail glows
   rails.filter((_, i) => i % 2 === 0).forEach(([x, y, z, dx], i) => { dummy.position.set(x, y + .02, z); dummy.rotation.set(0, dx ? 0 : Math.PI / 2, 0); dummy.scale.set(.035, .035, 1.0); dummy.updateMatrix(); neonRail.setMatrixAt(i, dummy.matrix); });
   dummy.rotation.set(0, 0, 0); island.add(neonRail);
+  }
 
   // (v3.21: the vines on the concrete walls are gone — the cliffs are rock now)
 }
@@ -912,7 +1004,7 @@ const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStan
 }
 // v3.22 the river: a waterfall off each floor, mossy rocks round the spring, and a little wooden bridge at each street
 {
-  const rockMat = kit.surface('stone', '#6f7484');   // v3.24 concrete blocks (were rocks)
+  const rockMat = NEON ? kit.surface('stone', '#6f7484') : kit.surface('rock', '#9aa0a6');   // neon: concrete blocks
   RIVER.falls.forEach(row => {
     const hi = FLOOR_Y[lvl[row][RIVER.x]], lo = FLOOR_Y[lvl[row + 1][RIVER.x]], x0 = WX(RIVER.x + 1), z0 = WZ(row + 1), hgt = hi - lo + .04;
     const sheet = part(island, new THREE.PlaneGeometry(1, 1), look.fallMat(), x0, lo + hgt / 2, z0 + .1, false);
@@ -923,6 +1015,7 @@ const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStan
   });
   const top = FLOOR_Y[lvl[RIVER.y0][RIVER.x]];
   [[-.75, .15], [.7, .05], [0, -.15], [-1.2, .6], [1.2, .7]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.28, 0), rockMat, WX(RIVER.x + 1) + dx, top + .06, WZ(RIVER.y0) + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring
+  if (NEON) {
   // v3.24 neon footbridges (were wooden plank bridges): a steel deck that arches a little, glass sides with neon top rails,
   // glowing strips along both edges of the deck and a neon arch overhead
   const deckM = kit.shiny('#3c4150'), slatM = mat('#5d6371'), postM = kit.shiny('#9aa1ae');
@@ -945,6 +1038,22 @@ const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStan
     const arch = new THREE.Mesh(new THREE.TorusGeometry(.98, .035, 6, 24, Math.PI), fl.neonMat(nc));
     arch.rotation.y = Math.PI / 2; arch.position.set((xa + xb) / 2, f + .62, z); arch.scale.set(1, .9, 1); island.add(arch);
   });
+  } else {   // fantasy: wooden plank bridges
+  const wood = mat('#9b6a3f'), dark = mat('#6e4a2c');
+  RIVER.bridges.forEach(y => {
+    const f = FLOOR_Y[lvl[y][RIVER.x]], z = WZ(y + .5), xa = WX(RIVER.x) - .2, xb = WX(RIVER.x + 2) + .2, n = 10;
+    for (let i = 0; i < n; i++) {
+      const t = (i + .5) / n, x = xa + (xb - xa) * t;
+      const plank = part(island, new THREE.BoxGeometry((xb - xa) / n - .03, .07, 1.04), i % 2 ? wood : dark, x, f + .04 + Math.sin(t * Math.PI) * .1, z);
+      plank.rotation.z = Math.cos(t * Math.PI) * -.08;
+    }
+    [-.5, .5].forEach(side => {
+      [0, .5, 1].forEach(t => cyl(island, .045, .5, '#6e4a2c', xa + (xb - xa) * t, f + .28 + Math.sin(t * Math.PI) * .1, z + side * .98, 6));
+      const rail = part(island, new THREE.BoxGeometry(xb - xa, .06, .06), wood, (xa + xb) / 2, f + .52 + .06, z + side * .98);
+      rail.castShadow = false;
+    });
+  });
+  }
 }
 
 // ── v3.22 Fun rides: tube slide, hot-air balloon, bouncy mushrooms (rides are in FUN; Summer rides when he stops on a start spot) ──
@@ -1021,6 +1130,7 @@ const mushMeshes = {};
 const lighthouse = { g: new THREE.Group() };
 {
   const g = lighthouse.g; g.position.set(WX(MAP_W + 2.2), -.35, WZ(MAP_H + 2.4)); island.add(g);
+  if (NEON) {
   // v3.24 neon lighthouse: a hexagon concrete pier, a dark steel tower ringed with glowing pink and cyan bands, a glass lamp room
   part(g, new THREE.CylinderGeometry(1.5, 1.7, .5, 6), kit.surface('stone', '#5d6371', [2, .4]), 0, .05, 0);
   part(g, new THREE.CylinderGeometry(1.53, 1.53, .06, 6, 1, true), fl.neonMat('#2ff3ff'), 0, .27, 0, false);   // a glowing band round the pier edge
@@ -1036,9 +1146,16 @@ const lighthouse = { g: new THREE.Group() };
   part(g, new THREE.ConeGeometry(.5, .5, 8), '#2a2d38', 0, 5.75, 0);
   part(g, new THREE.CylinderGeometry(.02, .02, .7, 4), '#9aa1ae', 0, 6.3, 0, false);
   part(g, new THREE.SphereGeometry(.08, 8, 6), fl.neonMat('#ff3b4f'), 0, 6.68, 0, false);
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#9ff4ff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  } else {   // fantasy: red and white on the rocks
+  [[0, 0, 1.3], [.9, .5, .7], [-.8, .7, .6], [.4, -.9, .65]].forEach(([x, z, r], i) => { const m = part(g, new THREE.DodecahedronGeometry(r, 0), kit.surface('rock', '#8e949a'), x, .1, z); m.scale.y = .6; m.rotation.set(i, i * 1.7, 0); });
+  for (let i = 0; i < 5; i++) part(g, new THREE.CylinderGeometry(.62 - (i + 1) * .045, .62 - i * .045, .85, 18), i % 2 ? '#e63946' : '#fbf7ef', 0, .75 + i * .85, 0);
+  part(g, new THREE.CylinderGeometry(.62, .62, .08, 18), '#3b4256', 0, 5.0, 0);
+  lighthouse.lamp = part(g, new THREE.CylinderGeometry(.32, .32, .55, 12), glowMat('#fff6d8', '#ffe08a'), 0, 5.32, 0, false);
+  part(g, new THREE.ConeGeometry(.48, .55, 12), '#e63946', 0, 5.87, 0);
+  }
+  const beamMat = new THREE.MeshBasicMaterial({ color: NEON ? '#9ff4ff' : '#fff3c4', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const beam = new THREE.Mesh(new THREE.ConeGeometry(1.4, 9, 16, 1, true), beamMat); beam.rotation.z = Math.PI / 2; beam.position.x = 4.5;
-  lighthouse.beam = new THREE.Group(); lighthouse.beam.position.y = 5.2; lighthouse.beam.add(beam); g.add(lighthouse.beam);
+  lighthouse.beam = new THREE.Group(); lighthouse.beam.position.y = NEON ? 5.2 : 5.32; lighthouse.beam.add(beam); g.add(lighthouse.beam);
 }
 
 // ── Glass lifts between the ground and the upper deck ──
@@ -1122,7 +1239,7 @@ function lightString(g, y, w = 2.9, d = 1.9) {
 
 // v3.24 neon city: every place is a city building (neon-look.js F.house) — its own BODY and its own ROOF (the user's
 // rule since v3.21.1), wall / trim colours like toy-brick city sets, a neon colour and a short name on its sign.
-const HOUSE_STYLE = {
+const HOUSE_STYLE_NEON = {
   satit:    { body: 'stack',      roof: 'billboard', wall: '#2f5fd0', trim: '#e8742a', neon: '#8cff3f', sign: 'EXAM SCHOOL' },
   library:  { body: 'drum',       roof: 'dome',      wall: '#6a3fb8', trim: '#3c4150', neon: '#a05cff', sign: 'BOOKS' },
   sara:     { body: 'capsule',    roof: 'garden',    wall: '#ff8ad8', trim: '#e8ecf2', neon: '#ff3fb4', sign: 'VOWELS' },
@@ -1149,7 +1266,36 @@ const HOUSE_STYLE = {
   safety:   { body: 'eco',        roof: 'sails',     wall: '#4fd18a', trim: '#2a2d38', neon: '#8cff3f', sign: 'ECO' },
   lift:     { body: 'portal' },
 };
-function houseStyle(p) { return HOUSE_STYLE[p.id] || { body: 'stack', roof: 'acunits' }; }
+// fantasy theme (v3.21.1): fantasy-look.js bodies + roofs
+const HOUSE_STYLE_FANTASY = {
+  satit:    { body: 'twostorey',  roof: 'gable',       roofC: '#3f6fae', extras: ['cupola'] },
+  library:  { body: 'octagon',    roof: 'dome',        roofC: '#7a5cb8', extras: ['books'] },
+  sara:     { body: 'round',      roof: 'mushroom',    roofC: '#d9533f', wall: '#f6e6cf' },
+  chinese:  { body: 'pillared',   roof: 'tiered',      roofC: '#b8402f', extras: ['lanterns'] },
+  gravity:  { body: 'tower',      roof: 'spire',       roofC: '#2f3f7a', wall: '#d8d4cc', extras: ['star'] },
+  clock:    { body: 'sqtower',    roof: 'hip',         roofC: '#6d4fc0', extras: ['clock'] },
+  math:     { body: 'brick',      roof: 'saltbox',     roofC: '#e0873a', wall: '#b5654a', extras: ['chimney'] },
+  talk:     { body: 'open',       roof: 'canopy',      roofC: '#4f9a6a' },
+  coins:    { body: 'stone',      roof: 'mansard',     roofC: '#c9932a' },
+  shop:     { body: 'timber',     roof: 'jerkin',       roofC: '#3f6b5a', wall: '#f1e4c6', extras: ['awning'] },
+  farm:     { body: 'planks',     roof: 'gambrel',     roofC: '#5b4636', wall: '#9b4a32', extras: ['barndoor', 'hay'] },
+  robot:    { body: 'workshop',      roof: 'sawtooth',    roofC: '#6b7585', wall: '#7a6a62', extras: ['gears'] },
+  homework: { body: 'log',        roof: 'turf',        roofC: '#6c9f58' },
+  reward:   { body: 'keep',      roof: 'crenel',      roofC: '#c9932a', wall: '#b8b0a2' },
+  art:      { body: 'lshape',     roof: 'garden',         roofC: '#3f8f8a', wall: '#f2c9c9', extras: ['bigwindow'] },
+  electric: { body: 'mill',       roof: 'cone',        roofC: '#a8503a', extras: ['sails'] },
+  gears:    { body: 'stilts',     roof: 'steep',       roofC: '#d6a243', wall: '#8a6142', extras: ['wheel'] },
+  water:    { body: 'barrel',      roof: 'thatchround', roofC: '#d6a243', wall: '#9c7a55', extras: ['well'] },
+  weather:  { body: 'striped',      roof: 'onion',       roofC: '#3f8fa8', wall: '#a39d92', extras: ['vane'] },
+  sound:    { body: 'openround',  roof: 'bell',        roofC: '#c46a8a' },
+  puzzle:   { body: 'crooked',    roof: 'witch',       roofC: '#6a4fa8', wall: '#cdb8e0' },
+  body:     { body: 'townhouse',  roof: 'vault',       roofC: '#c9533f', wall: '#f6dcd2', extras: ['flowers'] },
+  english:  { body: 'balcony',  roof: 'twin',       roofC: '#2f5d8a', wall: '#dfe6ee', extras: ['chimney'] },
+  safety:   { body: 'stoneround', roof: 'leafcone',    roofC: '#4f8a4f', extras: ['sprouts'] },
+  lift:     { body: 'portal' },
+};
+const HOUSE_STYLE = NEON ? HOUSE_STYLE_NEON : HOUSE_STYLE_FANTASY;
+function houseStyle(p) { return HOUSE_STYLE[p.id] || (NEON ? { body: 'stack', roof: 'acunits' } : { body: 'timber', roof: 'gable' }); }
 const buildingGroups = [];
 function makeBuilding(p) {
   const g = new THREE.Group();
@@ -1201,7 +1347,10 @@ const RING = new THREE.CurvePath();
   island.add(tuk.m);
 }
 // ── v3.5 Sky train: a monorail on tall pillars round the rim of the island, 4 stations with glass lifts ──
-// v3.24: concrete beam with a pink neon strip, steel pillars, white cars with pink + cyan trim (neon city)
+// colours per theme — neon: concrete beam with a pink neon strip, steel pillars, white cars with pink + cyan trim ·
+// fantasy (v3.21): a wooden sky tram on stone pillars, cream cars with green + gold trim
+const ST = NEON ? { beam: '#6f7484', strip: fl.neonMat('#ff3fb4'), side: '#2f5fd0', pillar: '#5d6371', cap: '#3c4150', teal: '#2f5fd0', deck: '#6f7484', gold: '#2ff3ff', roofLine: fl.neonMat('#2ff3ff'), dark: '#2a2d38', floor: '#30333f', white: '#e8ecf2', trim: '#ff3fb4', bump: .3 }
+  : { beam: '#8a6142', strip: mat('#5b4130'), side: '#3f6b5a', pillar: '#a39d92', cap: '#8e8b84', teal: '#3f6b5a', deck: '#c4b08a', gold: '#d6a243', roofLine: kit.shiny('#d6a243'), dark: '#5b4130', floor: '#4a3a2e', white: '#efe1c2', trim: '#3f6b5a', bump: .5 };
 // v3.9: level all the way round (the terraces start well inside the rim)
 const trackH = () => 5.4;   // v3.9: the rim is all ground now, so the track stays level
 const BEAM_TOP = .23, CAR_FLOOR = .42, CAR_LEN = 3, CAR_GAP = 3.25;
@@ -1220,8 +1369,8 @@ const trackPt = s => TRACK.getPointAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_LEN
 const trackTan = s => TRACK.getTangentAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_LEN) / TRACK_LEN);
 {
   // the guideway: short straight pieces of one instanced beam, with a pale running strip on top
-  const N = Math.round(TRACK_LEN / .5), beam = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#6f7484', [1, .3], { bump: .3 }), N);
-  const strip = new THREE.InstancedMesh(UNIT, fl.neonMat('#ff3fb4'), N), side = new THREE.InstancedMesh(UNIT, mat('#2f5fd0'), N * 2);
+  const N = Math.round(TRACK_LEN / .5), beam = new THREE.InstancedMesh(UNIT, kit.surface('stone', ST.beam, [1, .3], { bump: ST.bump }), N);
+  const strip = new THREE.InstancedMesh(UNIT, ST.strip, N), side = new THREE.InstancedMesh(UNIT, mat(ST.side), N * 2);
   const p = new THREE.Vector3(), q = new THREE.Vector3(), off = new THREE.Vector3();
   for (let i = 0; i < N; i++) {
     TRACK.getPointAt(i / N, p); TRACK.getPointAt((i + 1) / N, q);
@@ -1247,8 +1396,8 @@ const trackTan = s => TRACK.getTangentAt((((s % TRACK_LEN) + TRACK_LEN) % TRACK_
     if (Math.min(Math.abs(tx), Math.abs(tx - MAP_W), Math.abs(ty), Math.abs(ty - MAP_H)) > .4) continue;
     spots.push(p.clone());
   }
-  const col1 = new THREE.InstancedMesh(new THREE.CylinderGeometry(.14, .18, 1, 10), kit.surface('stone', '#5d6371', [1, 1], { bump: .3 }), spots.length);
-  const cap = new THREE.InstancedMesh(UNIT, kit.surface('stone', '#3c4150', [1, .3]), spots.length);
+  const col1 = new THREE.InstancedMesh(new THREE.CylinderGeometry(.14, .18, 1, 10), kit.surface('stone', ST.pillar, [1, 1], { bump: ST.bump }), spots.length);
+  const cap = new THREE.InstancedMesh(UNIT, kit.surface('stone', ST.cap, [1, .3]), spots.length);
   spots.forEach((v, i) => {
     const bot = -.85, top = v.y - .2;
     dummy.position.set(v.x, (bot + top) / 2, v.z); dummy.scale.set(1, top - bot, 1); dummy.updateMatrix(); col1.setMatrixAt(i, dummy.matrix);
@@ -1275,27 +1424,27 @@ STATIONS.forEach(st => {
   g.position.set(p.x, 0, p.z); g.rotation.y = Math.atan2(-inZ, inX); island.add(g);
   const towerX = Math.hypot(WX(tx + .5) - p.x, WZ(ty + .5) - p.z);   // tower centre, measured inward from the track
   st.g = g; st.towerX = towerX;
-  const P = st.pTop, teal = '#2f5fd0';
+  const P = st.pTop, teal = ST.teal;
   // platform slab with a yellow edge line
   const pw = towerX + .5 - .72;
-  box(g, pw, .22, 4.6, kit.surface('stone', '#6f7484', [2, 1]), .72 + pw / 2, P - .11, 0);
-  box(g, .1, .015, 4.6, '#2ff3ff', .8, P + .005, 0, false);
+  box(g, pw, .22, 4.6, kit.surface('stone', ST.deck, [2, 1]), .72 + pw / 2, P - .11, 0);
+  box(g, .1, .015, 4.6, ST.gold, .8, P + .005, 0, false);
   box(g, pw, .12, 4.6, teal, .72 + pw / 2, P - .28, 0, false);
   // glass back wall (the lift opening is in the middle) and a canopy over the platform and the train
   [-1, 1].forEach(sd => part(g, UNIT, glassMat, towerX + .48, P + .55, sd * 1.55, false).scale.set(.04, 1.1, 1.5));
   [-2.15, 2.15].forEach(z => box(g, .1, 2.5, .1, teal, towerX + .42, P + 1.25, z));
   box(g, towerX + 1.6, .14, 5, kit.shiny(teal), (towerX - .9) / 2 + .1, P + 2.55, 0);
-  box(g, towerX + 1.7, .05, 5.1, fl.neonMat('#2ff3ff'), (towerX - .9) / 2 + .1, P + 2.46, 0, false);
+  box(g, towerX + 1.7, .05, 5.1, ST.roofLine, (towerX - .9) / 2 + .1, P + 2.46, 0, false);
   part(g, UNIT, cabinLightMat, towerX * .5, P + 2.48, 0, false).scale.set(.18, .03, 3.6);
   // the glass lift shaft from the ground (tower tile) up to the platform
   const H = P - st.floor;
-  [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]].forEach(([dx, dz]) => box(g, .08, H, .08, '#2ff3ff', towerX + dx, st.floor + H / 2, dz));
+  [[-.45, -.45], [.45, -.45], [-.45, .45], [.45, .45]].forEach(([dx, dz]) => box(g, .08, H, .08, ST.gold, towerX + dx, st.floor + H / 2, dz));
   [-.47, .47].forEach(dz => part(g, UNIT, glassMat, towerX, st.floor + H / 2, dz, false).scale.set(.9, H, .04));
   part(g, UNIT, glassMat, towerX - .47, st.floor + (H - 1.1) / 2, 0, false).scale.set(.04, H - 1.1, .9);
   const cabin = new THREE.Group(); cabin.position.set(towerX, st.floor, 0); g.add(cabin);
-  box(cabin, .86, .08, .86, '#2a2d38', 0, .04, 0);
+  box(cabin, .86, .08, .86, ST.dark, 0, .04, 0);
   part(cabin, UNIT, cabinLightMat, 0, 1.9, 0, false).scale.set(.5, .04, .5);
-  box(cabin, .86, .06, .86, '#2a2d38', 0, 1.95, 0, false);
+  box(cabin, .86, .06, .86, ST.dark, 0, 1.95, 0, false);
   st.cabin = cabin; st.cabinY = 0;
   // sign + name above the canopy, a ring at the door
   const sign = emojiSprite('🚝', teal, 1.0); sign.position.set(towerX * .5, P + 3.35, 0); g.add(sign);
@@ -1321,7 +1470,7 @@ STATIONS.forEach(st => { st.stop = (st.s + CAR_GAP) % TRACK_LEN; });   // the mi
 // The train: 3 white cars with a yellow + teal stripe (the "Summer Line"); the middle one is where Summer rides
 const trainCars = [];
 {
-  const W = 1.3, L = CAR_LEN, white = kit.shiny('#e8ecf2'), teal = '#ff3fb4', yel = '#2ff3ff';
+  const W = 1.3, L = CAR_LEN, white = kit.shiny(ST.white), teal = ST.trim, yel = ST.gold;
   const nameMat = textMat('SUMMER LINE', teal);
   const nose = (g, dir) => {
     const z = dir * L / 2;
@@ -1332,8 +1481,8 @@ const trainCars = [];
   };
   for (let i = 0; i < 3; i++) {
     const g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.position.y = BEAM_TOP;
-    box(body, .9, .55, L * .8, '#2a2d38', 0, -.12, 0);                     // the bogie hugging the beam
-    box(body, W, .12, L, '#30333f', 0, CAR_FLOOR - .06, 0);
+    box(body, .9, .55, L * .8, ST.dark, 0, -.12, 0);                     // the bogie hugging the beam
+    box(body, W, .12, L, ST.floor, 0, CAR_FLOOR - .06, 0);
     [-1, 1].forEach(sd => {
       box(body, .06, .62, L, white, sd * (W / 2 - .03), CAR_FLOOR + .25, 0);
       box(body, .065, .1, L, kit.shiny(yel), sd * (W / 2 - .02), CAR_FLOOR + .5, 0, false);
@@ -1897,6 +2046,18 @@ function setFestival(id) {
 timeBtn.onclick = () => { const t = isNight(sky.target) ? TIMES[1] : TIMES[3]; setTime(t.h); announce(t); };
 weatherBtn.onclick = () => { const i = WEATHERS.findIndex(w => w.id === sky.weather), w = WEATHERS[(i + 1) % WEATHERS.length]; setWeather(w.id); announce(w); };
 festBtn.onclick = () => { const i = FESTIVALS.findIndex(f => f.id === sky.festival), f = FESTIVALS[(i + 1) % FESTIVALS.length]; setFestival(f.id); announce(f); };
+// v3.24 theme switch: neon city ⇄ fantasy village — saved on this device, then the page reloads with the other look
+const themeBtn = document.getElementById('themeBtn');
+if (themeBtn) {
+  themeBtn.querySelector('.e').textContent = NEON ? '🌃' : '🍂';
+  themeBtn.querySelector('.t').textContent = NEON ? 'นีออน' : 'แฟนตาซี';
+  themeBtn.onclick = () => {
+    const next = NEON ? 'fantasy' : 'neon';
+    try { localStorage.setItem('summerWorld.theme', next); } catch (e) {}
+    toast(next === 'neon' ? '🌃 เมืองนีออน · Neon city' : '🍂 หมู่บ้านแฟนตาซี · Fantasy village'); tones([523, 659, 784], .06);
+    setTimeout(() => location.reload(), 500);
+  };
+}
 
 // ── v3.1 hunt counter ──
 const huntBar = document.getElementById('huntBar');
@@ -2113,7 +2274,8 @@ mini.addEventListener('pointerup', e => {
 // ── Sky colours + lights for the time of day and weather ──
 const C = hex => new THREE.Color(hex);
 const SKY = {
-  day: [C('#cfe3f5'), C('#e9cfe8')], night: [C('#1c1145'), C('#3a1352')], dusk: [C('#ff9a6b'), C('#ff5fa8')],   // v3.24 neon city: hazy day, purple night glow
+  ...(NEON ? { day: [C('#cfe3f5'), C('#e9cfe8')], night: [C('#1c1145'), C('#3a1352')], dusk: [C('#ff9a6b'), C('#ff5fa8')] }   // neon city: hazy day, purple night glow
+    : { day: [C('#f2f8f5'), C('#b6dcd2')], night: [C('#27346b'), C('#0e1636')], dusk: [C('#ffc08a'), C('#ee8a86')] }),
   greyDay: [C('#e3e7ec'), C('#b7c1cc')], greyNight: [C('#2c3346'), C('#151a27')],
 };
 const skyTop = new THREE.Color(), skyBottom = new THREE.Color(), tmp = new THREE.Color();
@@ -2157,7 +2319,7 @@ function applySky(dt, time) {
   sunDisc.material.color.set('#fff1a8').lerp(tmp.set('#ff9a5a'), dusk);
 
   glowMats.forEach(m => { m.emissiveIntensity = night * 1.2 + cloud * .15; });
-  fl.setNight(Math.min(1, night + cloud * .2));   // v3.24 neon signs, glowing seams, skyline windows
+  if (fl.setNight) fl.setNight(Math.min(1, night + cloud * .2));   // v3.24 neon signs, glowing seams, skyline windows
   const envK = (.12 + .88 * day) * (1 - .35 * cloud);
   if (Math.abs(envK - lastEnvK) > .01) { lastEnvK = envK; envMats().forEach(([m, k]) => { m.envMapIntensity = k * envK; }); }
   lampLights.forEach(l => { l.intensity = night * 14; });
