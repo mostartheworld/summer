@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TownLook } from './town-look.js?v=3.0';
+import { islandFX } from './island-fx.js?v=3.28';
 const kit = WorldKit(THREE, OrbitControls);   // shared Summer model, voxel helpers, sounds (world-kit.js)
 const fk = FloorKit(kit);               // only the lift doors are used here
 const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds (town-look.js)
@@ -26,7 +27,7 @@ const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds 
 // branches on NEON; the layout, rides and games are the same in both.
 const THEME = (() => { try { return localStorage.getItem('summerWorld.theme') === 'fantasy' ? 'fantasy' : 'neon'; } catch (e) { return 'neon'; } })();
 const NEON = THEME === 'neon';
-await import(NEON ? './neon-look.js?v=3.25' : './fantasy-look.js?v=3.25');
+await import(NEON ? './neon-look.js?v=3.28' : './fantasy-look.js?v=3.28');
 const fl = NEON ? window.NeonLook(THREE, kit) : window.FantasyLook(THREE, kit);
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
@@ -435,6 +436,11 @@ const scene = new THREE.Scene();
 kit.skyEnv(renderer, scene, '#9fd0ff', '#fff4e0', '#6f7f55');   // soft sky reflections on glass, water and paint
 scene.fog = NEON ? new THREE.Fog(0xf8dc95, 90, 245) : new THREE.Fog(0xf8dc95, 75, 165);   // neon: further out so the skyline across the harbour shows
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 300);
+// v3.28 film look (ambient occlusion + bloom + grade, island-fx.js): only on the top GFX level; ?fx=0 / ?fx=1 forces it
+const FX_ASK = new URLSearchParams(location.search).get('fx');
+const fx = islandFX(THREE, { renderer, scene, camera, neon: NEON });
+let fxBad = (() => { try { return localStorage.getItem('summerWorld.fxBad') === '1'; } catch (e) { return false; } })();
+const fxWanted = () => FX_ASK === '1' || (FX_ASK !== '0' && !fxBad);
 
 const controls = new OrbitControls(camera, canvas);
 controls.enablePan = false;
@@ -2318,6 +2324,7 @@ function applySky(dt, time) {
   scene.fog.color.copy(skyBottom);
   const bg = `radial-gradient(ellipse at 50% 35%, #${skyTop.getHexString()} 0%, #${skyBottom.getHexString()} 100%)`;
   if (bg !== lastBg) { document.body.style.background = bg; lastBg = bg; }
+  fx.sky(skyTop, skyBottom); fx.night(night);
 
   hemi.intensity = (.4 + .85 * day) * (1 - .25 * cloud);
   hemi.color.set('#8ea2ff').lerp(tmp.set('#fff4d6'), day);
@@ -2760,6 +2767,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight;
   camera.fov = innerWidth < innerHeight ? 45 : 35;   // portrait phones see a bit wider
   camera.updateProjectionMatrix();
+  fx.setSize(renderer.getPixelRatio());
 }
 addEventListener('resize', resize);
 resize();
@@ -2788,6 +2796,7 @@ function setGfx(level) {
   renderer.setPixelRatio(L.pr); resize();
   if (sun.shadow.mapSize.x !== L.map) { sun.shadow.mapSize.set(L.map, L.map); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   renderer.shadowMap.needsUpdate = true;
+  fx.setOn(level === 0 && fxWanted()); fl.setGlint && fl.setGlint(fx.on ? 1 : 0);
   try { localStorage.setItem(GFX_KEY, String(level)); } catch (e) {}
 }
 setGfx(gfx.level);
@@ -2796,6 +2805,8 @@ function watchGfx(raw, force) {   // raw = real seconds since the last drawn fra
   gfx.sum += raw; gfx.n++;
   if (gfx.sum < 3) return;
   const ms = gfx.sum / gfx.n * 1000; gfx.sum = gfx.n = 0;
+  // too slow with the film look on: drop the film look first (and remember, so it does not flip on and off), then the rest
+  if (ms > 26 && fx.on && FX_ASK !== '1') { gfx.slow = gfx.fast = 0; fxBad = true; try { localStorage.setItem('summerWorld.fxBad', '1'); } catch (e) {} setGfx(gfx.level); return; }
   if (ms > 26) { gfx.fast = 0; if (++gfx.slow >= 1 && gfx.level < GFX_LEVELS.length - 1) { gfx.slow = 0; setGfx(gfx.level + 1); } }
   else if (ms < 15) { gfx.slow = 0; if (++gfx.fast >= 4 && gfx.level > 0) { gfx.fast = 0; setGfx(gfx.level - 1); } }
   else gfx.slow = gfx.fast = 0;
@@ -2811,7 +2822,7 @@ renderer.setAnimationLoop(() => {
   look.update(dt);
   fl.update(dt);
   if (++gfx.frames % GFX_LEVELS[gfx.level].every === 0 || idle) renderer.shadowMap.needsUpdate = true;
-  renderer.render(scene, camera);
+  if (fx.on) fx.render(); else renderer.render(scene, camera);
   updateOverlays();
 });
 addEventListener('pagehide', persist);
@@ -2842,6 +2853,11 @@ window.__island = {
   fun: () => player.fun && { t: player.fun.t, phase: player.fun.phase, dir: player.fun.dir, id: player.fun.r.id, balloonAt: balloon.at },
   setTime: h => { setTime(h); sky.hour = h; }, setWeather, setFestival, walkTo,
   snap: () => { sky.hour = sky.target; Object.assign(amt, weatherGoal()); },
+  fxFrame: on => {   // v3.28 test: draw one frame with the film look on/off and return it as a PNG (plus the CSS sky colours)
+    fx.setOn(on); fl.setGlint && fl.setGlint(on ? 1 : 0); controls.update();
+    if (fx.on) fx.render(); else renderer.render(scene, camera);
+    return { png: renderer.domElement.toDataURL('image/png'), top: '#' + skyTop.getHexString(), bottom: '#' + skyBottom.getHexString() };
+  },
   calls: () => { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
   state: () => ({ hour: sky.hour, weather: sky.weather, festival: sky.festival, amt: { ...amt }, player: { x: player.x, y: player.y, z: groundY(player.x, player.y), ride: player.ride && player.ride.stage, route: player.route.length }, umbrella: umbrella.visible, snowmen: snowmen.length }),
   train: () => ({ s: train.s, v: train.v, at: train.at, next: train.next, hold: train.hold, trip: trip && trip.stage, len: TRACK_LEN,

@@ -181,14 +181,14 @@ window.NeonLook = function (THREE, kit) {
   };
 
   // ── the harbour: dark water, neon ripples that shimmer more at night ──
-  const seaU = { t: { value: 0 }, shallow: { value: new THREE.Color(F.PAL.sea) }, deep: { value: new THREE.Color(F.PAL.seaDeep) }, foam: { value: new THREE.Color(F.PAL.foam) }, night: { value: 0 } };
+  const seaU = { glint: { value: 0 }, t: { value: 0 }, shallow: { value: new THREE.Color(F.PAL.sea) }, deep: { value: new THREE.Color(F.PAL.seaDeep) }, foam: { value: new THREE.Color(F.PAL.foam) }, night: { value: 0 } };
   F.sea = function (radius, inner) {
     const geo = new THREE.CircleGeometry(radius, 96); geo.rotateX(-Math.PI / 2);
     const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .18, metalness: .35, transparent: true, opacity: .92, envMapIntensity: 1, depthWrite: false });
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, seaU, { inner: { value: new THREE.Vector2(inner.w, inner.d) } });
       sh.vertexShader = 'varying vec3 vSp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vSp = (modelMatrix * vec4(position, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vSp; uniform float t, night; uniform vec3 shallow, deep, foam; uniform vec2 inner; float seaGlow;\n' +
+      sh.fragmentShader = 'varying vec3 vSp; uniform float glint; uniform float t, night; uniform vec3 shallow, deep, foam; uniform vec2 inner; float seaGlow;\n' +
         sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         {
           vec2 q = max(abs(vSp.xz) - inner * .5, 0.0);
@@ -200,6 +200,12 @@ window.NeonLook = function (THREE, kit) {
           seaGlow = shore * .45 + smoothstep(.93, 1.0, rip) * .25;
           diffuseColor.rgb = c;
           diffuseColor.a *= smoothstep(-.5, 2.5, d) * .5 + .5;
+        }`).replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor *= mix(1.0, .6, glint);`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (glint > .5) {   // v3.28 film look: little moving wave normals, so the sun and sky sparkle on the sea
+          vec3 pn = vec3(cos(vSp.x * 1.7 + t * 1.1) * .07 + cos(vSp.x * 4.1 + vSp.z * 2.3 + t * 2.0) * .035, 1.0,
+                         cos(vSp.z * 1.3 - t * .9) * .07 + sin(vSp.z * 3.7 - vSp.x * 1.9 + t * 1.7) * .035);
+          normal = normalize((viewMatrix * vec4(normalize(pn), 0.0)).xyz);
         }`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += mix(foam, vec3(1.0, .25, .75), step(.5, fract(vSp.x * .05 + vSp.z * .03))) * seaGlow * (.05 + night * .32);`);
     };
@@ -207,6 +213,7 @@ window.NeonLook = function (THREE, kit) {
     mesh.receiveShadow = true; mesh.renderOrder = 1;
     return mesh;
   };
+  F.setGlint = v => { seaU.glint.value = v; };   // v3.28 film look
   F.update = dt => { seaU.t.value += dt; flyT += dt; flyers.forEach(f => f(flyT)); };
   let flyT = 0; const flyers = [];
 
