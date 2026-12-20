@@ -91,7 +91,6 @@
 <div class="bar">
   <button id="undoBtn" title="ย้อน Undo">↩️<span>ย้อน</span></button>
   <button id="resetBtn" title="เริ่มใหม่ Restart">🔄<span>เริ่มใหม่</span></button>
-  <button id="addBtn" title="เพิ่มขวด Add a tube">🧪<span>เพิ่มขวด</span><b id="addN">1</b></button>
   <button id="hintBtn" title="ช่วยหน่อย Hint">💡<span>ช่วย</span></button>
 </div>
 <div class="win" id="win"><div class="card">
@@ -116,7 +115,7 @@
 </script>
 <script src="voice-kit.js?v=3.20"></script>
 <script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.20"></script>
+<script src="floor-kit.js?v=3.25.1"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 /* =========================================================
@@ -124,7 +123,7 @@
    Tap a tube, then tap another: the top colour pours over if the other tube is empty or has the same colour on top
    and has room. Fill every tube with one colour to win. 100 levels: more colours as you go (3 → 12).
    Each level is made from its number (same level = same puzzle) and checked by a solver, so it can always be won.
-   ↩️ undo (as many as you like) · 🔄 restart · 🧪 one extra empty tube per level · 💡 shows a good next pour.
+   ↩️ undo (as many as you like) · 🔄 restart · 💡 shows a good next pour.
    Saved in floor-kit save: waterLevel (the highest open level), waterDone [levels passed]
    ========================================================= */
 import * as THREE from 'three';
@@ -149,8 +148,8 @@ const CAP = 4;
 
 // ── level maker ──
 function rng(seed) { let s = seed * 2654435761 % 2147483647 || 1; return () => (s = s * 16807 % 2147483647) / 2147483647; }
-function levelInfo(n) {   // how many colours and empty tubes level n has
-  const colors = Math.min(12, n <= 2 ? 3 : n <= 5 ? 4 : 4 + Math.floor((n - 5) / 9) + 1);
+function levelInfo(n) {   // how many colours and empty tubes level n has (v3.26: more colours sooner — 12 by level 47)
+  const colors = Math.min(12, n <= 1 ? 4 : n <= 4 ? 5 : 6 + Math.floor((n - 5) / 7));
   return { colors, empty: 2 };
 }
 const key = tubes => tubes.map(t => t.join('')).sort().join('|');
@@ -193,18 +192,20 @@ function pour(t, a, b) {   // pours as much of the top colour as fits; returns h
   return n;
 }
 function makeLevel(n) {
-  const { colors, empty } = levelInfo(n), r = rng(n * 7919 + 13);
-  for (let tries = 0; tries < 60; tries++) {
+  // v3.26 harder (the user asked): no same-colour neighbours from level 8, and of 3 good mixes keep the one that takes the most pours
+  const { colors, empty } = levelInfo(n), r = rng(n * 7919 + 13); let best = null, bestLen = -1, found = 0;
+  for (let tries = 0; tries < 120 && found < 3; tries++) {
     const bag = []; for (let c = 0; c < colors; c++) for (let i = 0; i < CAP; i++) bag.push(c);
     for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
     const tubes = []; for (let c = 0; c < colors; c++) tubes.push(bag.slice(c * CAP, c * CAP + CAP));
-    // not too easy: no tube already finished, and few same-colour neighbours
     if (tubes.some(t => t.every(x => x === t[0]))) continue;
     let pairs = 0; tubes.forEach(t => { for (let i = 1; i < CAP; i++) if (t[i] === t[i - 1]) pairs++; });
-    if (pairs > Math.max(1, colors * (n < 20 ? .6 : .35))) continue;
+    if (pairs > (n < 8 || tries >= 40 ? 1 : 0)) continue;
     for (let e = 0; e < empty; e++) tubes.push([]);
-    if (solve(tubes, colors > 9 ? 40000 : 60000)) return tubes;
+    const p = solve(tubes, colors > 9 ? 40000 : 60000); if (!p) continue;
+    found++; if (p.length > bestLen) { bestLen = p.length; best = tubes; }
   }
+  if (best) return best;
   // fallback (never seen in tests): a gentle mix
   const tubes = []; for (let c = 0; c < colors; c++) tubes.push([c, c, (c + 1) % colors, (c + 1) % colors]);
   for (let e = 0; e < empty; e++) tubes.push([]);
@@ -214,9 +215,9 @@ function makeLevel(n) {
 // ── game state ──
 let save = fk.load();
 let maxLvl = Math.max(1, Math.min(100, save.waterLevel || 1));
-let level = maxLvl, tubes = [], start = [], history = [], sel = -1, moves = 0, extra = 1, busy = false, palette = [];
+let level = maxLvl, tubes = [], start = [], history = [], sel = -1, moves = 0, busy = false, palette = [];
 function load(n) {
-  level = n; start = makeLevel(n); tubes = start.map(t => t.slice()); history = []; sel = -1; moves = 0; extra = 1; busy = false;
+  level = n; start = makeLevel(n); tubes = start.map(t => t.slice()); history = []; sel = -1; moves = 0; busy = false;
   // a different colour order each level so it doesn't always start with red
   const r = rng(n * 31 + 5); palette = COLORS.map((c, i) => i); for (let i = palette.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [palette[i], palette[j]] = [palette[j], palette[i]]; }
   $('lvlTag').textContent = 'LEVEL ' + n; $('win').classList.remove('show');
@@ -259,7 +260,7 @@ function draw() {
   $('moves').textContent = moves;
 }
 function shade(hex) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.round(v * .78)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; }
-function updBar() { $('undoBtn').disabled = !history.length; $('addN').textContent = extra; $('addBtn').disabled = !extra; }
+function updBar() { $('undoBtn').disabled = !history.length; }
 
 // ── playing ──
 function tap(i) {
@@ -330,11 +331,6 @@ function win() {
 $('nextBtn').onclick = () => load(level === 100 ? 1 : level + 1);
 $('undoBtn').onclick = () => { if (busy || !history.length) return; tubes = history.pop(); while (tubes.length < els.length) tubes.push([]); moves = Math.max(0, moves - 1); sel = -1; draw(); updBar(); tones([400, 300], .04, 'sine', .07); };
 $('resetBtn').onclick = () => { if (busy) return; load(level); tones([500, 400], .04, 'sine', .07); };
-$('addBtn').onclick = () => {
-  if (busy || !extra) return;
-  extra--; tubes.push([]); history = history.map(h => h.concat([[]])); layout(); draw(); updBar();
-  tones([600, 900], .05, 'triangle', .1);
-};
 $('hintBtn').onclick = () => {
   if (busy) return;
   const p = solve(tubes, 40000);

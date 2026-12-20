@@ -121,8 +121,6 @@ const PLACES = [
   { id: 'body',    href: 'stem_body.html',    emoji: '🫀', th: 'บ้านร่างกายเรา', en: 'BODY HOUSE',    desc: 'อวัยวะ 5 ประสาทสัมผัส แปรงฟัน อาหารดี', x: 29, y: 37, style: 'shop', color: '#ffe0e0', roof: '#e8553e' },
   { id: 'english', href: 'english.html',      emoji: '🔤', th: 'บ้านภาษาอังกฤษ', en: 'ENGLISH HOUSE', desc: 'ABC สะกดคำ ฟังแล้วเลือกรูป',     x: 19, y: 37, style: 'shop', color: '#e3edff', roof: '#3b7dd8' },
   { id: 'safety',  href: 'stem_safety.html',  emoji: '♻️', th: 'บ้านรักษ์โลก',   en: 'SAFE & GREEN',  desc: 'แยกขยะ 4 ถัง ข้ามถนน เบอร์ฉุกเฉิน', x: 45, y: 43, style: 'shop', color: '#dff5e3', roof: '#3f9e54' },
-  // v3.25: one-stroke dot puzzles (from a classroom touch-screen video the user showed) — a look in BOTH themes
-  { id: 'oneline', href: 'one_line.html',     emoji: '✍️', th: 'บ้านลากเส้น',   en: 'ONE LINE',      desc: 'ลากเส้นเดียวผ่านทุกจุด ห้ามยกนิ้ว 40 ด่าน', x: 50, y: 43, style: 'shop', color: '#fff3c4', roof: '#e0a400' },
 ];
 window.__placePages = PLACES.map(p => p.href).filter(Boolean);   // for the 🧹 clear-cache button
 // The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
@@ -1266,7 +1264,6 @@ const HOUSE_STYLE_NEON = {
   body:     { body: 'clinic',     roof: 'holoring',  wall: '#e8ecf2', trim: '#ff3b4f', neon: '#ff3b4f', sign: 'BODY' },
   english:  { body: 'apartments', roof: 'tiers',     wall: '#2f5fd0', trim: '#e8ecf2', neon: '#2ff3ff', sign: 'ABC' },
   safety:   { body: 'eco',        roof: 'sails',     wall: '#4fd18a', trim: '#2a2d38', neon: '#8cff3f', sign: 'ECO' },
-  oneline:  { body: 'dotwall',    roof: 'stylus',    wall: '#2a2d38', trim: '#ff3fb4', neon: '#ffe14a', sign: 'ONE LINE' },
   lift:     { body: 'portal' },
 };
 // fantasy theme (v3.21.1): fantasy-look.js bodies + roofs
@@ -1295,7 +1292,6 @@ const HOUSE_STYLE_FANTASY = {
   body:     { body: 'townhouse',  roof: 'vault',       roofC: '#c9533f', wall: '#f6dcd2', extras: ['flowers'] },
   english:  { body: 'balcony',  roof: 'twin',       roofC: '#2f5d8a', wall: '#dfe6ee', extras: ['chimney'] },
   safety:   { body: 'stoneround', roof: 'leafcone',    roofC: '#4f8a4f', extras: ['sprouts'] },
-  oneline:  { body: 'slate',      roof: 'quill',       roofC: '#3f6fae', wall: '#efe1c2' },
   lift:     { body: 'portal' },
 };
 const HOUSE_STYLE = NEON ? HOUSE_STYLE_NEON : HOUSE_STYLE_FANTASY;
