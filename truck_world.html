@@ -122,7 +122,7 @@
 </script>
 <script src="voice-kit.js?v=3.20"></script>
 <script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.20"></script>
+<script src="floor-kit.js?v=3.25.1"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 import * as THREE from 'three';
@@ -146,23 +146,39 @@ const rand = (a, b) => a + Math.random() * (b - a);
 let seed = 11; const srnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
 const box = (parent, w, h, d, c, x, y, z, shadows = true) => { const m = new THREE.Mesh(kit.UNIT, typeof c === 'string' ? mat(c) : c); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = shadows; m.receiveShadow = true; parent.add(m); return m; };
 
-// ── v3.13: a BIG world (420 × 420, was 180) with rolling hills, a real sky, far mountains, and a NEW RANDOM MAP
-//    every time: 8 looks (desert, valley, snow, beach, canyon, autumn, sunset dunes, safari) × a random layout ──
-const SIZE = 640,   // v3.18: bigger (was 420)
+// ── v3.26: ONE BIG MIXED WORLD (the user: "5× bigger, snow + desert + green meadow all in one map, with huge mountains
+//    to drive down"). Three lands meet at the start — 🏔️ snow, 🏜️ desert, 🌳 green meadow — and each has a giant mountain
+//    with a run (a road) from the summit down towards the middle. 🎲 = a new random layout of the same world. ──
+const SIZE = 1440,   // v3.26: about 5× the area of the 640 map (v3.18)
       HALF = SIZE / 2, EDGE = HALF - 14, GSIZE = SIZE + 100, BANK = 9;
-camera.far = 2600; camera.updateProjectionMatrix();
+camera.far = 3200; camera.updateProjectionMatrix();
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const THEMES = [
-  { id: 'desert', em: '🏜️', th: 'ทะเลทราย', en: 'DESERT', ground: '#e3a868', g2: '#cf8f52', g3: '#f1c690', road: '#f3cf9e', mtn: '#c98a58', fog: '#f2dcc0', hill: 3.5, az: 200, turb: 6, ray: 1.3, decor: ['cactus', 'cactus', 'rock', 'bush'], leaf: ['#8a9a4f', '#9aa85a'], dust: '#e8c088' },
-  { id: 'valley', em: '🌳', th: 'หุบเขาเขียว', en: 'GREEN VALLEY', ground: '#7cb257', g2: '#5f9843', g3: '#a2cc6e', road: '#d9b47e', mtn: '#6f9670', fog: '#d8e8ef', hill: 5, turb: 2.5, ray: 1.1, decor: ['tree', 'tree', 'pine', 'rock', 'bush'], leaf: ['#5fa043', '#4e8f3a', '#79b450'], dust: '#b8a070' },
-  { id: 'snow', em: '🏔️', th: 'ภูเขาหิมะ', en: 'SNOW PEAK', ground: '#edf2f7', g2: '#d2dce8', g3: '#ffffff', road: '#bcc7d3', mtn: '#8fa2b8', cap: true, fog: '#e4ecf4', hill: 6, el: 24, turb: 2, ray: .9, sunC: '#f4f8ff', hemi: ['#eef4ff', '#9fb0c4', .9], decor: ['snowpine', 'snowpine', 'pine', 'rock'], leaf: ['#3f6f55', '#4a7a5a'], dust: '#ffffff' },
-  { id: 'beach', em: '🏖️', th: 'ชายหาด', en: 'SUNNY BEACH', ground: '#f2d6a0', g2: '#e4c084', g3: '#fbe9c4', road: '#e6c28c', mtn: '#5f9a5a', sea: true, fog: '#d6ebf3', hill: 1.6, turb: 2.5, ray: 1.2, decor: ['palm', 'palm', 'rock', 'bush'], leaf: ['#4fa84a', '#3f9a44'], dust: '#f6e2b8' },
-  { id: 'canyon', em: '🪨', th: 'หุบเขาแดง', en: 'RED CANYON', ground: '#c96c40', g2: '#ad5634', g3: '#df9060', road: '#ebb07c', mtn: '#a24c2c', fog: '#f0cfb2', hill: 4.5, az: 230, turb: 7, ray: 1.6, decor: ['mesa', 'rock', 'rock', 'cactus'], leaf: ['#7a8a44'], dust: '#d98a5c' },
-  { id: 'autumn', em: '🍂', th: 'ป่าใบไม้แดง', en: 'AUTUMN WOODS', ground: '#a9a050', g2: '#8d8240', g3: '#c4b668', road: '#d0a26a', mtn: '#8a6a4a', fog: '#efe2cc', hill: 5, el: 30, decor: ['tree', 'tree', 'pine', 'rock', 'bush'], leaf: ['#e0802f', '#d9532b', '#f0b23a', '#c9472f'], dust: '#b8955a' },
-  { id: 'sunset', em: '🌅', th: 'เนินทรายยามเย็น', en: 'SUNSET DUNES', ground: '#e09458', g2: '#c77a44', g3: '#f2b276', road: '#f5c590', mtn: '#9a5a40', fog: '#f6c49a', hill: 7, el: 8, az: 250, turb: 9, ray: 2.6, sunC: '#ffcf98', sunI: 2.3, hemi: ['#ffdcc0', '#8a4a3a', .8], decor: ['rock', 'cactus', 'bush'], leaf: ['#8a8a4a'], dust: '#e8a870' },
-  { id: 'safari', em: '🦒', th: 'ทุ่งซาฟารี', en: 'SAFARI', ground: '#d4b45e', g2: '#bc9a48', g3: '#e4cc7e', road: '#c99454', mtn: '#9a7a50', fog: '#f0e4c6', hill: 3, az: 170, turb: 5, ray: 1.3, decor: ['acacia', 'acacia', 'bush', 'rock'], leaf: ['#7f9a3e', '#8fa84a'], dust: '#d8bc7c' },
-].map(t => Object.assign({ el: 38, az: 190, turb: 4, ray: 1.4, sunC: '#fff2dc', sunI: 2.1, hemi: ['#fff4e6', t.g2, .85] }, t));
-
+const BIOMES = {
+  snow:   { id: 'snow', em: '🏔️', th: 'ดินแดนหิมะ', en: 'SNOWLAND', ground: '#edf2f7', g2: '#d2dce8', g3: '#ffffff', road: '#b7c3d0', mtn: '#8fa2b8', decor: ['snowpine', 'snowpine', 'pine', 'rock'], leaf: ['#3f6f55', '#4a7a5a'], dust: '#ffffff', peak: { th: 'ภูเขาหิมะ', en: 'SNOW MOUNTAIN', em: '🏔️', h: 74, r: 140 } },
+  desert: { id: 'desert', em: '🏜️', th: 'ทะเลทราย', en: 'DESERT', ground: '#e3a868', g2: '#cf8f52', g3: '#f1c690', road: '#f3cf9e', mtn: '#c98a58', decor: ['cactus', 'cactus', 'rock', 'bush', 'cactus', 'mesa'], leaf: ['#8a9a4f', '#9aa85a'], dust: '#e8c088', peak: { th: 'ภูเขาทะเลทราย', en: 'DESERT MOUNTAIN', em: '🏜️', h: 58, r: 125 } },
+  grass:  { id: 'grass', em: '🌳', th: 'ทุ่งหญ้าเขียว', en: 'GREEN MEADOW', ground: '#7cb257', g2: '#5f9843', g3: '#a2cc6e', road: '#d9b47e', mtn: '#5f8a5a', decor: ['tree', 'tree', 'pine', 'rock', 'bush', 'bush'], leaf: ['#5fa043', '#4e8f3a', '#79b450'], dust: '#b8a070', peak: { th: 'ภูเขาเขียว', en: 'GREEN MOUNTAIN', em: '⛰️', h: 64, r: 130 } },
+};
+const BKEYS = ['snow', 'desert', 'grass'];
+const TH = { id: 'world', em: '🌍', th: 'แผนที่รวม', en: 'BIG WORLD', fog: '#e2ecf2', hill: 4.5, el: 36, az: 200, turb: 3, ray: 1.2, sunC: '#fff4e2', sunI: 2.1, hemi: ['#f4f8ff', '#7a8a6a', .9], g2: '#6f9a55' };
+let bRot = 0, MTN = [];
+// how much of each land a spot is in (soft edges where two lands meet; the middle is green meadow)
+function biomeW(x, z) {
+  const a = Math.atan2(z, x) - bRot;
+  const w = BKEYS.map((k, i) => { let d = a - i * 2.0944; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.exp(-d * d * 4.5); });
+  w[2] += sstep(170, 70, Math.hypot(x, z)) * 4;
+  const sum = w[0] + w[1] + w[2]; return [w[0] / sum, w[1] / sum, w[2] / sum];
+}
+function biomeAt(x, z) { const w = biomeW(x, z); return BIOMES[BKEYS[w.indexOf(Math.max(...w))]]; }
+let DB = BIOMES.grass;   // the land the scenery being placed belongs to
+// the giant mountains: a flat summit, smooth sides (steepest about 40°), a few ridges
+function mtnAt(x, z) {
+  let best = 0, bm = null;
+  for (const m of MTN) { const d = Math.hypot(x - m.x, z - m.z); if (d >= m.r) continue;
+    const t = Math.max(0, (d - m.top) / (m.r - m.top)); let y = m.h * (1 - t * t * (3 - 2 * t));
+    if (t > 0) y *= 1 + .07 * Math.sin(Math.atan2(z - m.z, x - m.x) * 5 + m.ph) * Math.sin(t * Math.PI);
+    if (y > best) { best = y; bm = m; } }
+  return [best, bm];
+}
 // a real sky (three.js Sky: sun, haze and a glowing horizon), dimmed a little to suit our tone mapping
 const sky = new Sky(); sky.scale.setScalar(2000); scene.add(sky);
 sky.material.uniforms.skyGain = { value: .5 };
@@ -177,17 +193,16 @@ const grain = (() => { const c = document.createElement('canvas'); c.width = c.h
   g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(GSIZE / 5, GSIZE / 5); return t; })();
 
 let world = new THREE.Group(); scene.add(world);
-let TH = THEMES[0], themeIdx = 0, mapSeed = 1, HP = [], FLAT = [], ROADS = [], SOLIDS = [];
+let mapSeed = 1, HP = [], FLAT = [], ROADS = [], SOLIDS = [], ROAD_PTS = [];
 let AREA = {}, RAMPS = [], PADS = [], PONDS = [], bodies = [], pins = [], stars = [], bowlBall = null, soccer = null, GOAL = null, STAR_N = 0;
 
 // ground height: rolling hills, flattened where the games are, rising to a bank at the edge (the beach slopes into the sea)
 function terrain(x, z) {
   const R = Math.hypot(x, z);
   let h = 0; for (const w of HP) h += Math.sin(x * w[0] + z * w[1] + w[2]) * w[3];
-  if (TH.sea) h += TH.hill;
   let f = 1; for (const a of FLAT) { const d = Math.hypot(x - a.x, z - a.z) - a.r; if (d < 22) f = Math.min(f, sstep(0, 22, d)); }
-  const b = TH.sea ? sstep(EDGE - 6, EDGE + 26, R) : sstep(EDGE - 24, EDGE + 14, R);
-  let y = h * f * (1 - b) + b * (TH.sea ? -3 : BANK);
+  const b = sstep(EDGE - 24, EDGE + 14, R);
+  let y = (h * f + mtnAt(x, z)[0]) * (1 - b) + b * BANK;
   for (const p of PONDS) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r) y -= p.d * sstep(p.r, p.r * .55, d); }   // v3.18 water: the ground dips under a pond
   return y;
 }
@@ -243,8 +258,8 @@ const ROCK_C = ['#9a8f84', '#ada197', '#8a7f74', '#b5aa9c'];
 // put one thing of a kind at (x, z), size s; returns the radius the truck bumps into (0 = drive through)
 function decor(D, kind, x, z, s) {
   const y = terrain(x, z) - .15, ry = srnd(0, 6.28), cs = Math.cos(ry), sn = Math.sin(ry), off = (dx, dz) => [x + dx * cs + dz * sn, z - dx * sn + dz * cs];
-  const leaf = () => pick(TH.leaf);
-  if (kind === 'rock') { const c = TH.id === 'snow' ? pick(['#c9d3de', '#aab6c4', '#e6ecf2']) : TH.id === 'canyon' ? pick(['#b0603a', '#9a5032', '#c47a4e']) : pick(ROCK_C);
+  const leaf = () => pick(DB.leaf);
+  if (kind === 'rock') { const c = DB.id === 'snow' ? pick(['#c9d3de', '#aab6c4', '#e6ecf2']) : DB.id === 'desert' ? pick(['#c48a5c', '#b0784e', '#d9a676']) : pick(ROCK_C);
     D.add('rock', DGEO.rock, c, x, y + s * .35, z, s * 2.4, s * 1.6, s * 2, ry, srnd(-.3, .3), srnd(-.3, .3)); return s * 1.05; }
   if (kind === 'bush') { D.add('bush', DGEO.ico, leaf(), x, y + s * .45, z, s * 1.9, s * 1.2, s * 1.9, ry); return 0; }
   if (kind === 'cactus') { const g = pick(['#4f9a4a', '#5aa651', '#458a45']), h = 3.4 * s;
@@ -260,7 +275,7 @@ function decor(D, kind, x, z, s) {
     D.add('leaf', DGEO.ico, leaf(), x, y + h + 1.2 * s, z, 3.8 * s, 3.2 * s, 3.8 * s, ry);
     const [lx, lz] = off(1 * s, .4 * s); D.add('leaf', DGEO.ico, leaf(), lx, y + h + .5 * s, lz, 2.4 * s, 2.1 * s, 2.4 * s, ry);
     return .55 * s; }
-  if (kind === 'pine' || kind === 'snowpine') { const g = pick(TH.id === 'snow' ? ['#3f6f55', '#4a7a5a', '#355f4a'] : ['#3f7a4a', '#4f8a50', '#2f6a40']);
+  if (kind === 'pine' || kind === 'snowpine') { const g = pick(DB.id === 'snow' ? ['#3f6f55', '#4a7a5a', '#355f4a'] : ['#3f7a4a', '#4f8a50', '#2f6a40']);
     D.add('trunk', DGEO.cyl, '#6a4a2e', x, y + .8 * s, z, .5 * s, 1.6 * s, .5 * s);
     D.add('pine', DGEO.cone, g, x, y + 3 * s, z, 3.4 * s, 3.6 * s, 3.4 * s, ry);
     D.add('pine', DGEO.cone, g, x, y + 4.9 * s, z, 2.5 * s, 2.9 * s, 2.5 * s, ry + .4);
@@ -296,101 +311,159 @@ function clearWorld() {
   });
   scene.remove(world); world = new THREE.Group(); scene.add(world);
 }
-function buildWorld(ti, s) {
+// a road texture: light edges and a dashed middle line (tinted by each land's road colour)
+const roadTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#ececec'; g.fillRect(0, 0, 64, 128); g.fillStyle = '#b9b9b9'; g.fillRect(0, 0, 5, 128); g.fillRect(59, 0, 5, 128);
+  g.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 300; i++) g.fillRect(Math.random() * 64, Math.random() * 128, 2, 2);
+  g.fillStyle = '#ffffff'; g.fillRect(30, 10, 4, 54);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+// a strip of road laid on the hills (every vertex sits on the ground, so it follows bumps and slopes)
+function ribbon(pts, w, color, lift = .08) {
+  const n = pts.length, pos = new Float32Array(n * 6), uv = new Float32Array(n * 4), idx = []; let along = 0;
+  for (let i = 0; i < n; i++) {
+    const [x, z] = pts[i], [ax, az] = pts[Math.max(0, i - 1)], [bx, bz] = pts[Math.min(n - 1, i + 1)], L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2;
+    if (i) along += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
+    [-1, 1].forEach((sd, j) => { const px = x + nx * sd, pz = z + nz * sd; pos.set([px, terrain(px, pz) + lift, pz], (i * 2 + j) * 3); uv.set([j, along / 9], (i * 2 + j) * 2); });
+    if (i < n - 1) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, map: roadTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  m.receiveShadow = true; m.userData.ownMat = true; world.add(m); return m;
+}
+const bez = (r, t) => { const u = 1 - t; return [u * u * r.x0 + 2 * u * t * r.cx + t * t * r.x1, u * u * r.z0 + 2 * u * t * r.cz + t * t * r.z1]; };
+function flatMesh(geo, color, x, y, z, extra) {   // a flat painted shape lying on the ground (fields, lanes, rings)
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 1, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }, extra)));
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; m.userData.ownMat = true; world.add(m); return m;
+}
+function canvasTex(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
+// a quick grid so "is anything near here?" stays fast on the big map
+function grid(cell) { const m = new Map(), key = (i, j) => i * 100003 + j;
+  return { add(x, z, o) { const k = key(Math.floor(x / cell), Math.floor(z / cell)); (m.get(k) || m.set(k, []).get(k)).push(o); },
+    any(x, z, reach, test) { const ci = Math.floor(x / cell), cj = Math.floor(z / cell), n = Math.ceil(reach / cell);
+      for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const l = m.get(key(ci + i, cj + j)); if (l) for (const o of l) if (test(o)) return true; } return false; } };
+}
+function buildWorld(s) {
   clearWorld();
-  themeIdx = ti; TH = THEMES[ti]; mapSeed = s; seed = s;
-  RAMPS = []; PADS = []; PONDS = []; bodies = []; pins = []; stars = []; SOLIDS = []; ROADS = [];
-  // hills: four waves of different sizes, each in its own direction
-  HP = [[150, .42], [100, .3], [66, .18], [40, .1]].map(([wl, a]) => { const ang = srnd(0, 6.28), f = 6.283 / (wl * srnd(.8, 1.2)); return [Math.cos(ang) * f, Math.sin(ang) * f, srnd(0, 6.28), a * TH.hill]; });
-  // areas: a random spot for each, not too close to each other
+  mapSeed = s; seed = s;
+  RAMPS = []; PADS = []; PONDS = []; bodies = []; pins = []; stars = []; SOLIDS = []; ROADS = []; ROAD_PTS = []; FLAT = [];
+  bRot = srnd(0, 6.283);
+  // hills: five waves of different sizes, each in its own direction
+  HP = [[300, .5], [170, .42], [100, .3], [60, .15], [36, .08]].map(([wl, a]) => { const ang = srnd(0, 6.28), f = 6.283 / (wl * srnd(.8, 1.2)); return [Math.cos(ang) * f, Math.sin(ang) * f, srnd(0, 6.28), a * TH.hill]; });
+  // three giant mountains, one in the middle of each land; the run goes from the summit down towards the start
+  MTN = BKEYS.map((k, i) => { const B = BIOMES[k], a = bRot + i * 2.0944 + srnd(-.2, .2), r = EDGE * srnd(.6, .66);
+    const m = { key: k, B, x: Math.cos(a) * r, z: Math.sin(a) * r, r: B.peak.r, top: 16, h: B.peak.h, ph: srnd(0, 6.28) };
+    m.run = Math.atan2(-m.z, -m.x) + srnd(-.45, .45); m.foot = [m.x + Math.cos(m.run) * (m.r + 8), m.z + Math.sin(m.run) * (m.r + 8)]; return m; });
+  // areas: a random spot for each, not too close to each other or to a mountain
   AREA = { start: { x: 0, z: 0, th: 'จุดเริ่ม', en: 'START', em: '🏁', r: 16 } };
+  const keepOut = () => [...Object.values(AREA), ...MTN.map(m => ({ x: m.x, z: m.z, r: m.r + 10 })), ...MTN.map(m => ({ x: m.foot[0], z: m.foot[1], r: 14 }))];
   for (const [k, d] of Object.entries(AREA_DEFS)) {
     let best = null, bestD = -1;
-    for (let t = 0; t < 300; t++) {
-      const a = srnd(0, 6.283), r = srnd(58, EDGE - 30 - d.r), x = Math.cos(a) * r, z = Math.sin(a) * r;   // (the whole area stays clear of the raised bank at the edge)
-      const dmin = Math.min(...Object.values(AREA).map(o => Math.hypot(o.x - x, o.z - z) - o.r - d.r));
-      if (dmin > 26) { best = { x, z }; break; } if (dmin > bestD) { bestD = dmin; best = { x, z }; }
+    for (let t = 0; t < 400; t++) {
+      const a = srnd(0, 6.283), r = srnd(64, EDGE * .62), x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const dmin = Math.min(...keepOut().map(o => Math.hypot(o.x - x, o.z - z) - o.r - d.r));
+      if (dmin > 30) { best = { x, z }; break; } if (dmin > bestD) { bestD = dmin; best = { x, z }; }
     }
     AREA[k] = Object.assign({ x: Math.round(best.x), z: Math.round(best.z) }, d);
   }
   FLAT = Object.values(AREA).map(a => ({ x: a.x, z: a.z, r: a.r }));
-  // v3.18 water to splash through: a big pond in its own area + puddles half-way along some roads
   PONDS.push({ x: AREA.water.x, z: AREA.water.z, r: 26, d: 1.6 });
   // sky, light, fog
   const U = sky.material.uniforms;
   U.turbidity.value = TH.turb; U.rayleigh.value = TH.ray; U.mieCoefficient.value = .005; U.mieDirectionalG.value = .82;
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - TH.el), THREE.MathUtils.degToRad(TH.az)); U.sunPosition.value.copy(sunDir);
-  scene.background = new THREE.Color(TH.fog); scene.fog = new THREE.Fog(TH.fog, 180, 1250);
+  scene.background = new THREE.Color(TH.fog); scene.fog = new THREE.Fog(TH.fog, 240, 1500);
   hemi.color.set(TH.hemi[0]); hemi.groundColor.set(TH.hemi[1]); hemi.intensity = TH.hemi[2];
   sun.color.set(TH.sunC); sun.intensity = TH.sunI;
   if (scene.environment) scene.environment.dispose();
-  kit.skyEnv(stage.renderer, scene, TH.el < 12 ? '#e9a27a' : '#8cc0f0', TH.fog, TH.g2);
-  // roads from the start to every area (gentle curves)
-  Object.entries(AREA).forEach(([k, a]) => { if (k === 'start') return; const mx = a.x / 2, mz = a.z / 2, L = Math.hypot(a.x, a.z), bend = srnd(-.25, .25) * L;
-    ROADS.push({ x1: a.x, z1: a.z, cx: mx - a.z / L * bend, cz: mz + a.x / L * bend }); });
-  ROADS.forEach((r, i) => { const x = .5 * r.cx + .25 * r.x1, z = .5 * r.cz + .25 * r.z1; if (i % 2 === 0 && FLAT.every(a => Math.hypot(a.x - x, a.z - z) > a.r + 12)) PONDS.push({ x, z, r: 9, d: .8, small: true }); });   // puddles half-way along every other road
-  // ── the ground: one big hilly mesh with a painted texture ──
-  const N = 2048, k = N / GSIZE, P = (x, z) => [(x + GSIZE / 2) * k, (z + GSIZE / 2) * k];
-  const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
-  g.fillStyle = TH.ground; g.fillRect(0, 0, N, N);
-  for (let i = 0; i < 220; i++) { const [x, y] = [srnd(0, N), srnd(0, N)], r = srnd(18, 70) * k, gr = g.createRadialGradient(x, y, 0, x, y, r), c = srnd() < .55 ? TH.g2 : TH.g3;
-    gr.addColorStop(0, c); gr.addColorStop(1, c + '00'); g.globalAlpha = srnd(.25, .55); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-  g.globalAlpha = 1;
-  for (let i = 0; i < 14000; i++) { g.fillStyle = srnd() < .5 ? 'rgba(255,255,255,.16)' : 'rgba(60,40,20,.1)'; g.fillRect(srnd(0, N), srnd(0, N), srnd(1, 4), srnd(1, 4)); }
-  g.lineCap = 'round';
-  const [sx, sy] = P(0, 0);
-  ROADS.forEach(r => { const [cx, cy] = P(r.cx, r.cz), [ex, ey] = P(r.x1, r.z1); const curve = () => { g.beginPath(); g.moveTo(sx, sy); g.quadraticCurveTo(cx, cy, ex, ey); g.stroke(); };
-    g.strokeStyle = 'rgba(60,35,15,.12)'; g.lineWidth = 12 * k; curve();
-    g.strokeStyle = TH.road; g.lineWidth = 9.5 * k; curve();
-    g.strokeStyle = 'rgba(80,50,25,.14)'; g.lineWidth = 1.4 * k; g.setLineDash([]); for (const o of [-2.2, 2.2]) { g.save(); g.translate(o * k * .7, o * k * .7); curve(); g.restore(); }
-    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = .45 * k; g.setLineDash([3 * k, 3 * k]); curve(); g.setLineDash([]); });
-  Object.values(AREA).forEach(a => { const [x, y] = P(a.x, a.z); g.fillStyle = TH.road; g.globalAlpha = .55; g.beginPath(); g.arc(x, y, (a.r - 4) * k, 0, 7); g.fill(); g.globalAlpha = 1; });
-  { const [x, y] = P(0, 0); g.fillStyle = '#ffffff'; for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(x + (i - 8) * k, y + (j - 2) * k + 10 * k, k, k);
-    g.strokeStyle = '#ff8a3d'; g.lineWidth = 1.2 * k; g.beginPath(); g.arc(x, y, 12 * k, 0, 7); g.stroke(); }
-  { const a = AREA.bowling, [x, y] = P(a.x - 4, a.z - 14); g.fillStyle = '#e8b878'; g.fillRect(x, y, 8 * k, 30 * k); g.strokeStyle = 'rgba(150,90,40,.35)'; g.lineWidth = 1; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(x + i * k, y); g.lineTo(x + i * k, y + 30 * k); g.stroke(); }
-    g.fillStyle = '#c0392b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(x + (1.4 + i * 1.3) * k, y + 22 * k); g.lineTo(x + (2 + i * 1.3) * k, y + 21 * k); g.lineTo(x + (2.6 + i * 1.3) * k, y + 22 * k); g.fill(); } }
-  { const a = AREA.soccer, [x, y] = P(a.x - 14, a.z - 10); g.fillStyle = '#6fb85b'; g.fillRect(x, y, 28 * k, 20 * k); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 7; i += 2) g.fillRect(x + i * 4 * k, y, 4 * k, 20 * k);
-    g.strokeStyle = '#fff'; g.lineWidth = .4 * k; g.strokeRect(x + k, y + k, 26 * k, 18 * k); g.beginPath(); g.moveTo(x + 14 * k, y + k); g.lineTo(x + 14 * k, y + 19 * k); g.stroke(); g.beginPath(); g.arc(x + 14 * k, y + 10 * k, 3 * k, 0, 7); g.stroke(); }
-  { const a = AREA.loop, [x, y] = P(a.x, a.z); g.strokeStyle = shade(TH.road, .85); g.lineWidth = 7 * k; g.beginPath(); g.ellipse(x, y, 16 * k, 11 * k, 0, 0, 7); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = .3 * k; g.setLineDash([2 * k, 2 * k]); g.stroke(); g.setLineDash([]); }
-  { const a = AREA.pit, [x, y] = P(a.x, a.z); g.fillStyle = 'rgba(80,150,220,.35)'; g.beginPath(); g.arc(x, y, 13 * k, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = .6 * k; g.stroke(); }
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const geo = new THREE.PlaneGeometry(GSIZE, GSIZE, 280, 280), pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setZ(i, terrain(pos.getX(i), -pos.getY(i)));
-  geo.computeVertexNormals();
-  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, bumpMap: grain, bumpScale: TH.id === 'snow' ? .4 : .9, roughness: TH.id === 'snow' ? .7 : 1 }));
+  kit.skyEnv(stage.renderer, scene, '#8cc0f0', TH.fog, TH.g2);
+  // roads: from the start to every area and to the foot of every mountain, then the mountain run straight up to the summit
+  Object.entries(AREA).forEach(([k, a]) => { if (k === 'start') return; const L = Math.hypot(a.x, a.z), bend = srnd(-.22, .22) * L;
+    ROADS.push({ x0: 0, z0: 0, x1: a.x, z1: a.z, cx: a.x / 2 - a.z / L * bend, cz: a.z / 2 + a.x / L * bend }); });
+  MTN.forEach(m => { const [fx, fz] = m.foot, L = Math.hypot(fx, fz), bend = srnd(-.15, .15) * L;
+    ROADS.push({ x0: 0, z0: 0, x1: fx, z1: fz, cx: fx / 2 - fz / L * bend, cz: fz / 2 + fx / L * bend });
+    const sx = m.x + Math.cos(m.run) * 6, sz = m.z + Math.sin(m.run) * 6;
+    ROADS.push({ x0: fx, z0: fz, x1: sx, z1: sz, cx: (fx + sx) / 2, cz: (fz + sz) / 2, run: m, w: 13 }); });
+  ROADS.forEach((r, i) => { if (r.run) return; const [x, z] = bez(r, .5); if (i % 2 === 0 && FLAT.every(a => Math.hypot(a.x - x, a.z - z) > a.r + 12) && !mtnAt(x, z)[1]) PONDS.push({ x, z, r: 9, d: .8, small: true }); });   // puddles half-way along every other road
+  ROADS.forEach(r => { r.len = Math.hypot(r.cx - r.x0, r.cz - r.z0) + Math.hypot(r.x1 - r.cx, r.z1 - r.cz); const n = Math.max(8, Math.ceil(r.len / 3)); r.pts = []; for (let i = 0; i <= n; i++) r.pts.push(bez(r, i / n)); ROAD_PTS.push(...r.pts); });
+  const roadGrid = grid(24); ROAD_PTS.forEach(p => roadGrid.add(p[0], p[1], p));
+  // ── the ground: one big hilly mesh, coloured by land (snow / sand / grass), patches, and the mountains' rock and snow ──
+  const SEG = 420, geo = new THREE.PlaneGeometry(GSIZE, GSIZE, SEG, SEG), pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+  const C = {}; BKEYS.forEach(k => { const B = BIOMES[k]; C[k] = [new THREE.Color(B.ground), new THREE.Color(B.g2), new THREE.Color(B.g3)]; });
+  const ROCK = new THREE.Color('#8d8f86'), SNOWC = new THREE.Color('#f7fafd'), RED = new THREE.Color('#b8683e'), cc = new THREE.Color(), tc = new THREE.Color();
+  const s1 = srnd(0, 6), s2 = srnd(0, 6);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = -pos.getY(i), y = terrain(x, z); pos.setZ(i, y);
+    const w = biomeW(x, z), nz = Math.sin(x * .031 + z * .017 + s1) * Math.sin(x * .013 - z * .027 + s2) + .45 * Math.sin(x * .071 + z * .049) * Math.sin(z * .063 - x * .021), t = clamp(nz * .7, -1, 1);
+    cc.setRGB(0, 0, 0);
+    BKEYS.forEach((k, j) => { tc.copy(C[k][0]).lerp(t > 0 ? C[k][2] : C[k][1], Math.abs(t) * .75); cc.r += tc.r * w[j]; cc.g += tc.g * w[j]; cc.b += tc.b * w[j]; });
+    const [mh, m] = mtnAt(x, z);
+    if (m) { const q = mh / m.h;
+      if (m.key === 'snow') cc.lerp(SNOWC, sstep(.12, .3, q));
+      else if (m.key === 'grass') { cc.lerp(ROCK, sstep(.5, .66, q) * .85); cc.lerp(SNOWC, sstep(.8, .9, q)); }
+      else { cc.lerp(RED, sstep(.15, .3, q) * (.55 + .45 * Math.sin(mh * .55))); } }
+    col.set([cc.r, cc.g, cc.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  const ground = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, bumpMap: grain, bumpScale: .7, roughness: .95 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; ground.userData.ownMat = true; world.add(ground);
+  // roads, area floors and the painted game fields
+  ROADS.forEach((r, i) => ribbon(r.pts, r.w || 9.5, r.run ? shade(r.run.B.road, 1.05) : biomeAt(r.x1 * .5, r.z1 * .5).road, .06 + i * .006));   // each road a hair higher, so where they meet they don't flicker
+  const disc = new THREE.CircleGeometry(1, 40);
+  Object.entries(AREA).forEach(([k, a]) => { if (k === 'water') return; const d = flatMesh(disc, shade(biomeAt(a.x, a.z).road, 1.02), a.x, terrain(a.x, a.z) + .17, a.z, { map: roadTex }); d.scale.set(a.r - 4, a.r - 4, 1); });   // (above all the roads that end here)
+  flatMesh(new THREE.PlaneGeometry(16, 4), '#ffffff', 0, .2, 10, { map: canvasTex(128, 32, (g, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#ffffff' : '#222222'; g.fillRect(i * 8, j * 8, 8, 8); } }) });
+  flatMesh(new THREE.RingGeometry(11.4, 12.6, 48), '#ff8a3d', 0, .2, 0);
+  { const a = AREA.bowling; flatMesh(new THREE.PlaneGeometry(8, 30), '#e8b878', a.x, .2, a.z + 1, { map: canvasTex(64, 240, (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(150,90,40,.35)'; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(i * 8, 0); g.lineTo(i * 8, h); g.stroke(); } g.fillStyle = '#c0392b'; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(11 + i * 10, 176); g.lineTo(16 + i * 10, 168); g.lineTo(21 + i * 10, 176); g.fill(); } }) }); }
+  { const a = AREA.soccer; flatMesh(new THREE.PlaneGeometry(28, 20), '#ffffff', a.x, .2, a.z, { map: canvasTex(280, 200, (g, w, h) => { g.fillStyle = '#6fb85b'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 7; i += 2) g.fillRect(i * 40, 0, 40, h); g.strokeStyle = '#fff'; g.lineWidth = 4; g.strokeRect(10, 10, 260, 180); g.beginPath(); g.moveTo(140, 10); g.lineTo(140, 190); g.stroke(); g.beginPath(); g.arc(140, 100, 30, 0, 7); g.stroke(); }) }); }
+  { const a = AREA.loop, r = flatMesh(new THREE.RingGeometry(12.5, 19.5, 56), shade(biomeAt(a.x, a.z).road, .85), a.x, .2, a.z); r.scale.set(1, 11 / 16, 1); }
+  { const a = AREA.pit; flatMesh(new THREE.CircleGeometry(13, 40), '#5096dc', a.x, .2, a.z, { transparent: true, opacity: .45 }); flatMesh(new THREE.RingGeometry(12.6, 13.4, 48), '#ffffff', a.x, .21, a.z); }
   PONDS.forEach(p => { p.y = terrain(p.x, p.z) + p.d * .6;
     const w = new THREE.Mesh(new THREE.CircleGeometry(p.r * .86, 40), new THREE.MeshStandardMaterial({ color: p.small ? '#7a5a38' : '#1f7fd0', transparent: true, opacity: p.small ? .9 : .82, roughness: .35, metalness: 0 }));
     w.rotation.x = -Math.PI / 2; w.position.set(p.x, p.y, p.z); w.userData.ownMat = true; world.add(w); });
-  // beyond the bank: flat land (or the sea) out to the sky
-  { const ring = new THREE.Mesh(new THREE.RingGeometry(TH.sea ? EDGE - 30 : EDGE + 16, 3000, 64, 1),
-      TH.sea ? new THREE.MeshStandardMaterial({ color: '#2f9fd0', roughness: .12, metalness: .2 }) : new THREE.MeshStandardMaterial({ color: TH.g2, roughness: 1 }));
-    ring.rotation.x = -Math.PI / 2; ring.position.y = TH.sea ? -1.1 : BANK - .4; ring.receiveShadow = true; ring.userData.ownMat = true; world.add(ring);
-    if (TH.sea) { const foam = new THREE.Mesh(new THREE.RingGeometry(EDGE + 4, EDGE + 7, 96, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .45 })); foam.rotation.x = -Math.PI / 2; foam.position.y = -1.05; foam.userData.ownMat = true; world.add(foam); } }
-  // ── scenery ──
-  const D = sinks();
-  const nearRoad = (x, z, m) => ROADS.some(r => { for (let t = 0; t <= 1; t += .05) { const u = 1 - t, px = 2 * u * t * r.cx + t * t * r.x1, pz = 2 * u * t * r.cz + t * t * r.z1; if (Math.hypot(px - x, pz - z) < m) return true; } return false; });
-  const free = (x, z, m) => FLAT.every(a => Math.hypot(a.x - x, a.z - z) > a.r + m) && !nearRoad(x, z, 7 + m) && SOLIDS.every(o => Math.hypot(o.x - x, o.z - z) > o.r + m + 2);
-  for (let i = 0, n = 0; i < 2600 && n < 480; i++) {
-    const a = srnd(0, 6.283), r = Math.sqrt(srnd(.02, 1)) * (EDGE - 10), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const kind = pick(TH.decor), s = srnd(.8, 1.5) * (kind === 'mesa' ? 1 : 1);
+  // beyond the bank: flat land out to the sky, coloured by the land it is next to
+  { const rg = new THREE.RingGeometry(EDGE + 16, 3200, 120, 1), rp = rg.attributes.position, rc = new Float32Array(rp.count * 3);
+    for (let i = 0; i < rp.count; i++) { const x = rp.getX(i), z = -rp.getY(i), w = biomeW(x, z); cc.setRGB(0, 0, 0); BKEYS.forEach((k, j) => { cc.r += C[k][1].r * w[j]; cc.g += C[k][1].g * w[j]; cc.b += C[k][1].b * w[j]; }); rc.set([cc.r, cc.g, cc.b], i * 3); }
+    rg.setAttribute('color', new THREE.BufferAttribute(rc, 3));
+    const ring = new THREE.Mesh(rg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); ring.rotation.x = -Math.PI / 2; ring.position.y = BANK - .4; ring.receiveShadow = true; ring.userData.ownMat = true; world.add(ring); }
+  // ── scenery: each land its own trees / cactus / snowy pines; none on the roads, the areas, the summits or above the tree line ──
+  const D = sinks(), solidGrid = grid(24);
+  const addSolid = o => { SOLIDS.push(o); solidGrid.add(o.x, o.z, o); };
+  const free = (x, z, m) => FLAT.every(a => Math.hypot(a.x - x, a.z - z) > a.r + m) && !roadGrid.any(x, z, 8 + m, p => Math.hypot(p[0] - x, p[1] - z) < 7 + m)
+    && !solidGrid.any(x, z, m + 16, o => Math.hypot(o.x - x, o.z - z) < o.r + m + 2) && MTN.every(q => Math.hypot(q.x - x, q.z - z) > q.top + 8 + m);
+  for (let i = 0, n = 0; i < 16000 && n < 2000; i++) {
+    const a = srnd(0, 6.283), r = Math.sqrt(srnd(.004, 1)) * (EDGE - 10), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    DB = biomeAt(x, z); let kind = pick(DB.decor);
+    const [mh, m] = mtnAt(x, z), q = m ? mh / m.h : 0;
+    if (m && kind === 'mesa') kind = 'rock';
+    if (q > .62 && kind !== 'rock') { if (srnd() < .7) continue; kind = 'rock'; }   // above the tree line: only rocks
+    const sz = srnd(.8, 1.5);
     if (!free(x, z, kind === 'mesa' ? 10 : 2)) continue;
-    const rr = decor(D, kind, x, z, s); if (rr) SOLIDS.push({ x, z, r: rr, rock: kind === 'rock' }); n++;
+    const rr = decor(D, kind, x, z, sz); if (rr) addSolid({ x, z, r: rr, rock: kind === 'rock' }); n++;
     if (kind !== 'mesa' && srnd() < .45) { const bx = x + srnd(-6, 6), bz = z + srnd(-6, 6); if (free(bx, bz, 1)) decor(D, 'bush', bx, bz, srnd(.6, 1.1)); }
   }
   // a thick wall of scenery round the edge
-  for (let a = 0; a < 6.283; a += .022) { const r = EDGE + srnd(5, 30), x = Math.cos(a) * r, z = Math.sin(a) * r; decor(D, pick(TH.sea ? ['palm', 'rock', 'bush'] : TH.decor.filter(q => q !== 'mesa').concat(['rock'])), x, z, srnd(1, 1.8)); }
-  // far mountains (or islands) all round the horizon
-  for (let i = 0; i < 70; i++) { const a = i / 70 * 6.283 + srnd(-.04, .04), r = srnd(EDGE + 260, EDGE + 720), w = srnd(110, 240) * (TH.sea ? .7 : 1), h = srnd(55, 150) * (TH.sea ? .45 : 1) * (TH.id === 'snow' ? 1.4 : 1), y0 = TH.sea ? -2 : BANK - 1;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r, c = shade(TH.mtn, srnd(.85, 1.15)), ry = srnd(0, 6.28);
+  for (let a = 0; a < 6.283; a += .0095) { const r = EDGE + srnd(5, 30), x = Math.cos(a) * r, z = Math.sin(a) * r; DB = biomeAt(x, z); decor(D, pick(DB.decor.filter(q => q !== 'mesa').concat(['rock'])), x, z, srnd(1, 1.8)); }
+  // far mountains all round the horizon (snowy ones behind the snow land)
+  for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283 + srnd(-.03, .03), r = srnd(EDGE + 280, EDGE + 760), x = Math.cos(a) * r, z = Math.sin(a) * r, B = biomeAt(x, z);
+    const w = srnd(120, 260), h = srnd(60, 160) * (B.id === 'snow' ? 1.35 : 1), y0 = BANK - 1, c = shade(B.mtn, srnd(.85, 1.15)), ry = srnd(0, 6.28);
     D.add('mtn', DGEO.mtn, c, x, y0 + h / 2, z, w, h, w * srnd(.7, 1), ry, 0, 0, false);
-    if (TH.cap || h > 140) D.add('cap', DGEO.mtn, '#f6f9fc', x, y0 + h * .85 + .3, z, w * .3 + 1, h * .3, (w * srnd(.7, 1)) * .3 + 1, ry, 0, 0, false); }
+    if (B.id === 'snow' || h > 140) D.add('cap', DGEO.mtn, '#f6f9fc', x, y0 + h * .85 + .3, z, w * .3 + 1, h * .3, (w * srnd(.7, 1)) * .3 + 1, ry, 0, 0, false); }
   D.build(world);
   // signs
   Object.values(AREA).forEach(a => {
     const s = kit.labelSprite(`${a.em} ${a.th} · ${a.en}`, 1.3, { bg: '#ff8a3d', fg: '#fff' }); s.userData.ownMat = true;
     const sz = a === AREA.start ? -14 : (a.z < 0 ? a.r - 6 : -(a.r - 6)); s.position.set(a.x + (a === AREA.jump || a === AREA.mountain ? 9 : 0), 5.6, a.z + sz); world.add(s);   // (jump signs stand beside the road, not on it)
     box(world, .25, 5, .25, '#8a5a30', s.position.x, 2.5, s.position.z);
+  });
+  // ── the giant mountains: a summit with a sign, flags and a fire pad that sends you down the run; flag gates and stars all the way down ──
+  MTN.forEach(m => {
+    const top = terrain(m.x, m.z), dx = Math.cos(m.run), dz = Math.sin(m.run), heading = Math.atan2(-dx, -dz);
+    const sg = kit.labelSprite(`${m.B.peak.em} ${m.B.peak.th} · ${m.B.peak.en}`, 1.6, { bg: m.key === 'snow' ? '#3f7cc9' : m.key === 'desert' ? '#d9822b' : '#3f9a4f', fg: '#fff' }); sg.userData.ownMat = true;
+    sg.position.set(m.x - dz * 12, top + 7, m.z + dx * 12);   // beside the run, not behind the truck world.add(sg); box(world, .3, 6.5, .3, '#8a5a30', sg.position.x, top + 3.25, sg.position.z);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, x = m.x + Math.cos(a) * (m.top - 2), z = m.z + Math.sin(a) * (m.top - 2); if (Math.abs(Math.atan2(Math.sin(a - m.run), Math.cos(a - m.run))) > .5) flag(x, terrain(x, z), z, BB[i % 5]); }
+    pad(m.x + dx * 9, m.z + dz * 9, heading, 7, 12);
+    for (let d = m.top + 14, i = 0; d < m.r; d += 26, i++) { const x = m.x + dx * d, z = m.z + dz * d; [-1, 1].forEach(sd => { const fx = x - dz * sd * 8.5, fz = z + dx * sd * 8.5; flag(fx, terrain(fx, fz), fz, i % 2 ? '#e4574f' : '#4aa8e8'); }); }
+    for (let d = m.top + 2; d < m.r + 4; d += 15) { const x = m.x + dx * d - dz * Math.sin(d * .08) * 3, z = m.z + dz * d + dx * Math.sin(d * .08) * 3; star(x, terrain(x, z) + 1.5, z); }
+    [[0, 0], [5, 5], [-5, 5]].forEach(([ox, oz]) => star(m.x - dx * 4 + ox, top + 1.6, m.z - dz * 4 + oz));
   });
   // ── ramps ──
   const RZ = AREA.ramps.z, RX = AREA.ramps.x;
@@ -433,8 +506,8 @@ function buildWorld(ti, s) {
   [[0, 9, 2], [0, 9.5, -3], [0, 8, -8]].forEach(([x, y, z]) => star(AREA.jump.x + x, y, AREA.jump.z + z));
   [[0, 13.4, -4], [0, 12.2, -9], [0, 9.6, -14], [0, 13.4, 8]].forEach(([x, y, z]) => star(AREA.mountain.x + x, y, AREA.mountain.z + z));
   Object.entries(AREA).forEach(([k, a]) => { if (k === 'start') return; for (let i = 0; i < 2; i++) { const x = a.x + srnd(-9, 9), z = a.z + (a.z < 0 ? 1 : -1) * (a.r - 9) + srnd(-3, 3); star(x, groundH(x, z) + 1.4, z); } });
-  for (let i = 0, n = 0; i < 700 && n < 36; i++) { const a = srnd(0, 6.283), r = srnd(30, EDGE - 16), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (SOLIDS.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 2.5) || stars.some(s => Math.hypot(s.x - x, s.z - z) < 25)) continue; star(x, terrain(x, z) + 1.4, z); n++; }
+  for (let i = 0, n = 0; i < 3000 && n < 90; i++) { const a = srnd(0, 6.283), r = srnd(30, EDGE - 16), x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (SOLIDS.some(o => Math.hypot(o.x - x, o.z - z) < o.r + 2.5) || stars.some(s => Math.hypot(s.x - x, s.z - z) < 30) || mtnAt(x, z)[1]) continue; star(x, terrain(x, z) + 1.4, z); n++; }
   STAR_N = stars.length;
   got = goals = strikes = knocked = 0; bowlCheck = 0;
   car.x = 0; car.z = 6; car.h = Math.PI; car.v = 0; car.vy = 0; car.air = false; car.y = car.lastH = groundH(0, 6); camReady = false;
@@ -451,7 +524,7 @@ function body(mesh, x, z, o) {
 function crateMesh(c) { const g = new THREE.Group(); box(g, 2, 2, 2, c, 0, 1, 0); box(g, 2.04, .2, .2, shade(c, .7), 0, 1.9, .92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, .1, .92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, 1.9, -.92, false); box(g, 2.04, .2, .2, shade(c, .7), 0, .1, -.92, false); return g; }
 const CRATE_C = ['#d9a05b', '#e8b86a', '#c98a4b', '#f2c86f'];
 const PIN_GEO = new THREE.CylinderGeometry(.32, .45, 2.2, 14), PIN_HEAD = new THREE.SphereGeometry(.38, 14, 10), CONE_GEO = new THREE.ConeGeometry(.55, 1.6, 12);
-const BALL_GEO = new THREE.SphereGeometry(.9, 18, 12), RING_GEO = new THREE.TorusGeometry(.9, .12, 6, 24), CAP_GEO = new THREE.CylinderGeometry(.3, .38, .25, 12);
+const BALL_GEO = new THREE.SphereGeometry(.9, 18, 12), RING_GEO = new THREE.TorusGeometry(.9, .12, 6, 24), CAP_GEO = new THREE.CylinderGeometry(.3, .2, .25, 12);
 [PIN_GEO, PIN_HEAD, CONE_GEO, BALL_GEO, RING_GEO, CAP_GEO].forEach(g => { g.userData.keep = true; });
 function pinMesh() { const g = new THREE.Group(); const b = new THREE.Mesh(PIN_GEO, kit.shiny('#ffffff')); b.position.y = 1.1; b.castShadow = true; g.add(b); const h = new THREE.Mesh(PIN_HEAD, kit.shiny('#ffffff')); h.position.y = 2.3; h.castShadow = true; g.add(h); box(g, .72, .14, .72, '#e4574f', 0, 1.75, 0, false); return g; }
 function bowlMesh() { const m = new THREE.Mesh(new THREE.SphereGeometry(1.3, 24, 16), kit.shiny('#3f6fd8')); m.castShadow = true; const g = new THREE.Group(); m.position.y = 1.3; g.add(m); [[0.4, .4], [-.3, .5], [.05, .75]].forEach(([dx, dy]) => { const h = new THREE.Mesh(new THREE.SphereGeometry(.16, 8, 6), mat('#1c2233')); h.position.set(dx, 1.3 + dy, 1.2); g.add(h); }); g.userData.ball = m; return g; }
@@ -698,7 +771,7 @@ function games(dt) {
 
 // ── Camera: v3.13 CHASE view behind the truck (like a real racing game, default) or the old high TOY view (🎥 switches) ──
 let camMode = saved.yardCam === 'top' ? 'top' : 'chase', camH = Math.PI, fovNow = 55;
-const camOff = () => innerWidth < innerHeight ? new THREE.Vector3(14, 26, 22) : new THREE.Vector3(14, 20, 18);
+const camOff = () => innerWidth < innerHeight ? new THREE.Vector3(18, 34, 28) : new THREE.Vector3(18, 26, 23);   // v3.26: a bit further out
 let camReady = false;
 const want = new THREE.Vector3(), tgt = new THREE.Vector3();
 function setCam(dt) {
@@ -713,10 +786,10 @@ function setCam(dt) {
   else {
     let d = car.h - camH; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     camH = camReady ? camH + d * Math.min(1, dt * 1.3) : car.h;   // v3.18: the view swings round slower (was 2.6)
-    const dist = port ? 15 : 12.5, up = port ? 7 : 5.2;
+    const dist = port ? 19.5 : 16.5, up = port ? 9 : 7;   // v3.26: further back so you see more (was 15 / 12.5)
     want.set(car.x + Math.sin(camH) * dist, car.y + up, car.z + Math.cos(camH) * dist);
-    want.y = Math.max(want.y, groundH(want.x, want.z) + 2.5);
-    tgt.set(car.x - Math.sin(camH) * 5, car.y + 1.8, car.z - Math.cos(camH) * 5);
+    want.y = Math.max(want.y, groundH(want.x, want.z) + 2.5, groundH((want.x + car.x) / 2, (want.z + car.z) / 2) + 2);   // (and never inside the mountain behind)
+    tgt.set(car.x - Math.sin(camH) * 6.5, car.y + 1.8, car.z - Math.cos(camH) * 6.5);
     fov = (port ? 64 : 52) + (car.boost > 0 ? 9 : 0) + Math.abs(car.v) * .12;
   }
   if (!camReady) { camera.position.copy(want); controls.target.copy(tgt); camReady = true; fovNow = fov; }
@@ -732,29 +805,31 @@ $('camBtn').onclick = () => { camMode = camMode === 'chase' ? 'top' : 'chase'; c
 const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); return t; })();
 const puffs = Array.from({ length: 96 }, () => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; scene.add(sp); return { sp, life: 0, vx: 0, vy: 0, vz: 0 }; });
 let puffI = 0, puffT = 0;
-function puff(x, y, z, vx, vy, vz, size, c) { const p = puffs[puffI++ % puffs.length]; p.life = 1; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.sp.position.set(x, y, z); p.sp.material.color.set(c || TH.dust); p.sp.visible = true; }
+function puff(x, y, z, vx, vy, vz, size, c) { const p = puffs[puffI++ % puffs.length]; p.life = 1; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.sp.position.set(x, y, z); p.sp.material.color.set(c || dustLand.dust); p.sp.visible = true; }
+let dustLand = BIOMES.grass;
 function dust(dt, fx_, fz) {
-  puffT -= dt;
+  puffT -= dt; dustLand = biomeAt(car.x, car.z);
   const sp = Math.abs(car.v);
   if (!car.air && wetT <= 0 && sp > 5 && puffT <= 0) { puffT = car.boost > 0 ? .03 : .06;
     for (const sd of [-1, 1]) puff(car.x - fx_ * 1.8 - fz * sd * 1.3, car.y + .4, car.z - fz * 1.8 + fx_ * sd * 1.3, -fx_ * sp * .15 + rand(-1, 1), rand(.5, 1.6), -fz * sp * .15 + rand(-1, 1), 1 + sp * .04); }
   for (const p of puffs) { if (p.life <= 0) continue; p.life -= dt * 1.1; if (p.life <= 0) { p.sp.visible = false; continue; }
     p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt; p.vx *= .96; p.vz *= .96;
-    p.sp.scale.setScalar(p.size * (2.6 - p.life * 1.4)); p.sp.material.opacity = p.life * (TH.id === 'snow' ? .75 : .5); }
+    p.sp.scale.setScalar(p.size * (2.6 - p.life * 1.4)); p.sp.material.opacity = p.life * (dustLand.id === 'snow' ? .75 : .5); }
 }
 
 // ── Radar (top left): 120 m round the truck; in the chase view it turns so "up" is where the truck is going ──
-const mapC = $('map'), mg = mapC.getContext('2d'), RANGE = 120;
+const mapC = $('map'), mg = mapC.getContext('2d'), RANGE = 170;   // v3.26: wider on the big map
 function drawMap() {
   const W = mapC.width, c = W / 2, k = (c - 6) / RANGE, rot = camMode === 'chase' ? car.h : 0, cs = Math.cos(rot), sn = Math.sin(rot);
   const to = (x, z) => { const dx = (x - car.x) * k, dz = (z - car.z) * k; return [c + dx * cs - dz * sn, c + dx * sn + dz * cs]; };
   mg.clearRect(0, 0, W, W); mg.save(); mg.beginPath(); mg.arc(c, c, c, 0, 7); mg.clip();
-  mg.strokeStyle = 'rgba(255,255,255,.12)'; mg.lineWidth = 1.5; for (const r of [40, 80]) { mg.beginPath(); mg.arc(c, c, r * k, 0, 7); mg.stroke(); }
+  mg.strokeStyle = 'rgba(255,255,255,.12)'; mg.lineWidth = 1.5; for (const r of [60, 120]) { mg.beginPath(); mg.arc(c, c, r * k, 0, 7); mg.stroke(); }
   // the edge of the world
   const [ox, oy] = to(0, 0); mg.strokeStyle = 'rgba(255,120,80,.7)'; mg.lineWidth = 3; mg.beginPath(); mg.arc(ox, oy, EDGE * k, 0, 7); mg.stroke();
   // roads
   mg.strokeStyle = 'rgba(255,214,150,.75)'; mg.lineWidth = 5; mg.lineCap = 'round';
-  ROADS.forEach(r => { const [ax, ay] = to(0, 0), [bx, by] = to(r.cx, r.cz), [ex, ey] = to(r.x1, r.z1); mg.beginPath(); mg.moveTo(ax, ay); mg.quadraticCurveTo(bx, by, ex, ey); mg.stroke(); });
+  MTN.forEach(m => { const [x, y] = to(m.x, m.z); mg.fillStyle = m.key === 'snow' ? 'rgba(235,245,255,.35)' : m.key === 'desert' ? 'rgba(230,160,90,.35)' : 'rgba(90,170,90,.35)'; mg.beginPath(); mg.arc(x, y, m.r * k, 0, 7); mg.fill(); });
+  ROADS.forEach(r => { const [ax, ay] = to(r.x0, r.z0), [bx, by] = to(r.cx, r.cz), [ex, ey] = to(r.x1, r.z1); mg.beginPath(); mg.moveTo(ax, ay); mg.quadraticCurveTo(bx, by, ex, ey); mg.stroke(); });
   // scenery dots
   mg.fillStyle = 'rgba(160,200,140,.4)'; SOLIDS.forEach(o => { const [x, y] = to(o.x, o.z); if (x > -5 && y > -5 && x < W + 5 && y < W + 5) { mg.beginPath(); mg.arc(x, y, Math.max(1.5, o.r * k), 0, 7); mg.fill(); } });
   // stars (and an arrow on the rim to the nearest one)
@@ -762,7 +837,7 @@ function drawMap() {
   stars.forEach(s => { if (s.got) return; const d = Math.hypot(s.x - car.x, s.z - car.z); if (d < nd) { nd = d; near = s; } if (d < RANGE) { const [x, y] = to(s.x, s.z); mg.fillStyle = '#ffd23f'; mg.shadowColor = '#ffb000'; mg.shadowBlur = 8; mg.beginPath(); mg.arc(x, y, 5, 0, 7); mg.fill(); mg.shadowBlur = 0; } });
   // areas: icons, pinned to the rim when far away
   mg.textAlign = 'center'; mg.textBaseline = 'middle';
-  Object.values(AREA).forEach(a => { let [x, y] = to(a.x, a.z); const dx = x - c, dy = y - c, d = Math.hypot(dx, dy), far = d > c - 18;
+  Object.values(AREA).concat(MTN.map(m => ({ x: m.x, z: m.z, em: m.B.peak.em }))).forEach(a => { let [x, y] = to(a.x, a.z); const dx = x - c, dy = y - c, d = Math.hypot(dx, dy), far = d > c - 18;
     if (far) { x = c + dx / d * (c - 18); y = c + dy / d * (c - 18); }
     mg.globalAlpha = far ? .6 : 1; mg.font = far ? '20px serif' : '28px serif'; mg.fillText(a.em, x, y); mg.globalAlpha = 1; });
   if (near && nd >= RANGE * .9) { const [x, y] = to(near.x, near.z), a = Math.atan2(y - c, x - c); mg.save(); mg.translate(c + Math.cos(a) * (c - 9), c + Math.sin(a) * (c - 9)); mg.rotate(a);
@@ -799,14 +874,12 @@ function drawSpeedo() {
 // ── Start ──
 let state = 'gate', time = 0, mapT = 0;
 // v3.13 random maps: a new look and layout every visit (?map=0..7 picks a look, for tests)
-const qMap = new URLSearchParams(location.search).get('map');
-function newMap(ti) {
-  if (ti == null) { do ti = Math.floor(Math.random() * THEMES.length); while (ti === themeIdx && THEMES.length > 1 && bodies.length); }
-  buildWorld(ti, 1 + Math.floor(Math.random() * 2e6));
-}
-newMap(qMap != null ? (+qMap % THEMES.length) : null);
-$('mapDice').onclick = () => { newMap(); kit.tones([523, 659, 784], .05, 'square', .06); fk.say(TH.en, TH.th); };
-$('mapBtn').onclick = () => { if (state !== 'run') return; newMap(); kit.tones([523, 659, 784], .05, 'square', .06); fk.banner(`${TH.em} ${TH.th}`, 1800); fk.say(TH.en, TH.th); };
+// v3.26: always the big mixed world; 🎲 = a new random layout (?seed=N for tests)
+const qSeed = new URLSearchParams(location.search).get('seed');
+function newMap(sd) { buildWorld(sd || 1 + Math.floor(Math.random() * 2e6)); }
+newMap(qSeed ? +qSeed : null);
+$('mapDice').onclick = () => { newMap(); kit.tones([523, 659, 784], .05, 'square', .06); fk.say('A new world!', ''); };
+$('mapBtn').onclick = () => { if (state !== 'run') return; newMap(); kit.tones([523, 659, 784], .05, 'square', .06); fk.banner('🎲 แผนที่ใหม่!', 1800); fk.say('A new world!', ''); };
 function step(dt) {
   if (state !== 'run' || fk.paused) return;
   time += dt;
@@ -898,17 +971,27 @@ $('pickBtn').onclick = () => { if (state === 'run') showSelect(); };
 fk.mathGate(() => showSelect());
 function startRun() {
   fk.banner('🏜️ ลานซิ่ง!', 1400);
-  fk.caption('แผนที่ใหญ่! ขับตามถนนไปเล่นโบว์ลิ่ง ฟุตบอล กระโดดไกล เก็บ ⭐ · 🎲 สุ่มแผนที่ใหม่ · 🎥 เปลี่ยนมุมกล้อง', 5200);
-  fk.say('Welcome to the truck playground! Knock things over, find the stars, and try the bowling and the soccer goal!', '');
+  fk.caption('แผนที่ใหญ่มาก! 🏔️ หิมะ 🏜️ ทะเลทราย 🌳 ทุ่งหญ้า · ขับขึ้นภูเขายักษ์แล้วซิ่งลงเขา · เก็บ ⭐ · 🎲 สุ่มแผนที่ใหม่', 5600);
+  fk.say('Welcome to the big world! Drive up the giant mountains, then race down!', '');
 }
 addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+// v3.26 iPhone / iPad: tapping 🔥 while steering (two fingers) or tapping a button twice fast zoomed Safari in.
+// The pads, the stick and the 3D view use pointer events only, so their touches can be stopped outright;
+// a fast second tap anywhere else is stopped too, and passed on as a plain click so buttons still work.
+document.addEventListener('touchstart', e => { if (e.touches.length > 1 || e.target.closest('#pads, #world')) e.preventDefault(); }, { passive: false });
+let lastTapEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = e.timeStamp, quick = now - lastTapEnd < 400; lastTapEnd = now;
+  if (!quick || e.target.closest('#pads, #world')) return;
+  e.preventDefault(); const b = e.target.closest('button, a, .card'); if (b) b.click();
+}, { passive: false });
 document.getElementById('fallback').classList.remove('show');
 // For tests: drive(sec, throttle, steer) runs the world without drawing
 window.__yard = {
   state: () => state, car: () => ({ x: +car.x.toFixed(2), z: +car.z.toFixed(2), y: +car.y.toFixed(2), v: +car.v.toFixed(2), air: car.air }),
   info: () => ({ got, STAR_N, goals, strikes, knocked, pinsDown: pins.filter(p => p.fall).length, bodies: bodies.length }),
   drive(sec, thr = 1, steer = 0, dt = 1 / 60) { keys.y = thr; keys.x = steer; for (let t = 0; t < sec; t += dt) step(dt); keys.x = keys.y = 0; return this.car(); },
-  map: () => ({ theme: TH.id, seed: mapSeed, size: SIZE, areas: Object.keys(AREA).length, solids: SOLIDS.length, stars: STAR_N }), newMap, groundH, cam: m => { if (m) { camMode = m; camReady = false; } return camMode; },
+  map: () => ({ theme: TH.id, seed: mapSeed, size: SIZE, areas: Object.keys(AREA).length, solids: SOLIDS.length, stars: STAR_N, mtn: MTN.map(m => ({ key: m.key, x: Math.round(m.x), z: Math.round(m.z), h: m.h, top: +terrain(m.x, m.z).toFixed(1), run: +m.run.toFixed(2) })) }), newMap, groundH, cam: m => { if (m) { camMode = m; camReady = false; } return camMode; },
   place(x, z, h) { car.x = x; car.z = z; car.h = h; car.v = 0; car.y = car.lastH = groundH(x, z); car.air = false; camReady = false; },
   // test: where the ramp you SEE is vs the ground the truck drives on (raycast down onto the ramp mesh)
   rampCheck() { const rc = new THREE.Raycaster(), out = []; world.updateMatrixWorld(true);

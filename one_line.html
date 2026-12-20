@@ -5,58 +5,70 @@
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>✍️ บ้านลากเส้น — Summer's World</title>
+<title>✍️ ลากเส้น ONE LINE — Summer's World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="stem.css?v=3.6.2">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.20">
+<link rel="stylesheet" href="floor-theme.css?v=3.20">
 <style>
-  body { padding-bottom: 16px; }
+  /* v3.25.1 — an Arcade cabinet game (moved off the island): glowing dots on a night board */
+  html, body { background: radial-gradient(ellipse at 50% 20%, #2f2a7a 0%, #19164a 55%, #0e0c2e 100%); min-height: 100%; }
+  body { margin: 0; color: #fff; font-family: 'Noto Sans Thai', Fredoka, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    padding: calc(84px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+  .stars i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: .5; animation: tw 3s infinite alternate; }
+  @keyframes tw { to { opacity: .1; } }
   .hide { display: none !important; }
-  .wrap { max-width: 760px; margin: 0 auto; }
-  .card { background: var(--card); border-radius: 28px; padding: 16px 14px 14px; box-shadow: 0 8px 0 #e6dcc9, 0 14px 22px rgba(46,58,89,.08); }
-  h2 { text-align: center; font-size: 24px; } h2 .en { display: block; color: var(--muted); font-size: 16px; font-weight: 600; }
+  .wrap { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
+  .card { background: rgba(40,34,110,.72); border: 2px solid #6f5cff; border-radius: 26px; padding: 16px 14px 14px; box-shadow: 0 0 24px rgba(120,100,255,.35); }
+  h2 { text-align: center; font: 400 24px 'Bungee', 'Noto Sans Thai', sans-serif; margin: 0; } h2 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
   .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
-  .rules div { background: #fff; border-radius: 18px; padding: 10px 6px; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.3; }
-  .rules b { display: block; font-size: 30px; } .rules small { display: block; color: var(--muted); font: 600 12px 'Fredoka', sans-serif; }
-  .tier { margin-top: 14px; font-weight: 900; font-size: 18px; } .tier .en { color: var(--muted); font-size: 14px; font-weight: 600; }
-  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin-top: 6px; }
-  .levels button { aspect-ratio: 1; border: none; border-radius: 18px; font: 700 22px 'Fredoka', sans-serif; color: #fff; cursor: pointer;
-    box-shadow: 0 5px 0 rgba(0,0,0,.18); position: relative; }
-  .levels button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
-  .levels button.done::after { content: '✓'; position: absolute; top: 2px; right: 6px; font-size: 14px; }
-  .levels button.lock { background: #d9d3c6 !important; color: #a39c8e; box-shadow: none; cursor: default; }
+  .rules div { background: rgba(255,255,255,.08); border-radius: 18px; padding: 10px 6px; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.3; }
+  .rules b { display: block; font-size: 30px; } .rules small { display: block; opacity: .65; font: 600 12px Fredoka, sans-serif; }
+  .tier { margin-top: 14px; font-weight: 900; font-size: 18px; } .tier .en { opacity: .6; font-size: 14px; font-weight: 600; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; margin-top: 6px; }
+  .levels button { aspect-ratio: 1; border: none; border-radius: 16px; font: 400 20px 'Bungee', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.35); position: relative; }
+  .levels button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .levels button.done::after { content: '✓'; position: absolute; top: 2px; right: 6px; font: 700 14px Fredoka, sans-serif; }
+  .levels button.lock { background: #3a3570 !important; color: #8a84c0; box-shadow: none; cursor: default; font-size: 18px; }
   .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .bar .lv { font-weight: 900; font-size: 20px; } .bar .lv .en { color: var(--muted); font-size: 14px; font-weight: 600; }
-  .bar .count { font: 700 18px 'Fredoka', sans-serif; color: var(--muted); }
+  .bar .lv { font: 400 20px 'Bungee', sans-serif; } .bar .lv .th { font: 700 14px 'Noto Sans Thai', sans-serif; opacity: .7; }
+  .bar .count { font: 700 18px Fredoka, sans-serif; opacity: .75; }
   .btns { display: flex; gap: 8px; }
-  .btns button, .big { border: none; border-radius: 999px; padding: 10px 16px; font: 700 17px 'Fredoka','Noto Sans Thai',sans-serif; color: #fff; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.18); }
-  .btns button:active, .big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.18); }
-  #board { display: block; width: 100%; height: auto; max-height: calc(100vh - 250px); touch-action: none; background: #fff; border-radius: 24px; }
+  .btns button, .big { border: none; border-radius: 999px; padding: 10px 16px; font: 700 17px Fredoka, 'Noto Sans Thai', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+  .btns button:active, .big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  #board { display: block; width: 100%; height: auto; max-height: calc(100vh - 260px); touch-action: none; background: #120f38; border-radius: 22px; box-shadow: inset 0 0 30px rgba(0,0,0,.5); }
   .msg { text-align: center; font-weight: 700; font-size: 19px; min-height: 52px; margin-top: 8px; line-height: 1.3; }
-  .msg .en { display: block; color: var(--muted); font-size: 14px; font-weight: 600; }
-  .msg.bad { color: var(--red); animation: shake .12s linear 3; }
+  .msg .en { display: block; opacity: .6; font-size: 14px; font-weight: 600; }
+  .msg.bad { color: #ff7a8a; animation: shake .12s linear 3; }
   @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  .win { position: fixed; inset: 0; background: rgba(46,58,89,.45); display: flex; align-items: center; justify-content: center; z-index: 20; }
-  .win .card { text-align: center; width: min(92vw, 380px); animation: s-pop .45s cubic-bezier(.3,1.6,.6,1) both; }
-  .win .em { font-size: 74px; } .win h3 { font-size: 26px; } .win h3 .en { display: block; color: var(--muted); font-size: 16px; }
+  .win { position: fixed; inset: 0; background: rgba(10,8,40,.6); display: flex; align-items: center; justify-content: center; z-index: 20; }
+  .win .card { text-align: center; width: min(92vw, 380px); animation: pop .45s cubic-bezier(.3,1.6,.6,1) both; }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } }
+  .win .em { font-size: 74px; } .win h3 { font: 400 24px 'Bungee', sans-serif; margin: 4px 0; } .win h3 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
   .win .row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
-  .dot { transition: r .12s; }
   .pulse { animation: pulse 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
   @keyframes pulse { 50% { transform: scale(1.35); } }
   .confetti { position: fixed; top: -40px; font-size: 30px; z-index: 30; pointer-events: none; animation: fall 1.8s ease-in forwards; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  @media (max-width: 440px) { .w-title { display: none; } .bar .lv .th { display: none; } .bar .lv { font-size: 17px; } .bar .count { font-size: 15px; } .btns button { padding: 8px 12px; } }
 </style>
 </head>
 <body>
-<script src="voice-kit.js?v=3.20"></script>
-<script src="stem-kit.js?v=3.20"></script>
+<div class="w-fade-in" style="background:#0e0c2e"></div>
+<div class="stars" id="stars"></div>
+<div class="w-top">
+  <div class="w-pill w-title">✍️ ลากเส้น <span class="en">· ONE LINE</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
 
 <div class="wrap">
   <section id="start" class="card">
-    <h2>✍️ ลากเส้นครั้งเดียว ให้ผ่านทุกจุด<span class="en">One line through every dot</span></h2>
+    <h2>ONE LINE<span class="th">✍️ ลากเส้นครั้งเดียว ให้ผ่านทุกจุด</span></h2>
     <div class="rules">
-      <div><b>👆</b>ลากจากจุดไปจุด<small>drag dot to dot</small></div>
+      <div><b>👆</b>ลากตามเส้นทาง จากจุดไปจุด<small>slide along the tracks</small></div>
       <div><b>✋</b>ห้ามยกนิ้ว<small>don't lift your finger</small></div>
       <div><b>🔵</b>ผ่านครบทุกจุด จุดละครั้ง<small>every dot, only once</small></div>
     </div>
@@ -68,8 +80,8 @@
       <div class="lv" id="lvName"></div>
       <div class="count" id="count"></div>
       <div class="btns">
-        <button id="hintBtn" style="background:var(--yellow)" title="ใบ้ Hint">💡</button>
-        <button id="levelsBtn" style="background:var(--purple)" title="เลือกด่าน Levels">🔢</button>
+        <button id="hintBtn" style="background:#e0a400" title="ใบ้ Hint">💡</button>
+        <button id="levelsBtn" style="background:#7a5cff" title="เลือกด่าน Levels">🔢</button>
       </div>
     </div>
     <svg id="board"></svg>
@@ -77,20 +89,41 @@
   </section>
 </div>
 
-<script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="voice-kit.js?v=3.20"></script>
+<script src="world-kit.js?v=3.20"></script>
+<script src="floor-kit.js?v=3.25.1"></script>
+<script type="module">
 /* =========================================================
-   ✍️ One Line House — draw ONE line through every dot (from a classroom touch-screen game the user showed)
+   ✍️ One Line — Arcade cabinet 13 (v3.25 was a house on the island; v3.25.1 moved it to the Arcade as the user meant) — draw ONE line through every dot (from a classroom touch-screen game the user showed)
    Rules: start on any dot, slide to a dot next to it (left / right / up / down), visit every dot exactly once,
    and never lift the finger — lifting before the end wipes the line. Sliding back onto the last dot undoes a step.
    Levels: 4 hand-drawn shapes, then dot grids made from a random path that covers them (backbite moves on a
    snake), so every level surely has an answer — that answer is also what 💡 shows.
    ========================================================= */
-const { svg, say, el, tone } = Stem;
-Stem.top('✍️', 'บ้านลากเส้น', 'ONE LINE');
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(13);
+kit.bindSoundButton(document.getElementById('soundBtn'));
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+const tone = (f, gap = .09, type = 'triangle', vol = .2) => kit.tones(f, gap, type, vol);
+const say = en => fk.say(en, '');
+const POP = () => tone([660, 990], .05, 'sine', .18), CHEER = () => tone([523, 659, 784, 1047], .08);
+const toSvg = (s, e) => { const p = s.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(s.getScreenCTM().inverse()); };
+for (let i = 0; i < 50; i++) { const s = document.createElement('i'); s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.animationDelay = (Math.random() * 3) + 's'; $('stars').appendChild(s); }
 
 // ── levels ──
+const CELL = 100, PAD = 70, R = 24;
 const SHAPES = [   // # = dot; each was checked to have a one-line answer
   ['##', '#.', '##'],
   ['#.#', '#.#', '###'],
@@ -101,19 +134,22 @@ const TIERS = [
   { th: 'ง่าย', en: 'Easy', em: '🐣', col: '#5bb36a', from: 0, to: 12 },
   { th: 'กลาง', en: 'Medium', em: '🦊', col: '#f08a3c', from: 12, to: 26 },
   { th: 'ยาก', en: 'Hard', em: '🦁', col: '#e8553e', from: 26, to: 40 },
+  { th: 'โหดสุด', en: 'Expert', em: '🐉', col: '#b04dff', from: 40, to: 60 },   // v3.26
 ];
-const N_LEVELS = 40;
+const N_LEVELS = 60;
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-// a random path that visits every cell of a cols×rows grid (start from a snake, then many "backbite" moves)
-function coverPath(cols, rows, r) {
+const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]], KING = ORTH.concat([[1, 1], [-1, -1], [1, -1], [-1, 1]]);
+// a random path that visits every cell of a cols×rows grid (start from a snake, then many "backbite" moves);
+// with diag it may also step diagonally
+function coverPath(cols, rows, r, diag) {
   let p = [];
   for (let y = 0; y < rows; y++) for (let i = 0; i < cols; i++) p.push([y % 2 ? cols - 1 - i : i, y]);
-  const N = p.length, idx = new Map(), key = (x, y) => x + ',' + y;
+  const N = p.length, idx = new Map(), key = (x, y) => x + ',' + y, D = diag ? KING : ORTH;
   const reindex = () => { idx.clear(); p.forEach((c, i) => idx.set(key(c[0], c[1]), i)); };
   reindex();
-  for (let s = 0; s < N * 40; s++) {
+  for (let s = 0; s < N * 50; s++) {
     if (r() < .5) { p.reverse(); reindex(); }
-    const [ex, ey] = p[N - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [ex + dx, ey + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows);
+    const [ex, ey] = p[N - 1], nb = D.map(([dx, dy]) => [ex + dx, ey + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < cols && y < rows);
     const [nx, ny] = nb[Math.floor(r() * nb.length)], i = idx.get(key(nx, ny));
     if (i === N - 2) continue;
     const tail = p.slice(i + 1).reverse(); p = p.slice(0, i + 1).concat(tail);
@@ -123,7 +159,7 @@ function coverPath(cols, rows, r) {
 }
 function solve(cells) {   // depth-first search for a one-line answer (only used for the small hand shapes)
   const set = new Set(cells.map(c => c + '')), seen = new Set();
-  const nbs = c => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [c[0] + dx, c[1] + dy]).filter(n => set.has(n + ''));
+  const nbs = c => ORTH.map(([dx, dy]) => [c[0] + dx, c[1] + dy]).filter(n => set.has(n + ''));
   const go = (path) => {
     if (path.length === cells.length) return path.slice();
     for (const n of nbs(path[path.length - 1])) if (!seen.has(n + '')) { seen.add(n + ''); path.push(n); const r = go(path); if (r) return r; path.pop(); seen.delete(n + ''); }
@@ -132,31 +168,59 @@ function solve(cells) {   // depth-first search for a one-line answer (only used
   for (const c of cells) { seen.clear(); seen.add(c + ''); const r = go([c]); if (r) return r; }
   return null;
 }
+const ekey = (a, b) => { const p = a[0] + ',' + a[1], q = b[0] + ',' + b[1]; return p < q ? p + '|' + q : q + '|' + p; };
+// v3.26 harder + more varied (the user asked): the dots no longer sit on a neat grid (uneven gaps, a little wobble),
+// faint TRACKS show which dots join, medium+ levels have diagonal tracks, and some tracks are dead-end decoys
 function makeLevel(n) {   // n from 0
+  const tier = n < 12 ? 0 : n < 26 ? 1 : n < 40 ? 2 : 3, r = rng(1000 + n * 7919);
+  let cells, answer, cols, rows, diag = tier >= 1;
   if (n < SHAPES.length) {
-    const rows = SHAPES[n], cells = [];
-    rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') cells.push([x, y]); }));
-    return { cols: rows[0].length, rows: rows.length, cells, answer: solve(cells) };
+    const sh = SHAPES[n]; cells = [];
+    sh.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') cells.push([x, y]); }));
+    answer = solve(cells); cols = sh[0].length; rows = sh.length; diag = false;
+  } else {
+    const k = n - SHAPES.length;   // 0..55
+    const sizes = [[3, 3], [3, 4], [3, 4], [4, 4], [4, 4], [4, 4], [4, 5], [4, 5],   // easy
+      [4, 4], [4, 5], [4, 5], [5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [5, 6], [5, 6], [6, 6], [6, 6], [6, 6], [6, 6],   // medium (diagonals start)
+      [6, 6], [6, 6], [6, 7], [6, 7], [6, 7], [6, 7], [6, 7], [7, 7], [7, 7], [7, 7], [7, 7], [7, 7], [7, 7], [7, 8],   // hard
+      [6, 7], [6, 7], [6, 8], [6, 8], [7, 7], [7, 7], [7, 8], [7, 8], [7, 8], [7, 8], [7, 8], [7, 9], [7, 9], [7, 9], [7, 9], [7, 9], [7, 9], [7, 9], [7, 9], [7, 9]];   // expert
+    [cols, rows] = sizes[Math.min(k, sizes.length - 1)];
+    const path = coverPath(cols, rows, r, diag);
+    // no X: two diagonal steps across the same little square are swapped for its two sides (reverse the part between)
+    for (let again = true, guard = 0; again && guard < 500; guard++) { again = false;
+      const at = new Map(path.map((c, i) => [c + '', i]));
+      for (let i = 0; i < path.length - 1 && !again; i++) { const [ax, ay] = path[i], [bx, by] = path[i + 1]; if (Math.abs(ax - bx) !== 1 || Math.abs(ay - by) !== 1) continue;
+        const j = at.get([bx, ay] + ''), k = at.get([ax, by] + ''); if (j == null || k == null || Math.abs(j - k) !== 1) continue;
+        const c = Math.min(j, k); if (c < i) continue;   // fix each pair once, from the earlier step
+        const seg = path.slice(i + 1, c + 1).reverse(); path.splice(i + 1, seg.length, ...seg); again = true; } }
+    const lo = [.8, .74, .7, .62][tier], hi = [.98, .95, .92, .88][tier];
+    const keep = k < 2 ? 1 : lo + r() * (hi - lo);   // leave holes so the shape is a puzzle, not a full box
+    const a = path.slice(0, Math.max(5, Math.round(path.length * keep)));
+    const xs = a.map(c => c[0]), ys = a.map(c => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    answer = a.map(([x, y]) => [x - x0, y - y0]); cols = Math.max(...xs) - x0 + 1; rows = Math.max(...ys) - y0 + 1;
+    cells = answer.slice().sort((p, q) => p[1] - q[1] || p[0] - q[0]);
   }
-  const r = rng(1000 + n * 7919), k = n - SHAPES.length;   // k 0..35
-  const sizes = [[3, 3], [3, 4], [3, 4], [4, 4], [4, 4], [4, 4], [4, 5], [4, 5],   // easy
-    [4, 5], [5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [5, 6], [5, 6], [6, 6], [6, 6], [6, 6], [6, 6], [6, 6], [6, 7],   // medium
-    [6, 7], [6, 7], [6, 7], [7, 7], [7, 7], [7, 7], [7, 7], [7, 8], [7, 8], [7, 8], [7, 8], [8, 8], [8, 8], [8, 8]];   // hard
-  const [cols, rows] = sizes[Math.min(k, sizes.length - 1)];
-  const path = coverPath(cols, rows, r);
-  const keep = k < 2 ? 1 : .72 + r() * .23;   // leave holes so the shape is a puzzle, not a full box
-  const answer = path.slice(0, Math.max(5, Math.round(path.length * keep)));
-  // trim the empty border so the shape sits in the middle
-  const xs = answer.map(c => c[0]), ys = answer.map(c => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
-  const moved = answer.map(([x, y]) => [x - x0, y - y0]);
-  const cells = moved.slice().sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  return { cols: Math.max(...xs) - x0 + 1, rows: Math.max(...ys) - y0 + 1, cells, answer: moved };
+  // tracks: every step of the answer, plus the other neighbours (straight, and one diagonal per little square), minus some decoys
+  const set = new Set(cells.map(c => c[0] + ',' + c[1])), has = (x, y) => set.has(x + ',' + y), E = new Set();
+  for (let i = 1; i < answer.length; i++) E.add(ekey(answer[i - 1], answer[i]));
+  const drop = [0, .1, .2, .3][tier], maybe = (a, b) => { if (!E.has(ekey(a, b)) && r() >= drop) E.add(ekey(a, b)); };
+  cells.forEach(([x, y]) => { if (has(x + 1, y)) maybe([x, y], [x + 1, y]); if (has(x, y + 1)) maybe([x, y], [x, y + 1]); });
+  if (diag) cells.forEach(([x, y]) => {
+    const d1 = has(x + 1, y + 1) ? [[x, y], [x + 1, y + 1]] : null, d2 = has(x + 1, y) && has(x, y + 1) ? [[x + 1, y], [x, y + 1]] : null;
+    if ((d1 && E.has(ekey(...d1))) || (d2 && E.has(ekey(...d2)))) return;   // this square already has its diagonal
+    const pickD = d1 && d2 ? (r() < .5 ? d1 : d2) : d1 || d2; if (pickD && r() < .6) E.add(ekey(...pickD));
+  });
+  // where each dot sits: uneven column / row gaps and a little wobble (more in harder levels)
+  const vary = n >= 6, gap = () => vary ? .9 + r() * .4 : 1, wob = n < 6 ? 0 : [.06, .1, .13, .14][tier];
+  const gx = [0], gy = [0]; for (let i = 1; i < cols; i++) gx.push(gx[i - 1] + gap()); for (let j = 1; j < rows; j++) gy.push(gy[j - 1] + gap());
+  const P = new Map(); cells.forEach(([x, y]) => P.set(x + ',' + y, [PAD + (gx[x] + (r() * 2 - 1) * wob) * CELL, PAD + (gy[y] + (r() * 2 - 1) * wob) * CELL]));
+  return { cols, rows, cells, answer, E, P, W: PAD * 2 + gx[cols - 1] * CELL, H: PAD * 2 + gy[rows - 1] * CELL, diag };
 }
 const tierOf = n => TIERS.find(t => n >= t.from && n < t.to) || TIERS[2];
 
 // ── save ──
-const prog = () => Object.assign({ done: [] }, Stem.load().oneLine);
-const markDone = n => { const p = prog(); if (!p.done.includes(n)) p.done.push(n); Stem.write({ oneLine: p }); };
+const prog = () => Object.assign({ done: [] }, fk.load().oneLine);
+const markDone = n => { const p = prog(); if (!p.done.includes(n)) p.done.push(n); fk.write({ oneLine: p }); fk.saveBest('oneline', p.done.length); };
 const unlocked = n => n === 0 || prog().done.includes(n - 1) || prog().done.includes(n);
 
 // ── level select ──
@@ -170,15 +234,15 @@ function showStart() {
       const b = el('button', '', g, n + 1); b.style.background = t.col;
       if (done.includes(n)) b.classList.add('done');
       if (!unlocked(n)) { b.classList.add('lock'); b.textContent = '🔒'; continue; }
-      b.onclick = () => { Stem.pop(); play(n); };
+      b.onclick = () => { POP(); play(n); };
     }
   });
 }
 
 // ── play ──
-const CELL = 100, PAD = 70, R = 24;
+
 let L = null, cur = -1, path = [], drawing = false, finger = null, hints = 0, ui = {};
-const pos = ([x, y]) => [PAD + x * CELL, PAD + y * CELL];
+const pos = c => L.P.get(c[0] + ',' + c[1]);
 const ck = c => c[0] + ',' + c[1];
 const RAINBOW = i => `hsl(${(i * 23) % 360} 80% 58%)`;
 
@@ -186,17 +250,19 @@ function play(n) {
   cur = n; L = makeLevel(n); path = []; drawing = false; hints = 0;
   $('start').classList.add('hide'); $('play').classList.remove('hide');
   const t = tierOf(n);
-  $('lvName').innerHTML = `${t.em} ด่าน ${n + 1}<span class="en"> · Level ${n + 1}</span>`;
+  $('lvName').innerHTML = `${t.em} LEVEL ${n + 1} <span class="th">ด่าน ${n + 1}</span>`;
   const b = $('board'); b.innerHTML = '';
-  const W = PAD * 2 + (L.cols - 1) * CELL, H = PAD * 2 + (L.rows - 1) * CELL;
+  const W = L.W, H = L.H;
   b.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  ui.tracks = svg('g', {}, b);   // the faint tracks you may slide along
+  L.E.forEach(k => { const [a, c] = k.split('|').map(t => pos(t.split(',').map(Number))); svg('line', { x1: a[0], y1: a[1], x2: c[0], y2: c[1], stroke: '#3a347e', 'stroke-width': 9, 'stroke-linecap': 'round' }, ui.tracks); });
   ui.hint = svg('g', {}, b);
-  ui.line = svg('polyline', { fill: 'none', stroke: '#f6c445', 'stroke-width': 18, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b);
+  ui.line = svg('polyline', { fill: 'none', stroke: '#ffd23f', 'stroke-width': 18, style: 'filter:drop-shadow(0 0 8px #ffd23f)', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b);
   ui.live = svg('line', { stroke: '#f6c445', 'stroke-width': 12, 'stroke-linecap': 'round', opacity: .55 }, b);
   ui.dots = new Map();
   L.cells.forEach(c => {
     const [x, y] = pos(c), g = svg('g', {}, b);
-    const ring = svg('circle', { cx: x, cy: y, r: R, fill: '#fff', stroke: '#2e3a59', 'stroke-width': 6, class: 'dot' }, g);
+    const ring = svg('circle', { cx: x, cy: y, r: R, fill: '#1d1950', stroke: '#c9c2ff', 'stroke-width': 6, class: 'dot' }, g);
     ui.dots.set(ck(c), { c, ring, g });
   });
   setMsg('แตะจุดไหนก็ได้ แล้วลากไปเลย', 'Touch any dot and slide — don\'t lift!');
@@ -209,8 +275,8 @@ function redraw() {
   const on = new Map(path.map((c, i) => [ck(c), i]));
   ui.dots.forEach(d => {
     const i = on.get(ck(d.c));
-    d.ring.setAttribute('fill', i === undefined ? '#fff' : RAINBOW(i));
-    d.ring.setAttribute('stroke', i === undefined ? '#2e3a59' : '#fff');
+    d.ring.setAttribute('fill', i === undefined ? '#1d1950' : RAINBOW(i));
+    d.ring.setAttribute('stroke', i === undefined ? '#c9c2ff' : '#fff');
     d.ring.setAttribute('r', i === path.length - 1 ? R * 1.25 : R);
   });
   if (drawing && finger && path.length) { const [x, y] = pos(path[path.length - 1]); ui.live.setAttribute('x1', x); ui.live.setAttribute('y1', y); ui.live.setAttribute('x2', finger.x); ui.live.setAttribute('y2', finger.y); ui.live.style.display = ''; }
@@ -218,18 +284,18 @@ function redraw() {
   $('count').textContent = `${path.length} / ${L.cells.length}`;
 }
 function dotAt(p) {
-  let best = null, bd = (CELL * .42) ** 2;
+  let best = null, bd = (CELL * .38) ** 2;
   ui.dots.forEach(d => { const [x, y] = pos(d.c), dd = (x - p.x) ** 2 + (y - p.y) ** 2; if (dd < bd) { bd = dd; best = d; } });
   return best;
 }
-const next = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+const next = (a, b, lv = L) => lv.E.has(ekey(a, b));   // only along a track
 let lastWarn = 0;
 function enter(d) {   // the finger reached dot d
   const last = path[path.length - 1];
   if (ck(d.c) === ck(last)) return;
   if (path.length > 1 && ck(d.c) === ck(path[path.length - 2])) { path.pop(); tone([440], 0, 'sine', .1, .08); return; }   // slid back = undo
   if (path.some(c => ck(c) === ck(d.c))) { warn('จุดนี้ผ่านไปแล้ว', 'You already went there'); return; }
-  if (!next(last, d.c)) { warn('ไปได้แค่จุดที่อยู่ติดกัน', 'Only to the dot next door'); return; }
+  if (!next(last, d.c)) { warn('ไปได้แค่ตามเส้นทางที่ต่อกัน', 'Only along a track'); return; }
   path.push(d.c);
   tone([400 + path.length * 25], 0, 'triangle', .14, .12);
   if (path.length === L.cells.length) { drawing = false; redraw(); win(); }
@@ -241,7 +307,7 @@ function trace(p) {   // follow the finger in small steps so a fast swipe can't 
   finger = p;
 }
 function down(p) {
-  if (!L || $('play').classList.contains('hide') || document.querySelector('.win')) return;
+  if (!L || fk.paused || $('play').classList.contains('hide') || document.querySelector('.win')) return;
   const d = dotAt(p);
   if (!d) { setMsg('เริ่มที่จุดก่อนนะ', 'Start on a dot'); return; }
   ui.hint.innerHTML = '';
@@ -264,9 +330,9 @@ function up() {
 const B = $('board');
 B.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 B.addEventListener('pointerdown', e => {
-  e.preventDefault(); Stem.audio(); const id = e.pointerId;
-  down(Stem.toSvg(B, e));
-  const mv = ev => { if (ev.pointerId !== id || !drawing) return; ev.preventDefault(); trace(Stem.toSvg(B, ev)); redraw(); };
+  e.preventDefault(); const id = e.pointerId;
+  down(toSvg(B, e));
+  const mv = ev => { if (ev.pointerId !== id || !drawing) return; ev.preventDefault(); trace(toSvg(B, ev)); redraw(); };
   const end = ev => { if (ev.pointerId !== id) return; removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); up(); };
   addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
 });
@@ -274,36 +340,36 @@ B.addEventListener('pointerdown', e => {
 // 💡 hint: the start dot glows and a dashed line shows the next few steps (more each time)
 $('hintBtn').onclick = () => {
   if (!L || drawing) return;
-  Stem.pop(); hints++; path = []; redraw();
+  POP(); hints++; path = []; redraw();
   const a = L.answer, show = a.slice(0, Math.min(a.length, 1 + hints * 3));
   ui.hint.innerHTML = '';
-  svg('polyline', { points: show.map(c => pos(c).join(',')).join(' '), fill: 'none', stroke: '#8c6bd6', 'stroke-width': 8, 'stroke-dasharray': '4 16', 'stroke-linecap': 'round', opacity: .8 }, ui.hint);
+  svg('polyline', { points: show.map(c => pos(c).join(',')).join(' '), fill: 'none', stroke: '#38f2ff', 'stroke-width': 8, 'stroke-dasharray': '4 16', 'stroke-linecap': 'round', opacity: .8 }, ui.hint);
   const [x, y] = pos(a[0]);
-  svg('circle', { cx: x, cy: y, r: R * 1.6, fill: '#f6c445', opacity: .55, class: 'pulse' }, ui.hint);
+  svg('circle', { cx: x, cy: y, r: R * 1.6, fill: '#ffd23f', opacity: .5, class: 'pulse' }, ui.hint);
   setMsg('เริ่มที่จุดที่กระพริบ แล้วตามเส้นประ', 'Start at the glowing dot and follow the dashes');
 };
-$('levelsBtn').onclick = () => { Stem.pop(); showStart(); };
+$('levelsBtn').onclick = () => { POP(); showStart(); };
 
 function win() {
   markDone(cur);
-  Stem.cheer(); say(['Well done!', 'Amazing!', 'You did it!', 'Super!'][cur % 4], '');
+  CHEER(); say(['Well done!', 'Amazing!', 'You did it!', 'Super!'][cur % 4], '');
   setMsg('สำเร็จ! ผ่านครบทุกจุด', 'You did it — every dot!');
   for (let i = 0; i < 18; i++) { const c = el('div', 'confetti', document.body, ['⭐', '🎉', '✨', '🌈', '💛'][i % 5]); c.style.left = Math.random() * 100 + 'vw'; c.style.animationDelay = Math.random() * .5 + 's'; setTimeout(() => c.remove(), 2600); }
   setTimeout(() => {
     const w = el('div', 'win', document.body), c = el('div', 'card', w);
     el('div', 'em', c, ['🏆', '🌟', '🎉', '🥇'][cur % 4]);
-    el('h3', '', c, `เก่งมาก! ผ่านด่าน ${cur + 1}<span class="en">Level ${cur + 1} done!</span>`);
+    el('h3', '', c, `LEVEL ${cur + 1} CLEAR!<span class="th">เก่งมาก! ผ่านด่าน ${cur + 1}</span>`);
     const row = el('div', 'row', c);
-    if (cur + 1 < N_LEVELS) { const nx = el('button', 'big', row, `ด่านต่อไป ▶`); nx.style.background = 'var(--green)'; nx.onclick = () => { Stem.pop(); w.remove(); play(cur + 1); }; }
-    const again = el('button', 'big', row, '🔄 อีกรอบ'); again.style.background = 'var(--blue)'; again.onclick = () => { Stem.pop(); w.remove(); play(cur); };
-    const lv = el('button', 'big', row, '🔢 เลือกด่าน'); lv.style.background = 'var(--purple)'; lv.onclick = () => { Stem.pop(); w.remove(); showStart(); };
+    if (cur + 1 < N_LEVELS) { const nx = el('button', 'big', row, `ด่านต่อไป ▶`); nx.style.background = '#2fbf6a'; nx.onclick = () => { POP(); w.remove(); play(cur + 1); }; }
+    const again = el('button', 'big', row, '🔄 อีกรอบ'); again.style.background = '#2f7bff'; again.onclick = () => { POP(); w.remove(); play(cur); };
+    const lv = el('button', 'big', row, '🔢 เลือกด่าน'); lv.style.background = '#7a5cff'; lv.onclick = () => { POP(); w.remove(); showStart(); };
   }, 900);
 }
 
 showStart();
 // test hooks
 window.__oneLine = { makeLevel, play, state: () => ({ cur, path: path.slice(), n: L && L.cells.length, drawing }), N_LEVELS,
-  solveAll: () => [...Array(N_LEVELS)].map((_, n) => { const l = makeLevel(n); const a = l.answer; const ok = a && a.length === l.cells.length && a.every((c, i) => i === 0 || next(a[i - 1], c)) && new Set(a.map(ck)).size === a.length; return { n, cols: l.cols, rows: l.rows, dots: l.cells.length, ok }; }),
+  solveAll: () => [...Array(N_LEVELS)].map((_, n) => { const l = makeLevel(n); const segs = [...l.E].map(k => k.split('|').map(t => t.split(',').map(Number))); const cross = segs.filter(([a, b]) => Math.abs(a[0] - b[0]) === 1 && Math.abs(a[1] - b[1]) === 1).some(([a, b]) => l.E.has(ekey([b[0], a[1]], [a[0], b[1]]))); const a = l.answer; const ok = a && a.length === l.cells.length && a.every((c, i) => i === 0 || next(a[i - 1], c, l)) && new Set(a.map(ck)).size === a.length; let minD = 1e9; const ps = [...l.P.values()]; ps.forEach((p, i) => ps.slice(i + 1).forEach(q => { minD = Math.min(minD, Math.hypot(p[0] - q[0], p[1] - q[1])); })); return { n, cols: l.cols, rows: l.rows, dots: l.cells.length, tracks: l.E.size, minD: Math.round(minD), cross, ok }; }),
   pos: c => pos(c) };
 </script>
 </body>
