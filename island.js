@@ -912,7 +912,7 @@ const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStan
 }
 // v3.22 the river: a waterfall off each floor, mossy rocks round the spring, and a little wooden bridge at each street
 {
-  const rockMat = kit.surface('rock', '#9aa0a6');
+  const rockMat = kit.surface('stone', '#6f7484');   // v3.24 concrete blocks (were rocks)
   RIVER.falls.forEach(row => {
     const hi = FLOOR_Y[lvl[row][RIVER.x]], lo = FLOOR_Y[lvl[row + 1][RIVER.x]], x0 = WX(RIVER.x + 1), z0 = WZ(row + 1), hgt = hi - lo + .04;
     const sheet = part(island, new THREE.PlaneGeometry(1, 1), look.fallMat(), x0, lo + hgt / 2, z0 + .1, false);
@@ -923,19 +923,27 @@ const FOAM = new THREE.IcosahedronGeometry(.17, 1), foamMat = new THREE.MeshStan
   });
   const top = FLOOR_Y[lvl[RIVER.y0][RIVER.x]];
   [[-.75, .15], [.7, .05], [0, -.15], [-1.2, .6], [1.2, .7]].forEach(([dx, dz], i) => { const m = part(island, new THREE.DodecahedronGeometry(.28, 0), rockMat, WX(RIVER.x + 1) + dx, top + .06, WZ(RIVER.y0) + dz); m.scale.set(1, .7, .9); m.rotation.set(i, i * 2, 0); });   // spring
-  const wood = mat('#9b6a3f'), dark = mat('#6e4a2c');
-  RIVER.bridges.forEach(y => {
-    const f = FLOOR_Y[lvl[y][RIVER.x]], z = WZ(y + .5), xa = WX(RIVER.x) - .2, xb = WX(RIVER.x + 2) + .2, n = 10;
+  // v3.24 neon footbridges (were wooden plank bridges): a steel deck that arches a little, glass sides with neon top rails,
+  // glowing strips along both edges of the deck and a neon arch overhead
+  const deckM = kit.shiny('#3c4150'), slatM = mat('#5d6371'), postM = kit.shiny('#9aa1ae');
+  const glassSide = new THREE.MeshStandardMaterial({ color: '#9fe8ff', roughness: .05, metalness: .3, transparent: true, opacity: .28, depthWrite: false });
+  RIVER.bridges.forEach((y, bi) => {
+    const f = FLOOR_Y[lvl[y][RIVER.x]], z = WZ(y + .5), xa = WX(RIVER.x) - .2, xb = WX(RIVER.x + 2) + .2, n = 10, nc = ['#ff3fb4', '#2ff3ff', '#8cff3f'][bi % 3];
     for (let i = 0; i < n; i++) {
-      const t = (i + .5) / n, x = xa + (xb - xa) * t;
-      const plank = part(island, new THREE.BoxGeometry((xb - xa) / n - .03, .07, 1.04), i % 2 ? wood : dark, x, f + .04 + Math.sin(t * Math.PI) * .1, z);
-      plank.rotation.z = Math.cos(t * Math.PI) * -.08;
+      const t = (i + .5) / n, x = xa + (xb - xa) * t, yy = f + .04 + Math.sin(t * Math.PI) * .1;
+      const slab = part(island, new THREE.BoxGeometry((xb - xa) / n + .01, .07, 1.04), i % 2 ? deckM : slatM, x, yy, z);
+      slab.rotation.z = Math.cos(t * Math.PI) * -.08;
+      [-.5, .5].forEach(side => { const e = part(island, new THREE.BoxGeometry((xb - xa) / n + .01, .03, .04), fl.neonMat(nc), x, yy + .05, z + side * 1.0, false); e.rotation.z = slab.rotation.z; });
     }
     [-.5, .5].forEach(side => {
-      [0, .5, 1].forEach(t => cyl(island, .045, .5, '#6e4a2c', xa + (xb - xa) * t, f + .28 + Math.sin(t * Math.PI) * .1, z + side * .98, 6));
-      const rail = part(island, new THREE.BoxGeometry(xb - xa, .06, .06), wood, (xa + xb) / 2, f + .52 + .06, z + side * .98);
+      [0, .5, 1].forEach(t => cyl(island, .035, .5, postM, xa + (xb - xa) * t, f + .28 + Math.sin(t * Math.PI) * .1, z + side * .98, 6));
+      const pane = part(island, new THREE.BoxGeometry(xb - xa, .4, .03), glassSide, (xa + xb) / 2, f + .34, z + side * .98, false); pane.castShadow = false;
+      const rail = part(island, new THREE.BoxGeometry(xb - xa, .05, .05), fl.neonMat(nc), (xa + xb) / 2, f + .58, z + side * .98, false);
       rail.castShadow = false;
     });
+    // the arch: two thin posts and a curved neon tube over the middle of the bridge
+    const arch = new THREE.Mesh(new THREE.TorusGeometry(.98, .035, 6, 24, Math.PI), fl.neonMat(nc));
+    arch.rotation.y = Math.PI / 2; arch.position.set((xa + xb) / 2, f + .62, z); arch.scale.set(1, .9, 1); island.add(arch);
   });
 }
 
@@ -1009,18 +1017,28 @@ const mushMeshes = {};
   const p0 = FUN.find(r => r.kind === 'balloon').curve.getPointAt(0); balloon.g.position.copy(p0);
 }
 
-// ── v3.22 Lighthouse on the rocks off the front-right corner of the beach (its lamp sweeps the sea at night) ──
+// ── v3.22 Lighthouse off the front-right corner of the quay (its lamp sweeps the sea at night); v3.24 neon style ──
 const lighthouse = { g: new THREE.Group() };
 {
   const g = lighthouse.g; g.position.set(WX(MAP_W + 2.2), -.35, WZ(MAP_H + 2.4)); island.add(g);
-  [[0, 0, 1.3], [.9, .5, .7], [-.8, .7, .6], [.4, -.9, .65]].forEach(([x, z, r], i) => { const m = part(g, new THREE.DodecahedronGeometry(r, 0), kit.surface('rock', '#8e949a'), x, .1, z); m.scale.y = .6; m.rotation.set(i, i * 1.7, 0); });
-  for (let i = 0; i < 5; i++) part(g, new THREE.CylinderGeometry(.62 - (i + 1) * .045, .62 - i * .045, .85, 18), i % 2 ? '#e63946' : '#fbf7ef', 0, .75 + i * .85, 0);
-  part(g, new THREE.CylinderGeometry(.62, .62, .08, 18), '#3b4256', 0, 5.0, 0);
-  lighthouse.lamp = part(g, new THREE.CylinderGeometry(.32, .32, .55, 12), glowMat('#fff6d8', '#ffe08a'), 0, 5.32, 0, false);
-  part(g, new THREE.ConeGeometry(.48, .55, 12), '#e63946', 0, 5.87, 0);
-  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff3c4', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  // v3.24 neon lighthouse: a hexagon concrete pier, a dark steel tower ringed with glowing pink and cyan bands, a glass lamp room
+  part(g, new THREE.CylinderGeometry(1.5, 1.7, .5, 6), kit.surface('stone', '#5d6371', [2, .4]), 0, .05, 0);
+  part(g, new THREE.CylinderGeometry(1.53, 1.53, .06, 6, 1, true), fl.neonMat('#2ff3ff'), 0, .27, 0, false);   // a glowing band round the pier edge
+  [[1.3, 0], [-.7, 1.1], [-.6, -1.1]].forEach(([x, z], i) => { const c = part(g, new THREE.BoxGeometry(.5, .35, .5), i === 1 ? '#e8742a' : '#3f8cff', x, .45, z); c.rotation.y = i; });
+  part(g, new THREE.CylinderGeometry(.42, .62, 4.3, 8), kit.shiny('#2a2d38'), 0, 2.6, 0);
+  const towerR = y => .62 - (y - .45) / 4.3 * .2 + .03;   // just outside the tapering tower
+  for (let i = 0; i < 5; i++) { const y = .9 + i * .85; part(g, new THREE.CylinderGeometry(towerR(y + .05), towerR(y - .05), .1, 8), fl.neonMat(i % 2 ? '#2ff3ff' : '#ff3fb4'), 0, y, 0, false); }
+  for (let i = 0; i < 3; i++) { const y = 1.35 + i * 1.1; part(g, new THREE.BoxGeometry(.18, .26, .04), glowMat('#3d5566', '#7ff6ff'), 0, y, towerR(y) - .02, false); }   // little lit windows
+  part(g, new THREE.CylinderGeometry(.66, .66, .08, 8), '#3c4150', 0, 4.8, 0);
+  part(g, new THREE.CylinderGeometry(.68, .68, .04, 8), fl.neonMat('#ff3fb4'), 0, 4.86, 0, false);
+  lighthouse.lamp = part(g, new THREE.CylinderGeometry(.34, .34, .6, 8), glowMat('#e6fbff', '#7ff6ff'), 0, 5.2, 0, false);
+  [0, 1, 2, 3, 4, 5].forEach(i => { const a = i / 6 * Math.PI * 2; part(g, new THREE.BoxGeometry(.04, .62, .04), '#9aa1ae', Math.cos(a) * .4, 5.2, Math.sin(a) * .4, false); });
+  part(g, new THREE.ConeGeometry(.5, .5, 8), '#2a2d38', 0, 5.75, 0);
+  part(g, new THREE.CylinderGeometry(.02, .02, .7, 4), '#9aa1ae', 0, 6.3, 0, false);
+  part(g, new THREE.SphereGeometry(.08, 8, 6), fl.neonMat('#ff3b4f'), 0, 6.68, 0, false);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#9ff4ff', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const beam = new THREE.Mesh(new THREE.ConeGeometry(1.4, 9, 16, 1, true), beamMat); beam.rotation.z = Math.PI / 2; beam.position.x = 4.5;
-  lighthouse.beam = new THREE.Group(); lighthouse.beam.position.y = 5.32; lighthouse.beam.add(beam); g.add(lighthouse.beam);
+  lighthouse.beam = new THREE.Group(); lighthouse.beam.position.y = 5.2; lighthouse.beam.add(beam); g.add(lighthouse.beam);
 }
 
 // ── Glass lifts between the ground and the upper deck ──
