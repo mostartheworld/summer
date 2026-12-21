@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧭 บ้านโค้ดดิ้ง — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.6.2">
+<style>
+  .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 6px 0 10px; }
+  .tabs button { border: none; border-radius: 18px; padding: 8px 2px 6px; background: #efe6d4; color: var(--ink); font: 700 14px 'Noto Sans Thai', sans-serif; cursor: pointer; line-height: 1.2; box-shadow: 0 4px 0 #dccfb6; }
+  .tabs button b { display: block; font-size: 24px; } .tabs button small { display: block; font: 600 11px Fredoka, sans-serif; opacity: .7; }
+  .tabs button.on { background: var(--teal); color: #fff; box-shadow: 0 4px 0 #1d8478; }
+  .tabs button:active { transform: translateY(2px); }
+  .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .head .task { font-weight: 800; font-size: 18px; line-height: 1.25; } .head .task .en { display: block; color: var(--muted); font-size: 14px; font-weight: 600; }
+  .head .lv { flex: none; background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: 15px; }
+  .play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); gap: 12px; align-items: start; }
+  @media (max-width: 760px) { .play { grid-template-columns: 1fr; } }
+  #board { display: block; width: 100%; height: auto; max-height: 56vh; background: #2e3a59; border-radius: 22px; touch-action: manipulation; }
+  #board text { font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+  #board .cell { cursor: pointer; }
+  .side { display: flex; flex-direction: column; gap: 10px; }
+  .code { display: flex; flex-wrap: wrap; gap: 6px; min-height: 58px; background: #fff; border-radius: 18px; padding: 8px; box-shadow: inset 0 0 0 3px #e6dcc9; align-content: flex-start; }
+  .code .blk { width: 44px; height: 44px; border-radius: 12px; background: #e9f6f3; display: flex; align-items: center; justify-content: center; font-size: 26px; position: relative; cursor: pointer; box-shadow: 0 3px 0 #bfe1da; }
+  .code .blk.empty { background: #f4efe5; box-shadow: none; border: 2px dashed #d8ccb5; cursor: default; }
+  .code .blk.now { outline: 4px solid var(--yellow); }
+  .code .blk.bad { background: #ffd9d2; }
+  .code .blk .x { position: absolute; right: -6px; bottom: -6px; background: var(--purple); color: #fff; border-radius: 999px; font: 700 13px Fredoka, sans-serif; padding: 1px 6px; }
+  .code .blk.wide { width: 62px; }
+  .pad { display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 58px); gap: 6px; justify-content: center; }
+  .pad button, .acts button { border: none; border-radius: 16px; font-size: 30px; background: #fff; cursor: pointer; box-shadow: 0 5px 0 #dccfb6; }
+  .pad button:active, .acts button:active { transform: translateY(3px); box-shadow: 0 2px 0 #dccfb6; }
+  .pad .u { grid-column: 2; grid-row: 1; } .pad .l { grid-column: 1; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
+  .acts { display: flex; gap: 8px; justify-content: center; }
+  .acts button { font: 700 17px Fredoka, 'Noto Sans Thai', sans-serif; padding: 10px 14px; }
+  .acts .go { background: var(--green); color: #fff; box-shadow: 0 5px 0 #3f8a4c; font-size: 19px; padding: 10px 22px; }
+  .choices { display: grid; gap: 8px; }
+  .choices button { display: flex; align-items: center; gap: 8px; border: none; border-radius: 18px; background: #fff; padding: 8px 10px; cursor: pointer; box-shadow: 0 5px 0 #dccfb6; font-size: 22px; flex-wrap: wrap; }
+  .choices button b { font: 700 20px Fredoka, sans-serif; color: #fff; background: var(--purple); border-radius: 999px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .choices button.ok { outline: 5px solid var(--green); } .choices button.no { opacity: .45; animation: shake .12s linear 3; }
+  .hint { font-size: 14px; color: var(--muted); text-align: center; font-weight: 600; }
+  .stars { font-weight: 700; color: var(--muted); }
+  .confetti { position: fixed; top: -40px; font-size: 30px; z-index: 30; pointer-events: none; animation: fall 1.8s ease-in forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  .bot { transition: transform .32s cubic-bezier(.4,.1,.3,1); }
+  .bot.bump { animation: bump .35s; }
+  @keyframes bump { 30% { opacity: .4; } 60% { opacity: 1; } 80% { opacity: .5; } }
+  .ring { animation: ringp 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes ringp { 50% { opacity: .35; } }
+</style>
+</head>
+<body>
+<script src="voice-kit.js?v=3.20"></script>
+<script src="stem-kit.js?v=3.20"></script>
+<script>
+/* =========================================================
+   🧭 Code House (v3.29) — "unplugged coding": algorithms = steps in order.
+   Bip the little rover robot walks one square per arrow. Five ways to play (the user showed a Thai
+   activity book of arrow-grid puzzles; the games, the robot and the art here are our own):
+     👣 follow  — read the arrows, tap the square where Bip stops
+     🔤 pick    — which code (A–D) takes Bip to the circled square?
+     ✏️ write   — build the code yourself (🌟 when it is the shortest one)
+     🚧 avoid   — get to the goal without stepping in a hole
+     🔁 loop    — only a few blocks: make each block repeat (➡️ ×3)
+   10 levels each (they get longer and bigger), then it keeps going at the top level. Saved per device.
+   ========================================================= */
+const { svg, el } = Stem;
+Stem.top('🧭', 'บ้านโค้ดดิ้ง', 'CODE HOUSE');
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rnd = n => Math.floor(Math.random() * n);
+
+const DIRS = { u: [0, -1, '⬆️', 'up'], d: [0, 1, '⬇️', 'down'], l: [-1, 0, '⬅️', 'left'], r: [1, 0, '➡️', 'right'] };
+const OPP = { u: 'd', d: 'u', l: 'r', r: 'l' };
+const THEMES = [
+  { th: 'ผักผลไม้', en: 'fruit and veg', goal: '🧺', hole: '🕳️', items: [...'🍎🍌🍇🍉🍓🍒🍍🥭🍑🍐🍋🍊🥝🥥🥑🍆🥕🌽🥦🥬🥒🫑🍄🧅🥔🍠🫐🍈🧄'] },
+  { th: 'ใต้ทะเล', en: 'under the sea', goal: '🏝️', hole: '🌀', items: ['🐙', '🦑', '🦀', '🦞', '🦐', '🐠', '🐟', '🐡', '🐬', '🐳', '🐋', '🦈', '🦭', '🐢', '🪼', '🐚', '🪸', '⚓', '🛟', '🚢', '⛵', '🏝️', '🌊', '🫧', '🧭'] },
+  { th: 'โลกไดโน', en: 'dino land', goal: '🥚', hole: '🌋', items: ['🦕', '🦖', '🥚', '🌋', '🦴', '🌿', '🪨', '🐊', '🦎', '🐢', '🌴', '🌵', '🍖', '🔥', '🦣', '🐉', '🪺', '🌾', '🍂', '🦤', '🪶', '🐾', '🌙', '☀️', '🌈'] },
+  { th: 'อวกาศ', en: 'outer space', goal: '🌍', hole: '☄️', items: ['🪐', '🌙', '⭐', '☄️', '🛸', '🚀', '👽', '🌍', '🛰️', '🌞', '🌑', '🌕', '🌟', '💫', '🔭', '🌌', '🌠', '🤖', '🪨', '🧊', '🌈', '⚡', '🔋', '📡', '🎆'] },
+  { th: 'ฟาร์มสัตว์', en: 'the farm', goal: '🏠', hole: '🕳️', items: ['🐮', '🐷', '🐔', '🐑', '🐴', '🐰', '🦆', '🐶', '🐱', '🐐', '🐓', '🐣', '🦃', '🐄', '🐖', '🐎', '🐇', '🐕', '🐈', '🐿️', '🦔', '🐝', '🐞', '🌻', '🚜'] },
+];
+const MODES = [
+  { id: 'follow', em: '👣', th: 'เดินตาม', en: 'follow' },
+  { id: 'pick',   em: '🔤', th: 'เลือกโค้ด', en: 'pick' },
+  { id: 'write',  em: '✏️', th: 'เขียนโค้ด', en: 'write' },
+  { id: 'avoid',  em: '🚧', th: 'หลบหลุม', en: 'avoid' },
+  { id: 'loop',   em: '🔁', th: 'วนซ้ำ', en: 'loop' },
+];
+const KEY = 'summerWorld.code';
+let prog = { lv: {}, stars: 0 };
+try { Object.assign(prog, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const saveProg = () => { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch (e) {} };
+const lvOf = m => prog.lv[m] || 1;
+
+// ── layout ──
+const P = Stem.panel('🧭 โค้ดดิ้ง · Coding with Bip', '0 0 10 1', 'wide'); P.svg.remove();
+const tabs = el('div', 'tabs', P.card);
+const head = el('div', 'head', P.card), task = el('div', 'task', head), lvTag = el('div', 'lv', head);
+const play = el('div', 'play', P.card);
+const boardWrap = el('div', '', play);
+const B = svg('svg', { id: 'board', viewBox: '0 0 400 400' }, boardWrap);
+const side = el('div', 'side', play);
+const sayBox = el('div', 's-say', P.card, '');
+const starBox = el('div', 'hint stars', P.card, '');
+const tabBtns = MODES.map(m => { const b = el('button', '', tabs, `<b>${m.em}</b>${m.th}<small>${m.en}</small>`); b.onclick = () => { Stem.click(); start(m.id); }; return b; });
+
+function sayLine(en, th, bad) {
+  sayBox.innerHTML = `${th}<span class="en">${en}</span>`;
+  sayBox.style.color = bad ? 'var(--red)' : '';
+  sayBox.classList.remove('bump'); void sayBox.offsetWidth; sayBox.classList.add('bump');
+  Stem.say(en, th);
+}
+const showStars = () => { starBox.textContent = `⭐ ${prog.stars} ดาวโค้ดดิ้ง · coding stars`; };
+
+// ── the board ──
+const CS = 80;   // cell size in SVG units
+let L = null;    // the current level: { mode, cols, rows, start, cells[][] (emoji|null), holes Set, target, ... }
+let bot, trail, busy = false;
+const key = (x, y) => y * 100 + x;
+const inside = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows;
+
+function drawBot(g) {   // Bip: a round teal rover with one wide visor, an antenna and two wheels (our own robot)
+  svg('ellipse', { cx: 0, cy: 30, rx: 24, ry: 5, fill: 'rgba(0,0,0,.25)' }, g);
+  [-15, 15].forEach(x => svg('rect', { x: x - 7, y: 16, width: 14, height: 14, rx: 5, fill: '#2e3a59' }, g));
+  svg('rect', { x: -22, y: -8, width: 44, height: 28, rx: 12, fill: '#2bb3a3' }, g);
+  svg('circle', { cx: 0, cy: 7, r: 5, fill: '#f6c445' }, g);
+  svg('circle', { cx: 0, cy: -14, r: 19, fill: '#38c9b8' }, g);
+  svg('rect', { x: -14, y: -22, width: 28, height: 13, rx: 6.5, fill: '#2e3a59' }, g);
+  [-6, 6].forEach(x => svg('circle', { cx: x, cy: -15.5, r: 3.2, fill: '#7ff7e6' }, g));
+  svg('line', { x1: 0, y1: -33, x2: 0, y2: -42, stroke: '#2e3a59', 'stroke-width': 3 }, g);
+  svg('circle', { cx: 0, cy: -44, r: 4.5, fill: '#e8553e' }, g);
+}
+function placeBot(x, y, instant) {
+  if (instant) bot.style.transition = 'none';
+  bot.style.transform = `translate(${x * CS + CS / 2}px, ${y * CS + CS / 2 - 3}px) scale(.74)`;
+  if (instant) { void bot.getBoundingClientRect(); bot.style.transition = ''; }
+}
+function drawBoard() {
+  B.innerHTML = '';
+  B.setAttribute('viewBox', `-8 -8 ${L.cols * CS + 16} ${L.rows * CS + 16}`);
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
+    const g = svg('g', { class: 'cell', transform: `translate(${x * CS},${y * CS})` }, B);
+    const isStart = x === L.start[0] && y === L.start[1];
+    svg('rect', { x: 4, y: 4, width: CS - 8, height: CS - 8, rx: 14, fill: isStart ? '#8a95b5' : L.holes.has(key(x, y)) ? '#4a5270' : '#fffaf1' }, g);
+    const em = L.cells[y][x];
+    if (em) { const t = svg('text', { x: CS / 2, y: CS / 2 + 15, 'text-anchor': 'middle', 'font-size': 42 }, g); t.textContent = em; }
+    if (isStart) { const t = svg('text', { x: CS / 2, y: CS - 8, 'text-anchor': 'middle', 'font-size': 11, fill: '#fff', style: 'font-family:Fredoka,sans-serif;font-weight:700' }, g); t.textContent = 'START'; }
+    g.addEventListener('pointerdown', e => { e.preventDefault(); Stem.audio(); cellTap(x, y); });
+  }
+  if (L.target) {
+    const [tx, ty] = L.target;
+    svg('rect', { class: 'ring', x: tx * CS + 2, y: ty * CS + 2, width: CS - 4, height: CS - 4, rx: 16, fill: 'none', stroke: '#f6c445', 'stroke-width': 6, 'pointer-events': 'none' }, B);
+  }
+  trail = svg('polyline', { points: '', fill: 'none', stroke: '#f39bb5', 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .8, 'pointer-events': 'none' }, B);
+  bot = svg('g', { class: 'bot', 'pointer-events': 'none' }, B); drawBot(bot);
+  placeBot(L.start[0], L.start[1], true);
+}
+function mark(x, y, color, emoji) {   // a circle on the answer square
+  svg('circle', { cx: x * CS + CS / 2, cy: y * CS + CS / 2, r: CS / 2 - 6, fill: 'none', stroke: color, 'stroke-width': 6, 'pointer-events': 'none' }, B);
+  if (emoji) { const t = svg('text', { x: x * CS + CS - 14, y: y * CS + 24, 'text-anchor': 'middle', 'font-size': 22, 'pointer-events': 'none' }, B); t.textContent = emoji; }
+}
+
+// expand blocks ([dir, times]) into single steps
+const steps = code => code.flatMap(([d, n]) => Array(n || 1).fill(d));
+// walk the code on the board; Bip moves square by square. → { end: 'ok' | 'off' | 'hole', x, y }
+function simulate(code, sx = L.start[0], sy = L.start[1]) {
+  let x = sx, y = sy;
+  for (const d of steps(code)) {
+    const nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+    if (!inside(nx, ny)) return { end: 'off', x, y };
+    x = nx; y = ny;
+    if (L.holes.has(key(x, y))) return { end: 'hole', x, y };
+  }
+  return { end: 'ok', x, y };
+}
+function animate(code, onStep) {
+  return new Promise(res => {
+    busy = true;
+    let x = L.start[0], y = L.start[1], i = 0;
+    const pts = [[x, y]], st = steps(code);
+    const draw = () => trail.setAttribute('points', pts.map(([a, b]) => `${a * CS + CS / 2},${b * CS + CS / 2}`).join(' '));
+    placeBot(x, y, true); draw();
+    const tick = () => {
+      if (i >= st.length) { busy = false; return res({ end: 'ok', x, y }); }
+      const d = st[i], nx = x + DIRS[d][0], ny = y + DIRS[d][1];
+      if (onStep) onStep(i);
+      if (!inside(nx, ny)) { bot.classList.remove('bump'); void bot.getBoundingClientRect(); bot.classList.add('bump'); Stem.tone([300, 200], .1, 'square', .1, .2); busy = false; return setTimeout(() => res({ end: 'off', x, y, at: i }), 450); }
+      x = nx; y = ny; pts.push([x, y]); placeBot(x, y); draw();
+      Stem.tone([520 + (i % 6) * 70], 0, 'triangle', .12, .12);
+      i++;
+      if (L.holes.has(key(x, y))) { setTimeout(() => { bot.classList.add('bump'); Stem.tone([400, 250, 150], .1, 'sawtooth', .1, .25); }, 300); busy = false; return setTimeout(() => res({ end: 'hole', x, y, at: i - 1 }), 800); }
+      setTimeout(tick, 380);
+    };
+    setTimeout(tick, 250);
+  });
+}
+
+// a random walk of n steps inside the board that never turns straight back (and, if asked, avoids holes)
+function walk(n, sx, sy, avoid) {
+  for (let tries = 0; tries < 400; tries++) {
+    let x = sx, y = sy, prev = null; const out = [];
+    for (let i = 0; i < n; i++) {
+      const opts = Object.keys(DIRS).filter(d => d !== (prev && OPP[prev]) && inside(x + DIRS[d][0], y + DIRS[d][1]) && !(avoid && avoid.has(key(x + DIRS[d][0], y + DIRS[d][1]))));
+      if (!opts.length) break;
+      const d = opts[rnd(opts.length)]; out.push(d); x += DIRS[d][0]; y += DIRS[d][1]; prev = d;
+    }
+    if (out.length === n && (x !== sx || y !== sy)) return { code: out, x, y };
+  }
+  return null;
+}
+// shortest number of steps from a to b without stepping in a hole (BFS); Infinity if there is no way
+function shortest(a, b) {
+  const seen = new Set([key(...a)]); let q = [a], dist = 0;
+  while (q.length) {
+    const nq = [];
+    for (const [x, y] of q) {
+      if (x === b[0] && y === b[1]) return dist;
+      for (const d in DIRS) { const nx = x + DIRS[d][0], ny = y + DIRS[d][1], k = key(nx, ny); if (inside(nx, ny) && !seen.has(k) && !L.holes.has(k)) { seen.add(k); nq.push([nx, ny]); } }
+    }
+    q = nq; dist++;
+  }
+  return Infinity;
+}
+function fillCells(theme, keepEmpty) {
+  const pool = shuffle(theme.items.slice()); let i = 0;
+  L.cells = Array.from({ length: L.rows }, (_, y) => Array.from({ length: L.cols }, (_, x) => (x === L.start[0] && y === L.start[1]) || keepEmpty ? null : pool[i++ % pool.length]));
+}
+const arrows = code => code.map(d => DIRS[d][2]).join('');
+const sizeFor = lv => lv <= 3 ? [4, 4] : lv <= 6 ? [5, 4] : [5, 5];
+
+// ── levels ──
+function makeLevel(mode) {
+  const lv = Math.min(10, lvOf(mode)), theme = THEMES[(lv - 1) % THEMES.length];
+  const [cols, rows] = mode === 'loop' ? [6, 6] : mode === 'avoid' ? (lv <= 4 ? [5, 5] : [6, 5]) : sizeFor(lv);
+  L = { mode, lv, theme, cols, rows, holes: new Set(), target: null, code: [], tries: 0 };
+  const corner = lv <= 4 || mode === 'loop';
+  L.start = corner ? [0, 0] : [rnd(cols), rnd(rows)];
+  if (mode === 'follow' || mode === 'pick') {
+    const w = walk(mode === 'follow' ? 2 + lv : 2 + Math.ceil(lv * .7), ...L.start);
+    L.answer = w.code; L.end = [w.x, w.y];
+    fillCells(theme);
+    if (mode === 'pick') { L.target = L.end; L.options = pickOptions(w.code, lv <= 2 ? 3 : 4); }
+  } else if (mode === 'write') {
+    const want = Math.min(2 + lv, cols - 1 + rows - 1 - (corner ? 0 : 1));
+    let t;
+    for (let k = 0; k < 300; k++) { t = [rnd(cols), rnd(rows)]; const dd = Math.abs(t[0] - L.start[0]) + Math.abs(t[1] - L.start[1]); if (dd >= Math.min(want, 2) && dd <= want && (dd === want || k > 200)) break; }
+    L.target = t; L.best = Math.abs(t[0] - L.start[0]) + Math.abs(t[1] - L.start[1]); L.slots = L.best + 4;
+    fillCells(theme);
+  } else if (mode === 'avoid') {
+    for (let k = 0; k < 500; k++) {
+      L.holes = new Set(); L.start = corner ? [0, rows - 1] : [rnd(cols), rows - 1];
+      L.target = [corner ? cols - 1 : rnd(cols), 0];
+      const n = 3 + Math.round(lv * .8);
+      while (L.holes.size < n) { const x = rnd(cols), y = rnd(rows); if ((x !== L.start[0] || y !== L.start[1]) && (x !== L.target[0] || y !== L.target[1])) L.holes.add(key(x, y)); }
+      L.best = shortest(L.start, L.target);
+      const manh = Math.abs(L.target[0] - L.start[0]) + Math.abs(L.target[1] - L.start[1]);
+      if (L.best < Infinity && (lv < 4 || L.best > manh)) break;   // later levels: the straight way is blocked
+    }
+    L.slots = L.best + 5; fillCells(theme, true);
+    L.holes.forEach(k => { L.cells[Math.floor(k / 100)][k % 100] = theme.hole; });
+    L.cells[L.target[1]][L.target[0]] = theme.goal;
+  } else if (mode === 'loop') {
+    const runs = lv <= 3 ? 2 : lv <= 7 ? 3 : 4;
+    for (let k = 0; k < 500; k++) {
+      let x = 0, y = 0, prev = null; const blocks = [];
+      for (let i = 0; i < runs; i++) {
+        const opts = Object.keys(DIRS).filter(d => d !== prev && d !== (prev && OPP[prev]));
+        const d = opts[rnd(opts.length)], n = 2 + rnd(lv <= 3 ? 2 : 3);
+        x += DIRS[d][0] * n; y += DIRS[d][1] * n; blocks.push([d, n]); prev = d;
+        if (x < 0 || y < 0 || x >= cols || y >= rows) break;
+      }
+      if (blocks.length === runs && x >= 0 && y >= 0 && x < cols && y < rows && (x || y) && steps(blocks).length > runs + 2) {
+        L.answer = blocks; L.target = [x, y]; break;
+      }
+    }
+    L.slots = runs; fillCells(theme, true);
+    if (lv >= 4) {   // holes off Bip's path, so the easy way round is often blocked
+      const path = new Set(); let x = 0, y = 0; path.add(key(0, 0));
+      steps(L.answer).forEach(d => { x += DIRS[d][0]; y += DIRS[d][1]; path.add(key(x, y)); });
+      const free = shuffle([...Array(cols * rows).keys()].map(i => key(i % cols, Math.floor(i / cols))).filter(k => !path.has(k)));
+      free.slice(0, 2 + Math.floor(lv / 2)).forEach(k => { L.holes.add(k); L.cells[Math.floor(k / 100)][k % 100] = theme.hole; });
+    }
+    L.cells[L.target[1]][L.target[0]] = theme.goal;
+  }
+  return L;
+}
+function pickOptions(code, n) {
+  const want = simulate(code.map(d => [d, 1]));
+  const opts = [code.slice()], seen = new Set([code.join('')]);
+  const muts = [
+    c => { const a = c.slice(), i = rnd(a.length); a[i] = shuffle(Object.keys(DIRS)).find(d => d !== a[i]); return a; },   // one arrow wrong
+    c => { const a = c.slice(); a.splice(rnd(a.length), 1); return a; },                                                     // one arrow missing
+    c => { const a = c.slice(); a.splice(rnd(a.length + 1), 0, Object.keys(DIRS)[rnd(4)]); return a; },                       // one extra arrow
+    c => c.map(d => ({ u: 'd', d: 'u', l: 'l', r: 'r' })[d]),                                                                // up and down mixed up
+    c => c.map(d => ({ l: 'r', r: 'l', u: 'u', d: 'd' })[d]),                                                                // left and right mixed up
+  ];
+  for (let k = 0; k < 400 && opts.length < n; k++) {
+    const a = muts[rnd(muts.length)](code); if (!a.length || seen.has(a.join(''))) continue;
+    const r = simulate(a.map(d => [d, 1]));
+    if (r.end === 'ok' && r.x === want.x && r.y === want.y) continue;   // that one gets there too — not a wrong answer
+    seen.add(a.join('')); opts.push(a);
+  }
+  return shuffle(opts);
+}
+
+// ── the side panel for each mode ──
+let codeBox, pad;
+function renderCode(activeIdx = -1, badIdx = -1) {
+  if (!codeBox) return;
+  codeBox.innerHTML = '';
+  L.code.forEach(([d, n], i) => {
+    const b = el('div', 'blk' + (L.mode === 'loop' ? ' wide' : '') + (i === activeIdx ? ' now' : '') + (i === badIdx ? ' bad' : ''), codeBox, DIRS[d][2]);
+    if (L.mode === 'loop') el('span', 'x', b, '×' + n);
+    b.onclick = () => {
+      if (busy) return; Stem.click();
+      if (L.mode === 'loop') { L.code[i][1] = L.code[i][1] % 5 + 1; }   // tap a block: ×1 → ×2 → … → ×5 → ×1
+      else L.code.splice(i, 1);                                        // tap a block: take it out
+      renderCode();
+    };
+  });
+  for (let i = L.code.length; i < L.slots; i++) el('div', 'blk empty', codeBox);
+}
+function buildPad() {
+  pad = el('div', 'pad', side);
+  ['u', 'l', 'd', 'r'].forEach(d => { const b = el('button', d, pad, DIRS[d][2]); b.onclick = () => {
+    if (busy) return;
+    if (L.code.length >= L.slots) { Stem.tone([250], 0, 'square', .08, .12); return sayLine(L.mode === 'loop' ? 'No more blocks. Tap a block to repeat it more times.' : 'The code is full. Tap an arrow block to take it out.', L.mode === 'loop' ? 'บล็อกเต็มแล้ว แตะบล็อกเพื่อเพิ่มจำนวนรอบ ×2 ×3' : 'ช่องเต็มแล้ว แตะลูกศรในโค้ดเพื่อลบออก', true); }
+    Stem.tone([700 + 'udlr'.indexOf(d) * 80], 0, 'sine', .12, .1);
+    L.code.push([d, 1]); renderCode();
+  }; });
+  const acts = el('div', 'acts', side);
+  el('button', '', acts, '⌫ ลบ').onclick = () => { if (busy) return; L.code.pop(); renderCode(); Stem.click(); };
+  el('button', '', acts, '🗑️ ล้าง').onclick = () => { if (busy) return; L.code = []; renderCode(); placeBot(L.start[0], L.start[1], true); trail.setAttribute('points', ''); Stem.click(); };
+  el('button', 'go', acts, '▶ รัน').onclick = runCode;
+}
+
+function start(mode) {
+  if (busy) return;
+  makeLevel(mode);
+  tabBtns.forEach((b, i) => b.classList.toggle('on', MODES[i].id === mode));
+  lvTag.textContent = `ด่าน ${lvOf(mode)}${lvOf(mode) > 10 ? ' 🔥' : '/10'}`;
+  drawBoard();
+  side.innerHTML = ''; codeBox = null;
+  const t = L.theme;
+  if (mode === 'follow') {
+    task.innerHTML = `เดินตามโค้ด แล้วแตะช่องที่โรบอตบิปไปหยุด<span class="en">Follow the code. Tap the square where Bip stops.</span>`;
+    const c = el('div', 'code', side); L.answer.forEach(d => el('div', 'blk', c, DIRS[d][2]));
+    el('div', 'hint', side, `โลก${t.th} · 1 ลูกศร = เดิน 1 ช่อง<br>one arrow = one square`);
+    sayLine('Follow the code. Where does Bip stop?', 'เดินตามลูกศร บิปไปหยุดที่ไหน?');
+  } else if (mode === 'pick') {
+    const goal = L.cells[L.target[1]][L.target[0]];
+    task.innerHTML = `โค้ดไหนพาบิปไปหา ${goal} ในวงสีเหลือง?<span class="en">Which code takes Bip to the circled square?</span>`;
+    const ch = el('div', 'choices', side);
+    L.options.forEach((o, i) => { const b = el('button', '', ch, `<b>${'ABCD'[i]}</b>${arrows(o)}`); b.onclick = () => choose(o, b); });
+    sayLine('Which code takes Bip to the circle?', 'โค้ดไหนพาบิปไปถึงวงกลม?');
+  } else {
+    if (mode === 'write') task.innerHTML = `เขียนโค้ดพาบิปไปช่องวงเหลือง ให้สั้นที่สุด<span class="en">Write the code to reach the circled square — as short as you can.</span>`;
+    if (mode === 'avoid') task.innerHTML = `พาบิปไปถึง ${t.goal} ห้ามตก ${t.hole}<span class="en">Get Bip to ${t.goal} without stepping on ${t.hole}.</span>`;
+    if (mode === 'loop') task.innerHTML = `มีแค่ ${L.slots} บล็อก! แตะบล็อกให้วนซ้ำ ×2 ×3 พาบิปไปหา ${t.goal}<span class="en">Only ${L.slots} blocks! Tap a block to repeat it.</span>`;
+    codeBox = el('div', 'code', side); renderCode(); buildPad();
+    if (mode === 'loop') el('div', 'hint', side, '➡️×3 = ➡️➡️➡️ · แตะบล็อกเพื่อเปลี่ยนจำนวนรอบ');
+    else el('div', 'hint', side, 'แตะลูกศรในโค้ดเพื่อลบ · tap a block to remove it');
+    sayLine(mode === 'loop' ? 'Use repeat blocks. Right times three means right, right, right.' : mode === 'avoid' ? 'Find a safe way to the goal.' : 'Write the code, then press run.',
+      mode === 'loop' ? 'ใช้บล็อกวนซ้ำ ขวา ×3 คือเดินขวา 3 ครั้ง' : mode === 'avoid' ? 'หาทางที่ปลอดภัยไปให้ถึง' : 'เขียนโค้ด แล้วกดรันเลย');
+  }
+}
+
+// ── answers ──
+async function cellTap(x, y) {
+  if (busy || L.mode !== 'follow') return;
+  const [ex, ey] = L.end;
+  if (x === ex && y === ey) {
+    mark(x, y, '#5bb36a');
+    await animate(L.answer.map(d => [d, 1]));
+    return win(L.tries === 0 ? 1 : 0);
+  }
+  L.tries++; mark(x, y, '#e8553e', '✖'); Stem.tone([300, 220], .1, 'square', .1, .2);
+  if (L.tries >= 2) { sayLine('Watch Bip walk the code.', 'ดูบิปเดินตามโค้ดนะ'); await animate(L.answer.map(d => [d, 1])); mark(ex, ey, '#5bb36a'); setTimeout(() => nextLevel(false), 1600); }
+  else sayLine('Not there. Count the squares again.', 'ยังไม่ใช่ ลองนับช่องอีกทีนะ', true);
+}
+async function choose(o, btn) {
+  if (busy) return;
+  const r = await animate(o.map(d => [d, 1]));
+  const ok = r.end === 'ok' && r.x === L.target[0] && r.y === L.target[1];
+  if (ok) { btn.classList.add('ok'); return win(L.tries === 0 ? 1 : 0); }
+  L.tries++; btn.classList.add('no');
+  sayLine(r.end === 'off' ? 'Bump! That code walks off the board.' : 'That code stops somewhere else. Try another one.', r.end === 'off' ? 'โอ๊ะ! โค้ดนี้เดินตกขอบ' : 'โค้ดนี้ไปหยุดที่อื่น ลองข้ออื่นนะ', true);
+  setTimeout(() => { if (!busy) placeBot(L.start[0], L.start[1], true); trail.setAttribute('points', ''); }, 1200);
+}
+async function runCode() {
+  if (busy) return;
+  if (!L.code.length) { Stem.tone([250], 0, 'square', .08, .12); return sayLine('Add some arrows first.', 'ใส่ลูกศรก่อนนะ', true); }
+  Stem.audio();
+  let blockAt = []; L.code.forEach(([, n], i) => { for (let k = 0; k < (n || 1); k++) blockAt.push(i); });
+  const r = await animate(L.code, i => renderCode(blockAt[i]));
+  const at = r.at != null ? blockAt[r.at] : -1;
+  if (r.end === 'off') { renderCode(-1, at); return fail('Bump! Bip hit the edge. Fix the red block.', 'โอ๊ะ! ชนขอบแล้ว แก้บล็อกสีแดงนะ'); }
+  if (r.end === 'hole') { renderCode(-1, at); return fail(`Oh no, a hole! Find another way.`, `ตก ${L.theme.hole} แล้ว! หาทางอื่นนะ`); }
+  renderCode();
+  if (r.x !== L.target[0] || r.y !== L.target[1]) return fail('Bip stopped too early or too far. Change the code.', 'บิปยังไม่ถึงวงกลม ลองแก้โค้ดดูนะ');
+  const len = steps(L.code).length;
+  if (L.mode === 'loop') return win(1);
+  win(len === L.best ? 2 : 1, len !== L.best);
+}
+function fail(en, th) { L.tries++; sayLine(en, th, true); setTimeout(() => { if (!busy) { placeBot(L.start[0], L.start[1], true); trail.setAttribute('points', ''); } }, 1500); }
+
+function confetti() { for (let i = 0; i < 14; i++) { const c = el('div', 'confetti', document.body, ['⭐', '🎉', '✨', '🤖', '🧩'][i % 5]); c.style.left = Math.random() * 100 + 'vw'; c.style.animationDelay = Math.random() * .4 + 's'; setTimeout(() => c.remove(), 2400); } }
+function win(stars, notShortest) {
+  busy = true;
+  Stem.cheer(); confetti();
+  const got = Math.max(1, stars);
+  prog.stars += got; showStars();
+  if (notShortest) sayLine(`You made it! There is a shorter code with ${L.best} steps.`, `ถึงแล้ว เก่งมาก! แต่มีโค้ดที่สั้นกว่านี้ แค่ ${L.best} ก้าว`);
+  else if (stars >= 2) sayLine('Perfect! The shortest code. Two stars!', 'สุดยอด! โค้ดสั้นที่สุด ได้ 2 ดาว');
+  else sayLine('You did it! Great coding.', 'ถูกต้อง! เก่งมาก');
+  setTimeout(() => { busy = false; nextLevel(true); }, notShortest ? 2600 : 1900);
+}
+function nextLevel(passed) {
+  if (passed) { prog.lv[L.mode] = lvOf(L.mode) + 1; saveProg(); }
+  busy = false; start(L.mode);
+}
+
+showStars();
+start('follow');
+
+// test hooks (headless checks)
+window.__code = {
+  level: () => L, busy: () => busy, start,
+  // solve the current level the right way (follow: tap the end; pick: the right option; others: a shortest code)
+  solve() {
+    if (L.mode === 'follow') return cellTap(...L.end);
+    if (L.mode === 'pick') { const i = L.options.findIndex(o => { const r = simulate(o.map(d => [d, 1])); return r.end === 'ok' && r.x === L.target[0] && r.y === L.target[1]; }); return choose(L.options[i], document.querySelectorAll('.choices button')[i]); }
+    if (L.mode === 'loop') { L.code = L.answer.map(b => b.slice()); renderCode(); return runCode(); }
+    // BFS path for write / avoid
+    const prev = new Map([[key(...L.start), null]]); let q = [L.start];
+    while (q.length) { const nq = []; for (const [x, y] of q) for (const d in DIRS) { const nx = x + DIRS[d][0], ny = y + DIRS[d][1], k = key(nx, ny); if (inside(nx, ny) && !prev.has(k) && !L.holes.has(k)) { prev.set(k, [key(x, y), d]); nq.push([nx, ny]); } } q = nq; }
+    const code = []; let k = key(...L.target); while (prev.get(k)) { const [pk, d] = prev.get(k); code.unshift([d, 1]); k = pk; }
+    L.code = code; renderCode(); return runCode();
+  },
+  wrongOptions: () => L.options && L.options.filter(o => { const r = simulate(o.map(d => [d, 1])); return !(r.end === 'ok' && r.x === L.target[0] && r.y === L.target[1]); }).length,
+};
+</script>
+</body>
+</html>

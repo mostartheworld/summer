@@ -398,6 +398,16 @@ window.FantasyLook = function (THREE, kit) {
       for (let i = 0; i < 5; i++) add(g, new THREE.SphereGeometry(.09, 8, 6), ['#e8553e', '#efb049', '#7cb84e', '#e39a3b', '#c9433a'][i], -.7 + i * .35, .85, .35);
       return { w: 2.2, d: 1.3, top: 1.57, open: true };
     },
+    checker(g, o) {   // a cottage whose front is a board of light and dark tiles (like a coding grid) — coding
+      plinth(g, 2.5, 1.6, 18);
+      const c = o.wall || PLASTER; bx(g, 2.2, 1.15, 1.3, c, 0, .845, 0);
+      for (let r = 0; r < 4; r++) for (let k = 0; k < 7; k++) {
+        const x = -.9 + k * .3, y = .42 + r * .28;
+        if ((r + k) % 2 || (Math.abs(x) < .35 && y < 1.15)) continue;
+        bx(g, .28, .26, .03, '#3f8f8a', x, y, .665, false);
+      }
+      door(g, 0, .66); return { w: 2.2, d: 1.3, top: 1.42 };
+    },
     openround(g, o) {
       add(g, lumpy(new THREE.CylinderGeometry(1.1, 1.18, .3, 12, 1), 131, .03), STONE, 0, .12, 0);
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; bx(g, .09, 1.3, .09, '#f2ead8', Math.cos(a) * .9, .92, Math.sin(a) * .85); }
@@ -407,6 +417,11 @@ window.FantasyLook = function (THREE, kit) {
   };
   // A roof sits on top of the body's shape and returns its own top
   const ROOFS = {
+    stepped(g, b, c) {   // a steep roof with stair-step gable walls at the front and back (one step at a time!)
+      gable(g, b.w, b.d, 1.05, b.top, c, 'z', .1);
+      [1, -1].forEach(sd => { for (let i = 0; i < 5; i++) bx(g, (b.w + .1) * (1 - i * .19), .23, .14, '#e9e2d0', 0, b.top + .115 + i * .23, sd * (b.d / 2 + .1)); });
+      return b.top + 1.15;
+    },
     gable(g, b, c) { gable(g, b.w, b.d, b.steep || 1.0, b.top, c, 'x', .22); return b.top + (b.steep || 1.0); },
     steep(g, b, c) { gable(g, b.w, b.d, 1.4, b.top, c, 'z', .16); return b.top + 1.4; },
     saltbox(g, b, c) {   // one long slope at the back, a short one at the front
@@ -552,6 +567,12 @@ window.FantasyLook = function (THREE, kit) {
     gears(g, b, c, o, out, spin) { const gr = new THREE.Group(); gr.position.set(0, b.top * .55, (b.d || 1.3) / 2 + .06); g.add(gr); add(gr, new THREE.CylinderGeometry(.32, .32, .06, 12), '#c9932a', 0, 0, 0).rotation.x = Math.PI / 2; for (let i = 0; i < 8; i++) bx(gr, .1, .1, .06, '#c9932a', Math.cos(i * .785) * .36, Math.sin(i * .785) * .36, 0, false); spin.push({ o: gr, axis: 'z', speed: 1 }); },
     sprouts(g) { for (let i = 0; i < 5; i++) { add(g, new THREE.CylinderGeometry(.02, .02, .3, 4), '#5f8a58', -1.05 + i * .08, .42, .7 - i * .12); add(g, new THREE.SphereGeometry(.07, 6, 4), '#7cb84e', -1.05 + i * .08, .6, .7 - i * .12).scale.y = .5; } },
     flowers(g) { for (let i = 0; i < 8; i++) add(g, new THREE.IcosahedronGeometry(.07, 0), ['#f0b9c9', '#f4f1e6', '#c8b4f0', '#efb049'][i % 4], -1.0 + (i % 4) * .14, .35, .72 - Math.floor(i / 4) * .14); },
+    arrowpost(g) {   // a signpost with arrow boards pointing every way
+      bx(g, .08, 1.3, .08, BEAM, 1.3, .65, .75);
+      const sh = new THREE.Shape([[-.22, -.06], [.08, -.06], [.08, -.12], [.24, 0], [.08, .12], [.08, .06], [-.22, .06]].map(([x, y]) => new THREE.Vector2(x, y)));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: false });
+      [['#d9533f', 0, 1.15], ['#3f6fae', Math.PI, .98], ['#e0b45a', Math.PI / 2, .81]].forEach(([col, ry, y]) => { const a = add(g, geo, col, 1.3, y, .75); a.rotation.y = ry; a.translateX(.18); });
+    },
     lanterns(g, b) { [-1, 1].forEach(sd => { add(g, new THREE.SphereGeometry(.13, 8, 6), '#d9412f', sd * 1.15, 1.3, .72).scale.y = 1.2; }); },
   };
   F.house = function (g, p, o = {}) {

@@ -485,6 +485,20 @@ window.NeonLook = function (THREE, kit) {
       [-.6, .6].forEach(x => glassAt(g, o, .35, .35, x, .9, Math.sqrt(1 - x * x * .8) * .95 - .02, x * -.7));
       return { w: 2.0, d: 2.0, top: 1.36, r: 1, sign: null };
     },
+    // 25 a low dark circuit-chip block: gold pins, glowing circuit traces, a glass floor on top — coding
+    chip(g, o) {
+      base(g, 2.7, 1.7, o.neon);
+      bx(g, 2.4, .95, 1.4, o.wall, 0, .64, 0);
+      for (let i = 0; i < 8; i++) bx(g, .1, .2, .1, '#d8b24a', -1.05 + i * .3, .32, .74, false);
+      [-1, 1].forEach(sd => { for (let i = 0; i < 4; i++) bx(g, .1, .2, .1, '#d8b24a', sd * 1.24, .32, -.45 + i * .3, false); });
+      // circuit traces + pads on the front
+      [[-.75, .95, .6, .04], [-.45, .78, .04, .34], [-.2, .62, .5, .04], [.05, .62, .04, .3], [-.95, .62, .04, .3]].forEach(([x, y, w, h]) => neon(g, w, h, .03, o.neon, x, y, .715));
+      [[-1.05, .95], [-.45, .95], [.05, .77], [-.95, .47]].forEach(([x, y]) => add(g, new THREE.CircleGeometry(.05, 10), NM(o.neon), x, y, .72, false));
+      door(g, .65, .71, o.neon, .6);
+      bx(g, 1.7, .7, 1.1, o.trim, -.1, 1.46, -.05); band(g, o, 1.3, 1.46, .51, 3);
+      neon(g, 1.7, .04, .04, o.neon, -.1, 1.12, .51);
+      return { w: 1.7, d: 1.1, top: 1.81, sign: null };
+    },
   };
 
   // ROOFS: what stands on top (each returns how high the building now reaches)
@@ -536,6 +550,17 @@ window.NeonLook = function (THREE, kit) {
     // a rooftop deck with sun umbrellas
     deck(g, b, o) { bx(g, b.w * .8, .06, b.d * .7, '#8a6142', 0, b.top + .03, 0); [-.45, .45].forEach((x, i) => { cyl(g, .02, .02, .55, METAL, x, b.top + .3, 0, 4); add(g, new THREE.ConeGeometry(.35, .15, 8), i ? '#ff3fb4' : '#2ff3ff', x, b.top + .6, 0); }); neon(g, b.w * .8, .03, .03, o.neon, 0, b.top + .07, b.d * .35); return b.top + .7; },
     // a big glowing orb on a stand
+    // four glowing arrows turning round a mast, and a small CODE sign — coding
+    arrows(g, b, o, spin) {
+      cyl(g, .04, .05, 1.0, STEEL, 0, b.top + .5, 0, 6);
+      const sh = new THREE.Shape([[-.28, -.07], [.06, -.07], [.06, -.17], [.3, 0], [.06, .17], [.06, .07], [-.28, .07]].map(([x, y]) => new THREE.Vector2(x, y)));
+      const geo = new THREE.ExtrudeGeometry(sh, { depth: .05, bevelEnabled: false }); geo.translate(0, 0, -.025);
+      const r = new THREE.Group(); r.position.y = b.top + .85; g.add(r);
+      ['#7dff6a', '#2ff3ff', '#ffe14a', '#ff3fb4'].forEach((c, i) => { const a = new THREE.Mesh(geo, NM(c)); const k = i * Math.PI / 2; a.position.set(Math.cos(k) * .42, (i % 2) * .12, -Math.sin(k) * .42); a.rotation.y = k; r.add(a); });
+      spin.push({ o: r, axis: 'y', speed: .6 });
+      const s = makeSign(o.sign, o.neon, .9, .3); s.position.set(0, b.top + .28, b.d / 2 - .1); g.add(s);
+      return b.top + 1.15;
+    },
     orb(g, b, o) { cyl(g, .15, .25, .3, PANEL, 0, b.top + .15, 0, 10); add(g, new THREE.SphereGeometry(.32, 16, 12), LM(o.neon), 0, b.top + .6, 0, false); add(g, new THREE.TorusGeometry(.4, .025, 6, 24), METAL, 0, b.top + .6, 0, false).rotation.x = 1.2; return b.top + .95; },
   };
 
