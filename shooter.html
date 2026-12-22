@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🛸 ยิงยานต่างดาว ALIEN WAVE — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.20">
+<link rel="stylesheet" href="floor-theme.css?v=3.20">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0a26; color: #fff; font-family: 'Noto Sans Thai', Fredoka, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .hide { display: none !important; }
+  #game { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #cv { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; }
+  #pad { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); background: #15133a; border-top: 3px solid #2d2970; }
+  #pad button { border: none; border-radius: 20px; height: 70px; font-size: 32px; color: #fff; background: #2d2970; box-shadow: 0 5px 0 #0008; touch-action: none; cursor: pointer; }
+  #pad .mv { width: 86px; } #pad .fire { width: 150px; background: linear-gradient(#ff5fa2, #e8365f); font: 400 22px Bungee, sans-serif; }
+  #pad button.held { transform: translateY(3px); box-shadow: 0 2px 0 #0008; filter: brightness(1.25); }
+  #pad .tip { font-size: 13px; opacity: .6; text-align: center; font-weight: 700; flex: 1; }
+  .hud { position: fixed; top: calc(78px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; font: 700 18px Fredoka, 'Noto Sans Thai', sans-serif; text-shadow: 0 2px 4px #000; }
+  .menu { position: fixed; inset: 0; overflow-y: auto; padding: calc(84px + env(safe-area-inset-top)) 12px 20px; box-sizing: border-box; background: radial-gradient(ellipse at 50% 10%, #2f2a7a, #0b0a26 70%); z-index: 4; touch-action: pan-y; }
+  .card { max-width: 820px; margin: 0 auto 14px; background: rgba(40,34,110,.75); border: 2px solid #6f5cff; border-radius: 24px; padding: 14px; box-shadow: 0 0 24px rgba(120,100,255,.3); }
+  h1 { text-align: center; font: 400 30px 'Bungee', sans-serif; margin: 0; } h1 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
+  h3 { margin: 4px 0 8px; font-size: 17px; } h3 .en { opacity: .6; font: 600 14px Fredoka, sans-serif; }
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .rules div { background: rgba(255,255,255,.08); border-radius: 16px; padding: 8px 4px; text-align: center; font-weight: 700; font-size: 14px; line-height: 1.3; } .rules b { display: block; font-size: 26px; }
+  .ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+  .ships button { border: none; border-radius: 16px; background: #1b1846; color: #fff; padding: 6px 4px 8px; cursor: pointer; font: 700 15px 'Noto Sans Thai', sans-serif; line-height: 1.25; }
+  .ships button canvas { display: block; margin: 0 auto; width: 96px; height: 76px; }
+  .ships button small { display: block; font: 600 12px 'Noto Sans Thai', Fredoka, sans-serif; opacity: .75; }
+  .ships button.on { background: #2d2970; outline: 3px solid #ffc93c; }
+  .go { display: block; margin: 0 auto; border: none; border-radius: 999px; padding: 14px 44px; background: linear-gradient(#ff5fa2, #e8365f); color: #fff; font: 400 24px 'Bungee', sans-serif; cursor: pointer; box-shadow: 0 6px 0 #9a1f45; }
+  .go:active { transform: translateY(3px); box-shadow: 0 3px 0 #9a1f45; }
+  .best { text-align: center; margin-top: 10px; font-weight: 700; opacity: .8; }
+  .result { position: fixed; inset: 0; background: rgba(8,6,30,.7); display: flex; align-items: center; justify-content: center; z-index: 6; }
+  .result .card { text-align: center; width: min(92vw, 400px); animation: pop .4s cubic-bezier(.3,1.6,.6,1) both; }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } }
+  .result .em { font-size: 64px; } .result h2 { font: 400 24px 'Bungee', sans-serif; margin: 4px 0; } .result h2 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
+  .result .stats { font-size: 18px; font-weight: 700; line-height: 1.7; margin: 8px 0 12px; }
+  .result .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .result .row button { border: none; border-radius: 999px; padding: 10px 18px; font: 700 17px 'Noto Sans Thai', Fredoka, sans-serif; cursor: pointer; background: #ffc93c; color: #1b1a3a; }
+  .result .row button.w { background: #fff; }
+  @media (max-width: 520px) { #pad .mv { width: 70px; } #pad .fire { width: 120px; } #pad .tip { display: none; } .hud { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#0b0a26"></div>
+<div class="w-top">
+  <div class="w-pill w-title">🛸 ยิงยานต่างดาว <span class="en">· ALIEN WAVE</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="pad">
+    <div style="display:flex;gap:10px"><button class="mv" id="bL">◀</button><button class="mv" id="bR">▶</button></div>
+    <div class="tip">ลากนิ้วบนจอก็ได้ · ←→ + Space</div>
+    <button class="fire" id="bF">FIRE</button>
+  </div>
+</div>
+<div class="hud hide" id="hud"><span id="hudL"></span><span id="hudR"></span></div>
+
+<div class="menu" id="menu">
+  <div class="card">
+    <h1>ALIEN WAVE<span class="th">🛸 ยิงยานต่างดาว ปกป้องโลก</span></h1>
+    <div class="rules">
+      <div><b>◀ ▶</b>เลื่อนยานซ้าย-ขวา</div>
+      <div><b>🔥</b>กดยิง (กดค้างยิงรัว)</div>
+      <div><b>🎁</b>เก็บของที่ตกลงมา ⚡🔱🛡️❤️</div>
+    </div>
+  </div>
+  <div class="card"><h3>🚀 เลือกยาน <span class="en">pick your ship — each one shoots differently</span></h3><div class="ships" id="ships"></div></div>
+  <button class="go" id="goBtn">▶ START</button>
+  <div class="best" id="best"></div>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="voice-kit.js?v=3.20"></script>
+<script src="world-kit.js?v=3.20"></script>
+<script src="floor-kit.js?v=3.30"></script>
+<script type="module">
+/* =========================================================
+   🛸 Alien Wave — Arcade cabinet 15 (v3.30): a classic "fleet of aliens" shooter.
+   The fleet slides side to side and steps down at each edge (faster as it gets smaller) and drops shots;
+   you slide your ship along the bottom and shoot up. Every 3rd wave is a big boss alien.
+   6 ships, each with its own gun (single · twin · piercing ring · 3-way stars · rapid bolts · splash bubble).
+   Power-ups drop from some aliens: ⚡ rapid fire · 🔱 3-way · 🛡️ shield · ❤️ extra life.
+   Our own aliens, ships and art — a genre game, not a copy of any real arcade game.
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(15);
+kit.bindSoundButton(document.getElementById('soundBtn'));
+const $ = id => document.getElementById(id);
+const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+const tone = (f, gap = .05, type = 'triangle', vol = .14) => kit.tones(f, gap, type, vol);
+const say = en => fk.say(en, '');
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+
+// ── ships (drawn on a canvas, pointing up) — each zaps in its own way ──
+const SHIPS = [
+  { id: 'dart', th: 'ดาร์ท', en: 'DART', c: '#ff5f6d', c2: '#ffd1d6', beam: 'single' },
+  { id: 'twin', th: 'แฝดฟ้า', en: 'TWIN', c: '#3fa7ff', c2: '#cfeaff', beam: 'double' },
+  { id: 'saucer', th: 'จานบิน', en: 'SAUCER', c: '#3fd18a', c2: '#d4ffe6', beam: 'rings' },
+  { id: 'star', th: 'ดาวชมพู', en: 'STARRY', c: '#ff7fd1', c2: '#ffe3f5', beam: 'stars' },
+  { id: 'bolt', th: 'สายฟ้า', en: 'BOLT', c: '#ffc93c', c2: '#fff3c4', beam: 'zigzag' },
+  { id: 'whale', th: 'วาฬม่วง', en: 'WHALE', c: '#9a6fff', c2: '#e6dcff', beam: 'bubbles' },
+];
+function drawShip(g, s, x, y, k = 1, t = 0) {
+  g.save(); g.translate(x, y); g.scale(k, k);
+  // engine flame
+  g.fillStyle = '#ffb13b'; g.beginPath(); g.moveTo(-7, 18); g.lineTo(0, 30 + Math.sin(t * 30) * 5); g.lineTo(7, 18); g.fill();
+  g.fillStyle = s.c; g.strokeStyle = '#0b0a26'; g.lineWidth = 2.5;
+  const P = pts => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fill(); g.stroke(); };
+  if (s.id === 'dart') { P([0, -28, 10, 4, 26, 18, 8, 16, 0, 22, -8, 16, -26, 18, -10, 4]); }
+  else if (s.id === 'twin') { P([-16, -24, -8, 0, -8, 20, -24, 20, -24, 0]); P([16, -24, 8, 0, 8, 20, 24, 20, 24, 0]); g.fillRect(-10, 2, 20, 8); g.strokeRect(-10, 2, 20, 8); }
+  else if (s.id === 'saucer') { g.beginPath(); g.ellipse(0, 6, 28, 10, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = s.c2; g.beginPath(); g.ellipse(0, -2, 12, 13, 0, Math.PI, 0); g.fill(); g.stroke(); g.fillStyle = '#fff'; [-16, 0, 16].forEach(px => { g.beginPath(); g.arc(px, 8, 3, 0, 7); g.fill(); }); }
+  else if (s.id === 'star') { const pts = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 11 : 26; pts.push(Math.cos(a) * r, Math.sin(a) * r + 2); } P(pts); }
+  else if (s.id === 'bolt') { P([0, -28, 8, -6, 24, -2, 10, 8, 18, 22, 0, 12, -18, 22, -10, 8, -24, -2, -8, -6]); }
+  else { g.beginPath(); g.ellipse(0, 0, 18, 24, 0, 0, Math.PI * 2); g.fill(); g.stroke(); P([-16, 8, -30, 18, -14, 18]); P([16, 8, 30, 18, 14, 18]); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, 6, 10, 12, 0, 0, 7); g.fill(); }
+  // cockpit
+  if (s.id !== 'saucer') { g.fillStyle = s.c2; g.beginPath(); g.ellipse(0, s.id === 'twin' ? 6 : -6, 5, 8, 0, 0, 7); g.fill(); g.stroke(); }
+  g.restore();
+}
+
+// ── aliens (round blobs with one, two or three eyes, wiggly feet and an antenna) ──
+const ALIEN_C = ['#7ee081', '#ff8fbf', '#6fc3ff', '#ffc93c', '#b49bff', '#ff9f5a', '#4fe0c8'];
+function drawAlien(g, a, t) {
+  const r = a.r, wob = Math.sin(t * 4 + a.ph) * 2;
+  g.save(); g.translate(a.x, a.y);
+  if (a.hit > 0) g.translate((Math.random() - .5) * 6, 0);
+  g.fillStyle = a.c; g.strokeStyle = '#0b0a26'; g.lineWidth = 3;
+  // feet
+  for (let i = -1; i <= 1; i++) { g.beginPath(); g.ellipse(i * r * .5, r * .78 + (i ? wob : -wob), r * .2, r * .28, 0, 0, 7); g.fill(); g.stroke(); }
+  // antennae
+  const ants = a.kind % 2 ? [-.4, .4] : [0];
+  ants.forEach(dx => { g.beginPath(); g.moveTo(dx * r, -r * .8); g.lineTo(dx * r * 1.4, -r * 1.35 + wob); g.stroke(); g.beginPath(); g.arc(dx * r * 1.4, -r * 1.4 + wob, r * .14, 0, 7); g.fill(); g.stroke(); });
+  // body
+  g.beginPath(); g.ellipse(0, 0, r, r * .9, 0, 0, 7); g.fill(); g.stroke();
+  // eyes on top
+  const eyes = [[0], [-.38, .38], [-.5, 0, .5]][a.kind % 3];
+  eyes.forEach(dx => { g.fillStyle = '#fff'; g.beginPath(); g.arc(dx * r, -r * .42, r * .2, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#0b0a26'; g.beginPath(); g.arc(dx * r, -r * .38, r * .09, 0, 7); g.fill(); });
+  // a mouth
+  g.strokeStyle = '#0b0a26'; g.lineWidth = 2.5; g.beginPath(); g.arc(0, r * .15, r * .28, .2, Math.PI - .2); g.stroke();
+  g.restore();
+}
+const GUNS = {
+  dart:   { th: 'ยิงเร็ว แม่น', cd: .3 },
+  twin:   { th: 'ยิงคู่ 2 นัด', cd: .42 },
+  saucer: { th: 'วงแหวนทะลุ 3 ตัว', cd: .5 },
+  star:   { th: 'ดาว 3 ทาง', cd: .5 },
+  bolt:   { th: 'สายฟ้ารัวสุด', cd: .17 },
+  whale:  { th: 'ฟองใหญ่ ระเบิดวง', cd: .55 },
+};
+
+// ── save ──
+const save = () => Object.assign({ ship: 'dart', best: 0, wave: 0 }, fk.load().aliens);
+const store = patch => fk.write({ aliens: Object.assign(save(), patch) });
+
+// ── menu ──
+function drawMenu() {
+  const S = save(), sb = $('ships'); sb.innerHTML = '';
+  SHIPS.forEach(s => {
+    const b = el('button', S.ship === s.id ? 'on' : '', sb); const c = el('canvas', '', b); c.width = 192; c.height = 152;
+    drawShip(c.getContext('2d'), s, 96, 70, 2.1);
+    el('span', '', b, `${s.th}<small>${GUNS[s.id].th}</small>`);
+    b.onclick = () => { tone([520, 780]); store({ ship: s.id }); drawMenu(); };
+  });
+  $('best').textContent = S.best ? `🏅 สถิติ ${S.best} คะแนน · ไปถึงด่าน ${S.wave}` : '';
+}
+$('goBtn').onclick = () => { tone([523, 784], .06); startGame(); };
+
+// ── controls: ◀ ▶ FIRE buttons, keyboard, or drag a finger on the play area (moves + fires) ──
+const input = { l: false, r: false, f: false, dragX: null };
+function hold(btn, k) {
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); input[k] = true; btn.classList.add('held'); btn.setPointerCapture(e.pointerId); });
+  const up = () => { input[k] = false; btn.classList.remove('held'); };
+  btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', up); btn.addEventListener('lostpointercapture', up);
+}
+hold($('bL'), 'l'); hold($('bR'), 'r'); hold($('bF'), 'f');
+addEventListener('keydown', e => {
+  if (fk.paused) return;
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) input.l = true;
+  if (['ArrowRight', 'KeyD'].includes(e.code)) input.r = true;
+  if (['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) { input.f = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => {
+  if (['ArrowLeft', 'KeyA'].includes(e.code)) input.l = false;
+  if (['ArrowRight', 'KeyD'].includes(e.code)) input.r = false;
+  if (['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) input.f = false;
+});
+const cv = $('cv'), g = cv.getContext('2d');
+cv.addEventListener('pointerdown', e => { e.preventDefault(); input.dragX = e.offsetX; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (input.dragX !== null) input.dragX = e.offsetX; });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => cv.addEventListener(t, () => { input.dragX = null; }));
+
+// ── the game ──
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
+addEventListener('resize', () => { resize(); if (G) G.shipY = H - 50; });
+const stars = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * 2 + .5, v: Math.random() * .04 + .01 }));
+let G = null;
+const TOP = 120;   // the fleet starts under the top bar and the HUD
+
+function startGame() {
+  $('menu').classList.add('hide'); $('hud').classList.remove('hide');
+  document.querySelectorAll('.result').forEach(r => r.remove());
+  resize();
+  const ship = SHIPS.find(s => s.id === save().ship) || SHIPS[0];
+  G = { ship, gun: GUNS[ship.id], x: W / 2, shipY: H - 50, lives: 3, score: 0, wave: 0, cd: 0, safe: 2, shots: [], bombs: [], fx: [], drops: [], aliens: [], boss: null,
+    power: { rapid: 0, spread: 0, shield: 0 }, banner: 0, bannerText: '', over: false, comet: null, cometT: 12 };
+  nextWave();
+}
+function nextWave() {
+  G.wave++; G.shots = []; G.bombs = [];
+  G.banner = 2; G.bannerText = G.wave % 3 === 0 ? `WAVE ${G.wave} · BOSS!` : `WAVE ${G.wave}`;
+  say(G.wave % 3 === 0 ? 'Boss alien! Watch out!' : `Wave ${G.wave}!`);
+  tone([392, 523, 659], .1, 'square', .1);
+  G.aliens = []; G.boss = null;
+  if (G.wave % 3 === 0) {
+    const r = Math.min(70, W / 7);
+    G.boss = { x: W / 2, y: TOP + r, r, hp: 25 + G.wave * 5, max: 25 + G.wave * 5, dir: 1, c: '#ff5fa2', kind: 2, ph: 0, hit: 0, fireT: 1.5 };
+    return;
+  }
+  const cols = Math.max(5, Math.min(10, Math.floor((W - 60) / 62))), rows = Math.min(5, 2 + Math.ceil(G.wave / 2));
+  const sp = Math.min(62, (W - 60) / cols), r = sp * .34;
+  G.fleet = { x: (W - sp * (cols - 1)) / 2, y: TOP, dir: 1, sp, r, total: cols * rows, fireT: 1.5, speed: 26 + G.wave * 6 };
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++)
+    G.aliens.push({ col, row, ox: col * sp, oy: row * sp * .9, r, c: ALIEN_C[row % ALIEN_C.length], kind: row, ph: Math.random() * 6, hit: 0, pts: (rows - row) * 10 });
+}
+function shoot() {
+  const p = G.power, gun = G.ship.id, x = G.x, y = G.shipY - 28, v = -560;
+  const add = (dx, vx = 0, o = {}) => G.shots.push(Object.assign({ x: x + dx, y, vx, vy: v, r: 4, kind: gun, pierce: 1 }, o));
+  if (gun === 'twin') { add(-12); add(12); }
+  else if (gun === 'saucer') add(0, 0, { r: 10, pierce: 3, vy: -440 });
+  else if (gun === 'star') { add(0); add(-6, -140); add(6, 140); }
+  else if (gun === 'whale') add(0, 0, { r: 12, vy: -380, splash: 46 });
+  else if (gun === 'bolt') add((Math.random() - .5) * 8, 0, { vy: -700, r: 3 });
+  else add(0, 0, { vy: -640 });
+  if (p.spread > 0 && gun !== 'star') { add(-6, -150); add(6, 150); }
+  G.cd = G.gun.cd * (p.rapid > 0 ? .5 : 1);
+  tone(gun === 'whale' ? [300, 420] : gun === 'saucer' ? [600, 900] : gun === 'bolt' ? [1500] : [1000, 1500], .02, gun === 'saucer' ? 'sine' : 'square', .05);
+}
+function boom(x, y, c, n = 16, sp = 200) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 40 + Math.random() * sp; G.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .6 + Math.random() * .3, c: i % 3 ? c : '#fff' }); } }
+function alienPos(a) { return { x: G.fleet.x + a.ox, y: G.fleet.y + a.oy }; }
+function killAlien(a) {
+  const p = alienPos(a); G.aliens.splice(G.aliens.indexOf(a), 1);
+  boom(p.x, p.y, a.c); G.score += a.pts; tone([700, 400], .03, 'square', .07);
+  if (Math.random() < .08) G.drops.push({ x: p.x, y: p.y, e: pick(['⚡', '🔱', '🛡️', '⚡', '🔱', '❤️']) });
+}
+function hurt() {
+  if (G.safe > 0 || G.over) return;
+  if (G.power.shield > 0) { G.power.shield = 0; G.safe = 1; tone([500, 300], .05, 'sine', .12); return; }
+  G.lives--; G.safe = 2.2; boom(G.x, G.shipY, G.ship.c, 40, 260); tone([300, 200, 120], .08, 'sawtooth', .14);
+  if (G.lives <= 0) { G.over = true; setTimeout(gameOver, 1200); }
+  else say('Ouch! Be careful.');
+}
+function gameOver() {
+  const S = save(), rec = G.score > (S.best || 0);
+  store({ best: Math.max(S.best || 0, G.score), wave: Math.max(S.wave || 0, G.wave) });
+  fk.saveBest('aliens', G.score);
+  const card = el('div', 'result', document.body);
+  const inner = el('div', 'card', card, `<div class="em">${rec ? '🏆' : '💥'}</div><h2>GAME OVER<span class="th">${rec ? 'สถิติใหม่! เก่งมาก' : 'ยานพังแล้ว ลองใหม่นะ'}</span></h2>
+    <div class="stats">🏅 ${G.score} คะแนน<br>🌊 ไปถึงด่าน ${G.wave}</div>`);
+  const row = el('div', 'row', inner);
+  el('button', '', row, '🔁 เล่นอีก').onclick = () => { card.remove(); startGame(); };
+  el('button', 'w', row, '🚀 เปลี่ยนยาน').onclick = () => { card.remove(); G = null; $('menu').classList.remove('hide'); $('hud').classList.add('hide'); drawMenu(); };
+  say(rec ? 'New record! Amazing!' : 'Game over. Try again!');
+}
+
+let last = performance.now(), T = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.04, (now - last) / 1000); last = now; T += dt;
+  if (!W) resize();
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.fillStyle = '#0b0a26'; g.fillRect(0, 0, W, H);
+  stars.forEach(s => { s.y += s.v * dt * 2; if (s.y > 1) s.y = 0; g.fillStyle = `rgba(255,255,255,${.3 + s.s * .2})`; g.fillRect(s.x * W, s.y * H, s.s, s.s); });
+  g.fillStyle = '#2a2470'; g.beginPath(); g.arc(W * .85, H * .3, Math.min(W, H) * .08, 0, 7); g.fill();
+  g.fillStyle = '#16337a'; g.beginPath(); g.arc(W * .5, H + Math.min(W, H) * 1.6, Math.min(W, H) * 1.7, 0, 7); g.fill();   // the Earth below
+  if (!G) { drawShip(g, SHIPS.find(s => s.id === save().ship) || SHIPS[0], W / 2, H - 50, 1.4, T); return; }
+  const paused = fk.paused || G.over && G.lives <= 0 && false;
+  if (!fk.paused) update(dt);
+  draw();
+}
+function update(dt) {
+  const P = G.power; for (const k in P) P[k] = Math.max(0, P[k] - dt);
+  G.safe = Math.max(0, G.safe - dt); G.banner = Math.max(0, G.banner - dt);
+  if (!G.over) {
+    // the ship
+    const speed = W * .75;
+    if (input.dragX !== null) G.x += Math.max(-speed * dt, Math.min(speed * dt, input.dragX - G.x));
+    if (input.l) G.x -= speed * dt; if (input.r) G.x += speed * dt;
+    G.x = Math.max(30, Math.min(W - 30, G.x));
+    G.cd -= dt;
+    if ((input.f || input.dragX !== null) && G.cd <= 0 && G.banner < 1.2) shoot();
+  }
+  // shots
+  G.shots.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; });
+  G.shots = G.shots.filter(s => s.y > -20 && s.x > -20 && s.x < W + 20 && s.pierce > 0);
+  // the fleet
+  if (G.aliens.length) {
+    const F = G.fleet, left = Math.min(...G.aliens.map(a => F.x + a.ox)) - F.r, right = Math.max(...G.aliens.map(a => F.x + a.ox)) + F.r;
+    const v = F.speed * (1 + (1 - G.aliens.length / F.total) * 2.5);
+    F.x += F.dir * v * dt;
+    if ((F.dir > 0 && right >= W - 8) || (F.dir < 0 && left <= 8)) { F.dir *= -1; F.y += F.sp * .35; tone([110], 0, 'square', .05); }
+    const bottom = Math.max(...G.aliens.map(a => F.y + a.oy)) + F.r;
+    if (bottom >= G.shipY - 30) { F.y = TOP; hurt(); G.safe = Math.max(G.safe, 1.5); }   // they reached you: back up they go (and it costs a life)
+    F.fireT -= dt;
+    if (F.fireT <= 0 && !G.over) {
+      F.fireT = (.9 + Math.random() * 1.3) / (1 + G.wave * .12);
+      const cols = {}; G.aliens.forEach(a => { if (!cols[a.col] || cols[a.col].row < a.row) cols[a.col] = a; });
+      const a = pick(Object.values(cols)), p = alienPos(a);
+      G.bombs.push({ x: p.x, y: p.y + a.r, vx: 0, vy: 150 + G.wave * 10, c: a.c });
+    }
+    // hits
+    G.shots.forEach(s => G.aliens.slice().forEach(a => {
+      if (s.pierce <= 0 || s.hitSet?.has(a)) return;
+      const p = alienPos(a);
+      if (Math.hypot(s.x - p.x, s.y - p.y) < a.r + s.r) {
+        s.pierce--; (s.hitSet ||= new Set()).add(a);
+        if (s.splash) { boom(s.x, s.y, '#bfe6ff', 20, 120); G.aliens.slice().forEach(b => { const q = alienPos(b); if (Math.hypot(q.x - s.x, q.y - s.y) < s.splash) killAlien(b); }); }
+        else killAlien(a);
+      }
+    }));
+  }
+  // the boss
+  const B = G.boss;
+  if (B) {
+    B.x += B.dir * W * .18 * dt; if (B.x < B.r || B.x > W - B.r) B.dir *= -1;
+    B.y = TOP + B.r + Math.sin(T * .8) * 20; B.hit = Math.max(0, B.hit - dt);
+    B.fireT -= dt;
+    if (B.fireT <= 0 && !G.over) { B.fireT = Math.max(.6, 1.6 - G.wave * .08); [-1, 0, 1].forEach(k => G.bombs.push({ x: B.x + k * 20, y: B.y + B.r, vx: k * 90, vy: 170 + G.wave * 8, c: '#ff5fa2' })); tone([200, 160], .05, 'sawtooth', .06); }
+    G.shots.forEach(s => { if (s.pierce > 0 && Math.hypot(s.x - B.x, s.y - B.y) < B.r + s.r) { s.pierce = 0; B.hp -= s.splash ? 3 : s.r >= 10 ? 2 : 1; B.hit = .1; boom(s.x, s.y, '#fff', 4, 80); tone([900], 0, 'square', .04);
+      if (B.hp <= 0 && G.boss) { G.boss = null; boom(B.x, B.y, B.c, 90, 320); G.score += 300 + G.wave * 20; kit.tones([523, 659, 784, 1047, 1319], .07, 'sine', .2); say('You beat the boss!'); G.drops.push({ x: B.x, y: B.y, e: '❤️' }); } } });
+  }
+  // wave cleared → the next one after a short breath
+  if (!G.aliens.length && !G.boss && !G.waiting && !G.over) { G.waiting = true; setTimeout(() => { if (G && !G.over) { G.waiting = false; nextWave(); } }, 1200); }
+  // bombs
+  G.bombs.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; });
+  G.bombs = G.bombs.filter(b => { if (Math.abs(b.x - G.x) < 22 && Math.abs(b.y - G.shipY) < 20) { hurt(); return false; } return b.y < H + 10; });
+  // a gold comet sometimes flies across the top: shoot it for bonus points
+  G.cometT -= dt;
+  if (G.cometT <= 0 && !G.comet) { const d = Math.random() < .5 ? 1 : -1; G.comet = { x: d > 0 ? -30 : W + 30, y: TOP - 30, d }; }
+  if (G.comet) {
+    const C = G.comet; C.x += C.d * 140 * dt;
+    G.shots.forEach(s => { if (s.pierce > 0 && Math.hypot(s.x - C.x, s.y - C.y) < 24) { s.pierce = 0; G.score += 150; boom(C.x, C.y, '#ffc93c', 30); tone([1047, 1319, 1568], .05, 'sine', .15); G.drops.push({ x: C.x, y: C.y, e: pick(['⚡', '🔱', '🛡️']) }); G.comet = null; } });
+    if (G.comet && (C.x < -40 || C.x > W + 40)) G.comet = null;
+    if (!G.comet) G.cometT = 14 + Math.random() * 10;
+  }
+  // power-ups falling
+  G.drops.forEach(d => { d.y += 110 * dt; });
+  G.drops = G.drops.filter(d => {
+    if (Math.abs(d.x - G.x) < 32 && Math.abs(d.y - G.shipY) < 30 && !G.over) {
+      if (d.e === '⚡') G.power.rapid = 8; if (d.e === '🔱') G.power.spread = 8; if (d.e === '🛡️') G.power.shield = 10; if (d.e === '❤️') G.lives = Math.min(5, G.lives + 1);
+      tone([784, 1047, 1319], .05, 'sine', .15); say({ '⚡': 'Rapid fire!', '🔱': 'Triple shot!', '🛡️': 'Shield!', '❤️': 'Extra life!' }[d.e]); return false;
+    }
+    return d.y < H + 20;
+  });
+  G.fx = G.fx.filter(p => (p.t -= dt) > 0);
+  G.fx.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 220 * dt; });
+}
+function draw() {
+  if (G.fleet && G.aliens.length) G.aliens.forEach(a => { const p = alienPos(a); drawAlien(g, Object.assign(a, { x: p.x, y: p.y }), T); });
+  if (G.boss) {
+    const B = G.boss; drawAlien(g, B, T);
+    g.fillStyle = '#0008'; g.fillRect(W * .2, TOP - 34, W * .6, 12); g.fillStyle = '#ff5fa2'; g.fillRect(W * .2, TOP - 34, W * .6 * B.hp / B.max, 12);
+  }
+  if (G.comet) { const C = G.comet; g.save(); g.translate(C.x, C.y); g.fillStyle = '#ffc93c55'; g.beginPath(); g.moveTo(0, -8); g.lineTo(-C.d * 60, 0); g.lineTo(0, 8); g.fill();
+    g.fillStyle = '#ffc93c'; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5 + T * 3, r = k % 2 ? 7 : 16; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.restore(); }
+  // your shots: each gun has its own look
+  G.shots.forEach(s => {
+    g.save(); g.fillStyle = G.ship.c; g.strokeStyle = G.ship.c; g.shadowColor = G.ship.c; g.shadowBlur = 12; g.lineWidth = 3;
+    if (s.kind === 'saucer') { g.beginPath(); g.ellipse(s.x, s.y, s.r * 1.3, s.r * .5, 0, 0, 7); g.stroke(); }
+    else if (s.kind === 'whale') { g.fillStyle = '#bfe6ff55'; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); g.strokeStyle = '#e6f6ff'; g.stroke(); }
+    else if (s.kind === 'star') { g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5 + T * 8, r = k % 2 ? 3 : 8; g.lineTo(s.x + Math.cos(a) * r, s.y + Math.sin(a) * r); } g.fill(); }
+    else if (s.kind === 'bolt') { g.beginPath(); g.moveTo(s.x, s.y - 10); g.lineTo(s.x + 4, s.y - 3); g.lineTo(s.x - 3, s.y + 2); g.lineTo(s.x + 2, s.y + 10); g.stroke(); }
+    else { g.fillRect(s.x - 2.5, s.y - 10, 5, 20); }
+    g.restore();
+  });
+  // their shots: wobbly glowing blobs
+  G.bombs.forEach(b => { g.save(); g.fillStyle = b.c; g.shadowColor = b.c; g.shadowBlur = 10; g.beginPath(); g.ellipse(b.x + Math.sin(T * 20 + b.y * .05) * 2, b.y, 5, 8, 0, 0, 7); g.fill(); g.restore(); });
+  g.font = '28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  G.drops.forEach(d => { g.fillText(d.e, d.x, d.y + Math.sin(T * 6) * 3); });
+  G.fx.forEach(p => { g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.c; g.fillRect(p.x - 3, p.y - 3, 6, 6); }); g.globalAlpha = 1;
+  if (!(G.lives <= 0)) {
+    if (!(G.safe > 0 && Math.sin(T * 30) > .3)) drawShip(g, G.ship, G.x, G.shipY, 1.3, T);
+    if (G.power.shield > 0) { g.strokeStyle = '#6fe8ff'; g.lineWidth = 3; g.globalAlpha = .5 + Math.sin(T * 8) * .2; g.beginPath(); g.arc(G.x, G.shipY, 44, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  }
+  if (G.banner > 0) { g.save(); g.globalAlpha = Math.min(1, G.banner); g.fillStyle = '#fff'; g.font = `400 ${Math.min(48, W / 10)}px Bungee, sans-serif`; g.textAlign = 'center'; g.shadowColor = '#ff5fa2'; g.shadowBlur = 20; g.fillText(G.bannerText, W / 2, H * .45); g.restore(); }
+  const P = G.power;
+  $('hudL').textContent = `${'❤️'.repeat(Math.max(0, G.lives))}  🌊 ${G.wave}`;
+  $('hudR').textContent = `${P.rapid > 0 ? '⚡' : ''}${P.spread > 0 ? '🔱' : ''}${P.shield > 0 ? '🛡️' : ''} 🏅 ${G.score}`;
+}
+drawMenu();
+requestAnimationFrame(frame);
+
+// test hooks (headless checks)
+window.__aliens = {
+  game: () => G, start: startGame, input,
+  // aim at the nearest alien column and fire (for headless play)
+  autopilot(on = true) { clearInterval(this._t); if (!on) { input.f = false; input.dragX = null; return; } this._t = setInterval(() => { if (!G) return; const tgt = G.boss || G.aliens.map(a => ({ a, p: alienPos(a) })).sort((p, q) => Math.abs(p.p.x - G.x) - Math.abs(q.p.x - G.x))[0]?.p; input.dragX = tgt ? tgt.x : null; input.f = true; }, 100); },
+  win() { if (!G) return; G.aliens.slice().forEach(killAlien); if (G.boss) G.boss.hp = 1; },
+};
+</script>
+</body>
+</html>
