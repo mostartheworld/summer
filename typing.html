@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⌨️ ฝึกพิมพ์ TYPING STAR — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.20">
+<link rel="stylesheet" href="floor-theme.css?v=3.20">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0a26; color: #fff; font-family: 'Noto Sans Thai', Fredoka, sans-serif;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .hide { display: none !important; }
+  #game { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #cv { flex: 1; min-height: 0; width: 100%; display: block; }
+  /* the on-screen keyboard */
+  #kb { flex: none; background: #15133a; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 3px solid #2d2970; }
+  #kb .row { display: flex; justify-content: center; gap: 5px; margin: 0 auto 5px; max-width: 980px; }
+  #kb .k { flex: 1 1 0; max-width: 70px; height: clamp(40px, 6.4vh, 60px); border: none; border-radius: 10px; font: 700 clamp(17px, 2.6vh, 26px) 'Noto Sans Thai', Fredoka, sans-serif;
+    color: #1b1a3a; cursor: pointer; position: relative; box-shadow: 0 4px 0 rgba(0,0,0,.35); padding: 0; opacity: .55; }
+  #kb .k.on { opacity: 1; }
+  #kb .k small { position: absolute; left: 4px; top: 1px; font: 600 10px Fredoka, sans-serif; opacity: .55; }
+  #kb .k.bump::after { content: ''; position: absolute; bottom: 6px; left: 35%; width: 30%; height: 3px; border-radius: 2px; background: #1b1a3a; opacity: .6; }
+  #kb .k.next { outline: 4px solid #fff; animation: glow .7s ease-in-out infinite alternate; opacity: 1; z-index: 1; }
+  @keyframes glow { to { box-shadow: 0 0 18px 6px #fff8; } }
+  #kb .k.ok { filter: brightness(1.3); transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  #kb .k.bad { background: #ff4d6a !important; }
+  #kb .gap { flex: .5 1 0; max-width: 35px; }
+  #finger { text-align: center; font-size: 13px; font-weight: 700; opacity: .8; min-height: 18px; margin-bottom: 4px; }
+  /* HUD over the canvas */
+  .hud { position: fixed; top: calc(78px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; font: 700 18px Fredoka, 'Noto Sans Thai', sans-serif; text-shadow: 0 2px 4px #000; }
+  /* menus */
+  .menu { position: fixed; inset: 0; overflow-y: auto; padding: calc(84px + env(safe-area-inset-top)) 12px 20px; box-sizing: border-box; background: radial-gradient(ellipse at 50% 10%, #2f2a7a, #0b0a26 70%); z-index: 4; }
+  .card { max-width: 820px; margin: 0 auto 14px; background: rgba(40,34,110,.75); border: 2px solid #6f5cff; border-radius: 24px; padding: 14px; box-shadow: 0 0 24px rgba(120,100,255,.3); }
+  h1 { text-align: center; font: 400 30px 'Bungee', sans-serif; margin: 0; letter-spacing: 1px; } h1 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
+  h3 { margin: 4px 0 8px; font-size: 17px; } h3 .en { opacity: .6; font: 600 14px Fredoka, sans-serif; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; border: none; border-radius: 16px; padding: 10px 6px; background: #2d2970; color: #fff; font: 700 18px 'Noto Sans Thai', Fredoka, sans-serif; cursor: pointer; }
+  .seg button small { display: block; font: 600 12px Fredoka, sans-serif; opacity: .7; }
+  .seg button.on { background: #ffc93c; color: #1b1a3a; box-shadow: 0 0 14px #ffc93c88; }
+  .lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+  .lessons button { border: none; border-radius: 16px; padding: 8px; background: #2d2970; color: #fff; text-align: left; cursor: pointer; font: 700 15px 'Noto Sans Thai', sans-serif; line-height: 1.3; }
+  .lessons button .keys { display: block; font: 700 17px 'Noto Sans Thai', Fredoka, sans-serif; color: #9fe8ff; letter-spacing: 1px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lessons button .st { float: right; font-size: 13px; }
+  .lessons button.on { background: #6f5cff; box-shadow: 0 0 14px #6f5cffaa; }
+  .ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+  .ships button { border: none; border-radius: 16px; background: #1b1846; color: #fff; padding: 6px 4px; cursor: pointer; font: 700 14px 'Noto Sans Thai', sans-serif; }
+  .ships button canvas { display: block; margin: 0 auto; width: 90px; height: 70px; }
+  .ships button small { display: block; font: 600 11px Fredoka, sans-serif; opacity: .7; }
+  .ships button.on { background: #2d2970; outline: 3px solid #ffc93c; }
+  .go { display: block; margin: 0 auto; border: none; border-radius: 999px; padding: 14px 44px; background: linear-gradient(#ff5fa2, #e8365f); color: #fff; font: 400 24px 'Bungee', sans-serif; cursor: pointer; box-shadow: 0 6px 0 #9a1f45; }
+  .go:active { transform: translateY(3px); box-shadow: 0 3px 0 #9a1f45; }
+  /* practice line */
+  #practice { position: fixed; left: 0; right: 0; top: calc(130px + env(safe-area-inset-top)); text-align: center; pointer-events: none; }
+  #practice .line { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 94vw; }
+  #practice .line span { min-width: 40px; height: 56px; padding: 0 4px; border-radius: 12px; background: #2d2970; display: inline-flex; align-items: center; justify-content: center; font: 700 30px 'Noto Sans Thai', Fredoka, sans-serif; box-sizing: border-box; }
+  #practice .line span.done { background: #2f9e5a; } #practice .line span.cur { outline: 4px solid #ffc93c; background: #3d38a0; } #practice .line span.miss { background: #a83250; }
+  #practice .tip { margin-top: 14px; font-size: 16px; opacity: .8; font-weight: 700; }
+  .result { position: fixed; inset: 0; background: rgba(8,6,30,.7); display: flex; align-items: center; justify-content: center; z-index: 6; }
+  .result .card { text-align: center; width: min(92vw, 400px); animation: pop .4s cubic-bezier(.3,1.6,.6,1) both; }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } }
+  .result .em { font-size: 64px; } .result h2 { font: 400 24px 'Bungee', sans-serif; margin: 4px 0; } .result h2 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
+  .result .stats { font-size: 17px; font-weight: 700; line-height: 1.7; margin: 8px 0 12px; }
+  .result .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .result .row button { border: none; border-radius: 999px; padding: 10px 18px; font: 700 17px 'Noto Sans Thai', Fredoka, sans-serif; cursor: pointer; background: #ffc93c; color: #1b1a3a; }
+  .result .row button.w { background: #fff; }
+  @media (max-width: 520px) { #kb .row { gap: 3px; } #kb .k { border-radius: 7px; } #kb .k small { display: none; } .hud { font-size: 15px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#0b0a26"></div>
+<div class="w-top">
+  <div class="w-pill w-title">⌨️ ฝึกพิมพ์ <span class="en">· TYPING STAR</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+
+<div id="game">
+  <canvas id="cv"></canvas>
+  <div id="kb"><div id="finger"></div><div id="rows"></div></div>
+</div>
+<div class="hud hide" id="hud"><span id="hudL"></span><span id="hudR"></span></div>
+<div id="practice" class="hide"><div class="line" id="pline"></div><div class="tip" id="ptip"></div></div>
+
+<div class="menu" id="menu">
+  <div class="card">
+    <h1>TYPING STAR<span class="th">⌨️ ฝึกพิมพ์สัมผัส ไทย · English</span></h1>
+  </div>
+  <div class="card">
+    <h3>🔤 ภาษาแป้นพิมพ์ <span class="en">keyboard</span></h3>
+    <div class="seg" id="langSeg"></div>
+    <h3 style="margin-top:12px">🎮 แบบเล่น <span class="en">mode</span></h3>
+    <div class="seg" id="modeSeg"></div>
+  </div>
+  <div class="card"><h3>📚 บทเรียน <span class="en">lesson — start at the home row</span></h3><div class="lessons" id="lessons"></div></div>
+  <button class="go" id="goBtn">▶ START</button>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="voice-kit.js?v=3.20"></script>
+<script src="world-kit.js?v=3.20"></script>
+<script src="floor-kit.js?v=3.30"></script>
+<script type="module">
+/* =========================================================
+   ⌨️ Typing Star — Arcade cabinet 14 (v3.30): learn to touch-type, Thai (Kedmanee) or English (QWERTY).
+   Lessons start on the home row (ฟหกด ่าสว / asdf jkl;) and grow row by row, then short words.
+   Every key wears its finger's colour; the key to press next glows (on the screen keyboard or a real one).
+     ⌨️ practice — a line of keys, one at a time, no hurry
+     🎈 balloons — balloons float up holding a letter (or a word): type it to pop it before it flies away;
+                   a big rainbow balloon comes at the end
+   (The alien shooter the user also asked for is its own game: shooter.html.)
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(14);
+kit.bindSoundButton(document.getElementById('soundBtn'));
+const $ = id => document.getElementById(id);
+const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+const tone = (f, gap = .06, type = 'triangle', vol = .16) => kit.tones(f, gap, type, vol);
+const say = en => fk.say(en, '');
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+
+// ── keyboard layouts (by physical key, so a real English keyboard also types Thai here) ──
+const ROWS = [
+  ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'],
+  ['KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyT', 'KeyY', 'KeyU', 'KeyI', 'KeyO', 'KeyP', 'BracketLeft', 'BracketRight'],
+  ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon', 'Quote'],
+  ['KeyZ', 'KeyX', 'KeyC', 'KeyV', 'KeyB', 'KeyN', 'KeyM', 'Comma', 'Period', 'Slash'],
+];
+const LAYOUT = {
+  en: [[...'1234567890-='], [...'qwertyuiop[]'], [...'asdfghjkl;\''], [...'zxcvbnm,./']],
+  th: [['ๅ', '/', '-', 'ภ', 'ถ', 'ุ', 'ึ', 'ค', 'ต', 'จ', 'ข', 'ช'], ['ๆ', 'ไ', 'ำ', 'พ', 'ะ', 'ั', 'ี', 'ร', 'น', 'ย', 'บ', 'ล'],
+       ['ฟ', 'ห', 'ก', 'ด', 'เ', '้', '่', 'า', 'ส', 'ว', 'ง'], ['ผ', 'ป', 'แ', 'อ', 'ิ', 'ื', 'ท', 'ม', 'ใ', 'ฝ']],
+};
+const CHAR = { en: {}, th: {} }, CODE = { en: {}, th: {} };
+ROWS.forEach((r, i) => r.forEach((c, j) => ['en', 'th'].forEach(l => { const ch = LAYOUT[l][i][j]; CHAR[l][c] = ch; CODE[l][ch] = c; })));
+const MARK = /[ัำ-ฺ็-๎]/;   // Thai vowel / tone marks that sit on a letter
+const show = ch => MARK.test(ch) && ch !== 'ำ' ? '◌' + ch : ch;
+// which finger presses each key (and its colour)
+const FINGERS = [
+  { th: 'นิ้วก้อยซ้าย', en: 'left little finger', c: '#ff8fbf', keys: 'Digit1 KeyQ KeyA KeyZ' },
+  { th: 'นิ้วนางซ้าย', en: 'left ring finger', c: '#ffc93c', keys: 'Digit2 KeyW KeyS KeyX' },
+  { th: 'นิ้วกลางซ้าย', en: 'left middle finger', c: '#8be37e', keys: 'Digit3 KeyE KeyD KeyC' },
+  { th: 'นิ้วชี้ซ้าย', en: 'left pointer finger', c: '#6fc3ff', keys: 'Digit4 Digit5 KeyR KeyT KeyF KeyG KeyV KeyB' },
+  { th: 'นิ้วชี้ขวา', en: 'right pointer finger', c: '#b49bff', keys: 'Digit6 Digit7 KeyY KeyU KeyH KeyJ KeyN KeyM' },
+  { th: 'นิ้วกลางขวา', en: 'right middle finger', c: '#8be37e', keys: 'Digit8 KeyI KeyK Comma' },
+  { th: 'นิ้วนางขวา', en: 'right ring finger', c: '#ffc93c', keys: 'Digit9 KeyO KeyL Period' },
+  { th: 'นิ้วก้อยขวา', en: 'right little finger', c: '#ff8fbf', keys: 'Digit0 Minus Equal KeyP BracketLeft BracketRight Semicolon Quote Slash' },
+];
+const FINGER = {}; FINGERS.forEach(f => f.keys.split(' ').forEach(k => { FINGER[k] = f; }));
+
+// ── lessons (lists of physical keys; words are spelled with the current layout) ──
+const K = s => s.split(' ');
+const HOME_L = K('KeyA KeyS KeyD KeyF'), HOME_R = K('KeyJ KeyK KeyL Semicolon'), HOME = K('KeyA KeyS KeyD KeyF KeyG KeyH KeyJ KeyK KeyL Semicolon');
+const TOP = ROWS[1].slice(0, 10), TOP_TH = ROWS[1], BOT = ROWS[3].slice(0, 7), BOT_TH = ROWS[3], NUM_TH = K('Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Minus Equal');
+const WORDS = {
+  en: { short: ['cat', 'dog', 'sun', 'red', 'cup', 'hat', 'pig', 'bus', 'map', 'egg', 'fox', 'ant', 'box', 'jam', 'sad', 'add', 'all', 'ask', 'fish', 'kid'],
+        long: ['apple', 'happy', 'tiger', 'robot', 'house', 'water', 'green', 'smile', 'space', 'alien', 'laser', 'zebra', 'pizza', 'music', 'shark', 'train', 'cloud', 'jelly'] },
+  th: { short: ['กา', 'ตา', 'มา', 'นา', 'ขา', 'หัว', 'มด', 'นม', 'รถ', 'ไฟ', 'ใบ', 'ดาว', 'ยาย', 'หมา', 'ม้า', 'ไก่', 'ส้ม', 'ไม้', 'ดิน', 'ฟัน'],
+        long: ['ปลา', 'แมว', 'บ้าน', 'น้ำ', 'เรือ', 'ทะเล', 'กิน', 'ช้าง', 'ขนม', 'ต้นไม้', 'ดอกไม้', 'แตงกวา', 'มะม่วง', 'ผีเสื้อ', 'ไก่ย่าง', 'ลิง', 'ไข่', 'ปากกา'] },
+};
+const LESSONS = [
+  { id: 'hl', th: 'แถวกลาง มือซ้าย', en: 'home row · left', keys: HOME_L },
+  { id: 'hr', th: 'แถวกลาง มือขวา', en: 'home row · right', keys: HOME_R },
+  { id: 'h', th: 'แถวกลาง ทั้งแถว', en: 'the whole home row', keys: HOME, th_keys: ROWS[2] },
+  { id: 't', th: 'แถวบน', en: 'top row', keys: TOP, th_keys: TOP_TH },
+  { id: 'ht', th: 'แถวกลาง + แถวบน', en: 'home + top', keys: [...HOME, ...TOP], th_keys: [...ROWS[2], ...TOP_TH] },
+  { id: 'b', th: 'แถวล่าง', en: 'bottom row', keys: BOT, th_keys: BOT_TH },
+  { id: 'n', th: 'แถวตัวเลข (ภ ถ ค ต จ ข ช)', en: 'number row (Thai)', keys: null, th_keys: NUM_TH },
+  { id: 'all', th: 'ทุกแถว', en: 'every row', keys: [...HOME, ...TOP, ...BOT], th_keys: [...ROWS[2], ...TOP_TH, ...BOT_TH, ...NUM_TH] },
+  { id: 'w1', th: 'คำสั้น', en: 'short words', words: 'short' },
+  { id: 'w2', th: 'คำยาว', en: 'longer words', words: 'long' },
+];
+const lessonKeys = (les, lang) => les.words ? null : (lang === 'th' && les.th_keys) || les.keys;
+const lessonsFor = lang => LESSONS.filter(l => l.words || lessonKeys(l, lang));
+// a word → its list of keys in this layout (every word above uses keys without Shift)
+const spell = (w, lang) => [...w].map(ch => CODE[lang][ch]);
+
+// ── balloons (a shiny balloon on a string, holding a key) ──
+const BALLOON_C = ['#ff5f6d', '#ffc93c', '#3fa7ff', '#3fd18a', '#ff7fd1', '#9a6fff', '#ff9f5a', '#4fe0c8'];
+function drawBalloon(g, a, t) {
+  const r = a.r, sway = Math.sin(t * 2 + a.ph) * 4;
+  g.save(); g.translate(a.x, a.y);
+  if (a.hit > 0) g.translate((Math.random() - .5) * 6, 0);
+  g.strokeStyle = '#ffffffaa'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, r * 1.15);   // string
+  g.quadraticCurveTo(sway, r * 1.7, -sway, r * 2.3); g.stroke();
+  if (a.boss) { const gr = g.createLinearGradient(-r, -r, r, r); BALLOON_C.forEach((c, i) => gr.addColorStop(i / 7, c)); g.fillStyle = gr; } else g.fillStyle = a.c;
+  g.beginPath(); g.ellipse(0, 0, r * .92, r * 1.08, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(-r * .14, r * 1.05); g.lineTo(r * .14, r * 1.05); g.lineTo(0, r * 1.2); g.fill();   // the knot
+  g.fillStyle = '#ffffff66'; g.beginPath(); g.ellipse(-r * .38, -r * .45, r * .16, r * .3, -.5, 0, 7); g.fill();   // shine
+  // the next key it holds, on its tummy
+  const nextCh = a.keys[a.idx] ? show(CHAR[lang][a.keys[a.idx]]) : '';
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, r * .52, 0, 7); g.fill();
+  g.fillStyle = a === target ? '#e8365f' : '#1b1a3a';
+  g.font = `700 ${r * .62}px "Noto Sans Thai", Fredoka, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(nextCh, 0, r * .04);
+  if (a.word || a.boss) {   // words (and the mothership's queue): a label under the alien, typed part in green
+    g.translate(0, -r * 1.5);
+    const fs = Math.max(20, Math.min(30, r * .55)); g.font = `700 ${fs}px "Noto Sans Thai", Fredoka, sans-serif`;
+    const done = a.word ? a.word.slice(0, a.typedLen) : '', rest = a.word ? a.word.slice(a.typedLen) : a.keys.slice(a.idx).map(c => show(CHAR[lang][c])).join(' ');
+    const wd = g.measureText(done).width, wr = g.measureText(rest).width;
+    g.fillStyle = 'rgba(11,10,38,.8)'; g.beginPath(); g.roundRect(-(wd + wr) / 2 - 10, -fs * .7, wd + wr + 20, fs * 1.4, 10); g.fill();
+    g.textAlign = 'left'; g.fillStyle = '#5be38a'; g.fillText(done, -(wd + wr) / 2, 2); g.fillStyle = a === target ? '#ffc93c' : '#fff'; g.fillText(rest, -(wd + wr) / 2 + wd, 2);
+  }
+  g.restore();
+}
+
+// ── state ──
+const save = () => Object.assign({ lang: 'th', mode: 'pop', lesson: { th: 'hl', en: 'hl' }, stars: {}, best: 0 }, fk.load().typer);
+const store = patch => fk.write({ typer: Object.assign(save(), patch) });
+let S = save(), lang = S.lang;
+let target = null;
+
+// ── menu ──
+function seg(box, opts, cur, fn) { box.innerHTML = ''; opts.forEach(o => { const b = el('button', o.id === cur ? 'on' : '', box, `${o.th}<small>${o.en}</small>`); b.onclick = () => { tone([660], 0); fn(o.id); }; }); }
+function drawMenu() {
+  S = save(); lang = S.lang;
+  seg($('langSeg'), [{ id: 'th', th: 'ไทย ก', en: 'Thai (Kedmanee)' }, { id: 'en', th: 'English A', en: 'QWERTY' }], S.lang, id => { store({ lang: id }); drawMenu(); buildKeyboard(); });
+  seg($('modeSeg'), [{ id: 'practice', th: '⌨️ ฝึกนิ้ว', en: 'calm practice' }, { id: 'pop', th: '🎈 ลูกโป่ง', en: 'pop the balloons' }], S.mode === 'practice' ? 'practice' : 'pop', id => { store({ mode: id }); drawMenu(); });
+  const box = $('lessons'); box.innerHTML = '';
+  lessonsFor(lang).forEach((l, i) => {
+    const st = S.stars[lang + ':' + l.id] || 0;
+    const sample = l.words ? WORDS[lang][l.words].slice(0, 3).join(' ') : lessonKeys(l, lang).map(c => show(CHAR[lang][c])).join(' ');
+    const b = el('button', S.lesson[lang] === l.id ? 'on' : '', box, `<span class="st">${'⭐'.repeat(st)}${'☆'.repeat(3 - st)}</span>${i + 1}. ${l.th}<span class="keys">${sample}</span>`);
+    b.onclick = () => { tone([700], 0); const ls = Object.assign({}, S.lesson, { [lang]: l.id }); store({ lesson: ls }); drawMenu(); };
+  });
+}
+$('goBtn').onclick = () => { tone([523, 784], .06); startRun(); };
+
+// ── the on-screen keyboard ──
+const keyEls = {};
+function buildKeyboard() {
+  const rows = $('rows'); rows.innerHTML = '';
+  ROWS.forEach((r, i) => {
+    if (i === 0 && lang === 'en') return;   // English lessons use the three letter rows
+    const row = el('div', 'row', rows);
+    if (i >= 2) el('span', 'gap', row);
+    if (i === 3) el('span', 'gap', row);
+    r.forEach(code => {
+      const ch = CHAR[lang][code];
+      const b = el('button', 'k' + (code === 'KeyF' || code === 'KeyJ' ? ' bump' : ''), row, `<small>${code.replace(/^Key|^Digit/, '').replace('Semicolon', ';').replace('Quote', "'").replace('Comma', ',').replace('Period', '.').replace('Slash', '/').replace('Minus', '-').replace('Equal', '=').replace('BracketLeft', '[').replace('BracketRight', ']')}</small>${lang === 'en' ? ch.toUpperCase() : show(ch)}`);
+      if (lang === 'en') b.querySelector('small').remove();
+      b.style.background = FINGER[code].c;
+      b.addEventListener('pointerdown', e => { e.preventDefault(); press(code); });
+      keyEls[code] = b;
+    });
+  });
+}
+function flashKey(code, cls) { const b = keyEls[code]; if (!b) return; b.classList.remove('ok', 'bad'); void b.offsetWidth; b.classList.add(cls); setTimeout(() => b.classList.remove(cls), 160); }
+function markKeys(active, next) {
+  for (const c in keyEls) { keyEls[c].classList.toggle('on', !active || active.includes(c)); keyEls[c].classList.toggle('next', c === next); }
+  const f = next && FINGER[next];
+  $('finger').innerHTML = f ? `<span style="color:${f.c}">●</span> ${f.th} <span style="opacity:.6">· ${f.en}</span>` : '';
+}
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || fk.paused) return;
+  let code = CHAR[lang][e.code] !== undefined ? e.code : (CODE[lang][e.key] || CODE[lang][e.key && e.key.toLowerCase()]);
+  if (!code) return;
+  e.preventDefault(); press(code);
+});
+
+// ── a run ──
+const cv = $('cv'), g = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * DPR; cv.height = H * DPR; }
+addEventListener('resize', resize);
+let run = null;
+const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), s: Math.random() * 2 + .5, v: Math.random() * .03 + .01 }));
+
+function startRun() {
+  S = save(); lang = S.lang;
+  const les = lessonsFor(lang).find(l => l.id === S.lesson[lang]) || lessonsFor(lang)[0];
+  $('menu').classList.add('hide'); $('hud').classList.remove('hide');
+  buildKeyboard(); resize();
+  run = { les, mode: S.mode === 'practice' ? 'practice' : 'pop', aliens: [], fx: [], spawnT: 1, left: les.words ? 12 : 22,
+    hearts: 5, score: 0, hits: 0, miss: 0, combo: 0, t0: performance.now(), boss: null, over: false, lastKey: null };
+  run.pool = les.words ? WORDS[lang][les.words].slice() : lessonKeys(les, lang);
+  target = null;
+  if (run.mode === 'practice') { $('practice').classList.remove('hide'); $('hud').classList.add('hide'); newLine(); say('Put your fingers on the home row. Press the glowing key.'); }
+  else { $('practice').classList.add('hide'); markKeys(les.words ? null : run.pool, null); say('Type the letter on a balloon to pop it!'); }
+}
+function backToMenu() { run = null; target = null; document.querySelectorAll('.result').forEach(r => r.remove()); $('menu').classList.remove('hide'); $('hud').classList.add('hide'); $('practice').classList.add('hide'); drawMenu(); markKeys(null, null); }
+
+function spawn() {
+  const les = run.les, r = Math.max(30, Math.min(46, W / 14));
+  const a = { r, x: r + 10 + Math.random() * (W - 2 * r - 20), y: H + r, c: pick(BALLOON_C), kind: rnd(6), ph: Math.random() * 6, idx: 0, hit: 0, typedLen: 0 };
+  { let best = a.x, far = -1; for (let i = 0; i < 12; i++) { const x = r + 10 + Math.random() * (W - 2 * r - 20), d = Math.min(999, ...run.aliens.map(o => Math.abs(o.x - x) + Math.max(0, H - o.y) * .2)); if (d > far) { far = d; best = x; } } a.x = best; }
+  if (les.words) { const firsts = run.aliens.map(o => o.keys[o.idx]); const ok = run.pool.filter(w => !firsts.includes(spell(w, lang)[0])); a.word = pick(ok.length ? ok : run.pool); a.keys = spell(a.word, lang); }
+  else { let k; do { k = pick(run.pool); } while (run.pool.length > 3 && run.aliens.some(o => o.keys[o.idx] === k)); a.keys = [k]; }
+  // speed: the lesson gets a bit faster as you go; words fall slower
+  const lvl = 1 - run.left / (les.words ? 12 : 22);
+  a.vy = -(H * (les.words ? .045 : .06)) * (1 + lvl * .6);
+  run.aliens.push(a);
+}
+function spawnBoss() {
+  const les = run.les, keys = les.words ? spell([pick(run.pool), pick(run.pool)].join(''), lang) : Array.from({ length: 8 }, () => pick(run.pool));
+  run.boss = { r: Math.min(70, W / 8), x: W / 2, y: H + 70, keys, idx: 0, word: null, typedLen: 0, c: '#ff5fa2', kind: 2, ph: 0, hit: 0, boss: true, vy: H * .02, dir: 1 };
+  run.aliens.push(run.boss);
+  say('Here comes the big rainbow balloon!');
+}
+// the alien to shoot for this key: the one we are already on, else the lowest one whose next key matches
+function press(code) {
+  if (!run || run.over) return;
+  if (run.mode === 'practice') return practiceKey(code);
+  let a = target && run.aliens.includes(target) && target.keys[target.idx] === code ? target : null;
+  if (!a && (!target || !run.aliens.includes(target))) a = run.aliens.filter(o => o.y < H - o.r * .3 && o.keys[o.idx] === code).sort((p, q) => p.y - q.y)[0];
+  if (!a) {
+    run.miss++; run.combo = 0; flashKey(code, 'bad'); tone([180, 140], .06, 'square', .08);
+    if (target && run.aliens.includes(target)) target.hit = .3;
+    return;
+  }
+  flashKey(code, 'ok');
+  run.hits++; run.combo++; a.idx++; a.hit = .15;
+  if (a.word) a.typedLen = [...a.word].slice(0, a.idx).join('').length;
+  target = a.idx < a.keys.length ? a : null;
+  run.fx.push(...Array.from({ length: 6 }, () => ({ x: a.x + (Math.random() - .5) * a.r, y: a.y + (Math.random() - .5) * a.r, vx: (Math.random() - .5) * 80, vy: -40 - Math.random() * 60, t: .4, c: '#fff' })));
+  if (a.idx >= a.keys.length) kill(a);
+  else tone([700 + a.idx * 60], 0, 'triangle', .12);
+}
+function boom(x, y, c, n = 18) { for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = 60 + Math.random() * 200; run.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: .7, c: i % 3 ? c : '#fff' }); } }
+function kill(a) {
+  run.aliens.splice(run.aliens.indexOf(a), 1);
+  boom(a.x, a.y, a.c, a.boss ? 60 : 18);
+  run.score += (a.boss ? 200 : a.keys.length * 10) + Math.min(50, run.combo * 2);
+  tone(a.boss ? [523, 659, 784, 1047, 1319] : [990, 1320], .04, 'sine', .18);
+  if (a.boss) { run.boss = null; run.bossDone = true; setTimeout(() => finish(true), 900); }
+}
+function finish(won) {
+  if (run.over) return; run.over = true;
+  const secs = (performance.now() - run.t0) / 1000, acc = run.hits / Math.max(1, run.hits + run.miss), cpm = Math.round(run.hits / secs * 60);
+  const st = !won ? 0 : acc >= .95 ? 3 : acc >= .85 ? 2 : 1;
+  const k = lang + ':' + run.les.id, s = save();
+  if (st > (s.stars[k] || 0)) s.stars[k] = st;
+  store({ stars: s.stars, best: Math.max(s.best || 0, run.score) });
+  if (run.mode === 'pop') fk.saveBest('typer', run.score);
+  const card = el('div', 'result', document.body);
+  const inner = el('div', 'card', card, `<div class="em">${won ? '🏆' : '💥'}</div>
+    <h2>${won ? 'GREAT TYPING!' : 'TRY AGAIN!'}<span class="th">${won ? 'เก่งมาก! ผ่านบทนี้แล้ว' : 'ลูกโป่งลอยหนีไปหมดแล้ว ลองใหม่นะ'}</span></h2>
+    <div class="stats">${won ? '⭐'.repeat(st) + '☆'.repeat(3 - st) + '<br>' : ''}🎯 แม่นยำ ${Math.round(acc * 100)}% · ⚡ ${cpm} ตัว/นาที${run.mode === 'pop' ? `<br>🏅 ${run.score} คะแนน` : ''}</div>`);
+  const row = el('div', 'row', inner);
+  el('button', '', row, '🔁 อีกครั้ง').onclick = () => { card.remove(); startRun(); };
+  const list = lessonsFor(lang), i = list.indexOf(run.les);
+  if (won && list[i + 1]) el('button', '', row, '➡️ บทต่อไป').onclick = () => { store({ lesson: Object.assign({}, save().lesson, { [lang]: list[i + 1].id }) }); card.remove(); startRun(); };
+  el('button', 'w', row, '📚 เมนู').onclick = backToMenu;
+  say(won ? (st === 3 ? 'Amazing typing! Three stars!' : 'Great typing!') : 'Oh no! Try again.');
+  if (won) kit.tones([523, 659, 784, 1047], .1, 'sine', .2);
+}
+
+// ── practice: a line of keys, one at a time, no hurry ──
+let pLine = [], pAt = 0, pMiss = new Set();
+function newLine() {
+  const les = run.les;
+  pLine = les.words ? [...Array(4)].flatMap(() => spell(pick(run.pool), lang)) : Array.from({ length: Math.min(14, 8 + run.pool.length) }, () => pick(run.pool));
+  if (les.words) pLine = pLine.slice(0, 18);
+  pAt = 0; pMiss = new Set(); drawLine();
+}
+function drawLine() {
+  const box = $('pline'); box.innerHTML = '';
+  pLine.forEach((c, i) => el('span', i < pAt ? 'done' : i === pAt ? 'cur' + (pMiss.has(i) ? ' miss' : '') : '', box, show(CHAR[lang][c])));
+  const next = pLine[pAt];
+  markKeys(run.les.words ? null : run.pool, next);
+  $('ptip').textContent = next ? 'กดปุ่มที่กระพริบ · press the glowing key' : '';
+}
+function practiceKey(code) {
+  if (code === pLine[pAt]) { flashKey(code, 'ok'); tone([600 + (pAt % 8) * 50], 0, 'triangle', .12); run.hits++; pAt++; }
+  else { flashKey(code, 'bad'); tone([180], 0, 'square', .08); run.miss++; pMiss.add(pAt); }
+  drawLine();
+  if (pAt >= pLine.length) { run.lines = (run.lines || 0) + 1; if (run.lines >= 3) finish(true); else { tone([784, 1047], .06, 'sine', .15); setTimeout(newLine, 400); } }
+}
+
+// ── the loop ──
+let last = performance.now(), T = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; T += dt;
+  if (!W) resize();
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.fillStyle = '#0b0a26'; g.fillRect(0, 0, W, H);
+  stars.forEach(s => { s.y += s.v * dt * 1; if (s.y > 1) s.y = 0; g.fillStyle = `rgba(255,255,255,${.3 + s.s * .2})`; g.fillRect(s.x * W, s.y * H, s.s, s.s); });
+  // a far planet + the ground line
+  g.fillStyle = '#2a2470'; g.beginPath(); g.arc(W * .82, H * .2, Math.min(W, H) * .09, 0, 7); g.fill();
+  g.fillStyle = '#3d348f'; g.beginPath(); g.arc(W * .8, H * .18, Math.min(W, H) * .03, 0, 7); g.fill();
+  const ground = H - 12;
+  g.fillStyle = '#1f1b55'; g.fillRect(0, ground, W, 12);
+  if (!run || run.mode !== 'pop') return;
+  const R = run, paused = fk.paused || R.over;
+  if (!paused) {
+    if (R.left > 0) { R.spawnT -= dt; const cap = R.les.words ? 2 : 3 + Math.floor((1 - R.left / 22) * 2); if (R.spawnT <= 0 && R.aliens.length < cap) { spawn(); R.left--; R.spawnT = R.les.words ? 3.2 : 1.6 + Math.random(); } }
+    else if (!R.boss && !R.bossDone && !R.aliens.length) spawnBoss();
+    R.aliens.slice().forEach(a => {
+      if (a.boss) { a.y -= (a.y > H * .7 ? H * .06 : H * .008) * dt; a.x += a.dir * W * .08 * dt; if (a.x < a.r || a.x > W - a.r) a.dir *= -1; }
+      else { a.y += a.vy * dt; a.x += Math.sin(T * 1.5 + a.ph) * 12 * dt; }
+      a.hit = Math.max(0, a.hit - dt);
+      if (a.y - a.r * 1.5 <= 80) {   // it flew away
+        R.aliens.splice(R.aliens.indexOf(a), 1); if (target === a) target = null;
+        boom(a.x, 90, '#ff4d6a', 12); R.hearts -= a.boss ? 5 : 1; R.combo = 0; tone([200, 120], .1, 'sawtooth', .12);
+        if (a.boss) R.boss = null;
+        if (R.hearts <= 0) setTimeout(() => finish(false), 600);
+        else if (a.boss) setTimeout(() => finish(false), 600);
+      }
+    });
+  }
+  // next key to press = the target's next key, else the lowest alien's
+  const lowest = target || R.aliens.filter(a => a.y < H - a.r * .3).sort((p, q) => p.y - q.y)[0];
+  const next = lowest && lowest.keys[lowest.idx];
+  if (next !== R.lastKey) { R.lastKey = next; markKeys(R.les.words ? null : R.pool, next); }
+  R.aliens.forEach(a => drawBalloon(g, a, T));
+  if (R.boss) {   // health bar
+    const b = R.boss, f = 1 - b.idx / b.keys.length;
+    g.fillStyle = '#0008'; g.fillRect(W * .2, 8, W * .6, 12); g.fillStyle = '#ff5fa2'; g.fillRect(W * .2, 8, W * .6 * f, 12);
+  }
+  // sparks
+  R.fx = R.fx.filter(p => (p.t -= dt) > 0);
+  R.fx.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; g.globalAlpha = Math.min(1, p.t * 2); g.fillStyle = p.c; g.fillRect(p.x - 3, p.y - 3, 6, 6); }); g.globalAlpha = 1;
+  $('hudL').textContent = `${'❤️'.repeat(Math.max(0, R.hearts))}  🎈 ${R.left + R.aliens.length}${R.boss ? ' 👑' : ''}`;
+  $('hudR').textContent = `🏅 ${R.score}${R.combo > 2 ? '  🔥×' + R.combo : ''}`;
+}
+drawMenu(); buildKeyboard(); markKeys(null, null);
+requestAnimationFrame(frame);
+
+// test hooks (headless checks)
+window.__typer = {
+  run: () => run, press, lang: () => lang, char: c => CHAR[lang][c], code: ch => CODE[lang][ch], startRun, backToMenu,
+  words: () => Object.fromEntries(['en', 'th'].map(l => [l, [...WORDS[l].short, ...WORDS[l].long].filter(w => spell(w, l).some(c => !c))])),
+  // type the right key for the lowest alien (or the practice line)
+  auto() { if (!run) return; if (run.mode === 'practice') return press(pLine[pAt]); const a = target || run.aliens.filter(o => o.y < H - o.r * .3).sort((p, q) => p.y - q.y)[0]; if (a) press(a.keys[a.idx]); },
+};
+</script>
+</body>
+</html>
