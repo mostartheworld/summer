@@ -68,7 +68,7 @@
   <section id="start" class="card">
     <h2>ONE LINE<span class="th">✍️ ลากเส้นครั้งเดียว ให้ผ่านทุกจุด</span></h2>
     <div class="rules">
-      <div><b>👆</b>ลากตามเส้นทาง จากจุดไปจุด<small>slide along the tracks</small></div>
+      <div><b>👆</b>ลากไปจุดไหนก็ได้ ทางไหนก็ได้<small>slide to any dot, any way</small></div>
       <div><b>✋</b>ห้ามยกนิ้ว<small>don't lift your finger</small></div>
       <div><b>🔵</b>ผ่านครบทุกจุด จุดละครั้ง<small>every dot, only once</small></div>
     </div>
@@ -254,8 +254,7 @@ function play(n) {
   const b = $('board'); b.innerHTML = '';
   const W = L.W, H = L.H;
   b.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  ui.tracks = svg('g', {}, b);   // the faint tracks you may slide along
-  L.E.forEach(k => { const [a, c] = k.split('|').map(t => pos(t.split(',').map(Number))); svg('line', { x1: a[0], y1: a[1], x2: c[0], y2: c[1], stroke: '#3a347e', 'stroke-width': 9, 'stroke-linecap': 'round' }, ui.tracks); });
+  // v3.31.1 the user asked: no more faint tracks / "can't go" rule (it confused the kid) — slide freely to any dot
   ui.hint = svg('g', {}, b);
   ui.line = svg('polyline', { fill: 'none', stroke: '#ffd23f', 'stroke-width': 18, style: 'filter:drop-shadow(0 0 8px #ffd23f)', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, b);
   ui.live = svg('line', { stroke: '#f6c445', 'stroke-width': 12, 'stroke-linecap': 'round', opacity: .55 }, b);
@@ -294,8 +293,7 @@ function enter(d) {   // the finger reached dot d
   const last = path[path.length - 1];
   if (ck(d.c) === ck(last)) return;
   if (path.length > 1 && ck(d.c) === ck(path[path.length - 2])) { path.pop(); tone([440], 0, 'sine', .1, .08); return; }   // slid back = undo
-  if (path.some(c => ck(c) === ck(d.c))) { warn('จุดนี้ผ่านไปแล้ว', 'You already went there'); return; }
-  if (!next(last, d.c)) { warn('ไปได้แค่ตามเส้นทางที่ต่อกัน', 'Only along a track'); return; }
+  if (path.some(c => ck(c) === ck(d.c))) return;   // passing over a used dot is fine, it just isn't counted again
   path.push(d.c);
   tone([400 + path.length * 25], 0, 'triangle', .14, .12);
   if (path.length === L.cells.length) { drawing = false; redraw(); win(); }
