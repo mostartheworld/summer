@@ -13,6 +13,18 @@
   // v3.8: a note that Summer is inside the world on some other page, so coming back to the island skips the sunrise
   // landing (which shows every time the game is opened fresh)
   try { if (!/(^|\/)(index\.html)?$/.test(location.pathname)) sessionStorage.setItem('summerWorld.innerNav', String(Date.now())); } catch (e) {}
+  // v3.31.2 the user asked: no browser bar on Android. The first touch on each page asks for full screen (a browser only
+  // allows it after a tap, and leaving the page ends it). Installed from Chrome's "Add to Home screen" / "Install app",
+  // manifest.webmanifest opens the whole world full screen with no bar at all, so this is skipped there.
+  try {
+    const app = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const el = document.documentElement;
+    if (!app && touch && el.requestFullscreen && localStorage.getItem('summerWorld.fullscreen') !== 'off') {
+      const go = () => { if (!document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
+      addEventListener('pointerup', go, { capture: true, once: true });
+    }
+  } catch (e) {}
   const best = { th: null, en: null };
   const score = {
     // Thai: a young, bright female voice (the user asked for "a teenage girl, not AI"). Female neural/premium voices first

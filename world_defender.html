@@ -2,6 +2,9 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#22142f">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -21,6 +24,11 @@
   #pad { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); background: #24152e; border-top: 3px solid #5a2f3a; }
   #pad button { border: none; border-radius: 20px; height: 66px; width: 92px; font-size: 32px; color: #fff; background: #4a2a3c; box-shadow: 0 5px 0 #0008; touch-action: none; cursor: pointer; }
   #pad button.held { transform: translateY(3px); box-shadow: 0 2px 0 #0008; filter: brightness(1.3); }
+  #pad button.build { flex: 1; max-width: 220px; width: auto; font-size: 30px; background: linear-gradient(#ffb347, #e8762f); display: flex; align-items: center; justify-content: center; gap: 8px; }
+  #pad button.build span { font: 900 20px 'Noto Sans Thai', sans-serif; }
+  #pad button.build.on { background: linear-gradient(#5be38a, #2fae5c); animation: bpulse .8s ease-in-out infinite; }
+  #pad button.build.poor { filter: grayscale(.7) brightness(.8); }
+  @keyframes bpulse { 50% { transform: scale(1.05); } }
   #pad .tip { font-size: 14px; opacity: .75; text-align: center; font-weight: 700; flex: 1; line-height: 1.3; }
   .hud { position: fixed; top: calc(78px + env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; font: 700 18px Fredoka, 'Noto Sans Thai', sans-serif; text-shadow: 0 2px 4px #000; }
   .hud .coins { color: #ffd65a; }
@@ -75,7 +83,7 @@
   <canvas id="cv"></canvas>
   <div id="pad">
     <button id="bL">◀</button>
-    <div class="tip">ทหารยิงเอง เลื่อนให้ตรงศัตรู<br>แตะ ⬡ ฐานบนพื้น เพื่อวางป้อมปืน</div>
+    <button id="bBuild" class="build">🏗️<span>ตั้งป้อม</span></button>
     <button id="bR">▶</button>
   </div>
 </div>
@@ -87,7 +95,7 @@
     <h1>WORLD DEFENDER<span class="th">🛡️ ป้องกันโลกจากเจลลี่ต่างดาว</span></h1>
     <div class="rules">
       <div><b>🪖</b>ทหารยิงขึ้นฟ้าเอง เลื่อน ◀ ▶ หรือลากนิ้ว</div>
-      <div><b>⬡</b>แตะฐานบนพื้น วางป้อมปืน ใช้ 🪙 จากศัตรู</div>
+      <div><b>🏗️</b>กด "ตั้งป้อม" แล้วแตะพื้นตรงไหนก็ได้ ใช้ 🪙 จากศัตรู</div>
       <div><b>🏠</b>อย่าให้ต่างดาวลงถึงพื้น ทุก 5 ด่านมียานแม่</div>
     </div>
   </div>
@@ -105,7 +113,7 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script src="voice-kit.js?v=3.20"></script>
+<script src="voice-kit.js?v=3.31.2"></script>
 <script src="world-kit.js?v=3.20"></script>
 <script src="floor-kit.js?v=3.31"></script>
 <script type="module">
@@ -320,7 +328,8 @@ addEventListener('keydown', e => {
   if (fk.paused) return;
   if (['ArrowLeft', 'KeyA'].includes(e.code)) input.l = true;
   if (['ArrowRight', 'KeyD'].includes(e.code)) input.r = true;
-  if (G && /^Digit[1-4]$/.test(e.code)) openPad(+e.code.slice(5) - 1);
+  if (G && /^Digit[1-6]$/.test(e.code)) openPad(+e.code.slice(5) - 1);
+  if (G && e.code === 'KeyB') openBuild();
 });
 addEventListener('keyup', e => {
   if (['ArrowLeft', 'KeyA'].includes(e.code)) input.l = false;
@@ -330,13 +339,15 @@ const cv = $('cv'), g = cv.getContext('2d');
 let press = null;
 cv.addEventListener('pointerdown', e => { e.preventDefault(); press = { x: e.offsetX, y: e.offsetY, t: performance.now(), moved: false }; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => {
+  if (G && G.placing) { G.ghostX = e.offsetX; return; }
   if (!press) return;
   if (Math.hypot(e.offsetX - press.x, e.offsetY - press.y) > 10 || performance.now() - press.t > 220) press.moved = true;
   if (press.moved) input.dragX = e.offsetX;
 });
 cv.addEventListener('pointerup', e => {
+  if (G && G.placing) { place(e.offsetX); press = null; input.dragX = null; return; }
   if (press && !press.moved && G) {
-    const i = G.pads.findIndex(p => Math.abs(p.x - e.offsetX) < 40 && e.offsetY > G.ground - 75);
+    const i = G.pads.findIndex(p => Math.abs(p.x - e.offsetX) < 34 && e.offsetY > G.ground - 90);
     if (i >= 0) openPad(i); else if (!$('padMenu').classList.contains('hide')) closePad(); else input.dragX = null, G.walkTo = e.offsetX;
   }
   press = null; input.dragX = null;
@@ -344,22 +355,51 @@ cv.addEventListener('pointerup', e => {
 ['pointercancel', 'lostpointercapture'].forEach(t => cv.addEventListener(t, () => { press = null; input.dragX = null; }));
 
 // ── pad build / upgrade menu ──
-function openPad(i) {
-  if (!G || G.over) return; const p = G.pads[i]; if (!p) return;
-  const m = $('padMenu'); m.innerHTML = ''; m.classList.remove('hide'); G.menuPad = i;
+// v3.31.2 the user asked: put turrets anywhere — 🏗️ ตั้งป้อม → pick a turret → tap the ground where it goes (up to MAX_T)
+const MAX_T = 6, GAP_T = 58;
+$('bBuild').addEventListener('click', () => { if (!G || G.over) return; if (G.placing) cancelPlace(); else openBuild(); });
+function openBuild() {
+  if (!G || G.over) return; cancelPlace();
+  const m = $('padMenu'); m.innerHTML = ''; m.classList.remove('hide'); G.menuPad = 99;
   el('button', 'x', m, '✕').onclick = closePad;
-  if (!p.t) {
-    el('h4', '', m, `⬡ ฐาน ${i + 1} · วางป้อมปืน`);
+  if (G.pads.length >= MAX_T) { el('h4', '', m, `ป้อมเต็มแล้ว (${MAX_T} ป้อม)<br><small>แตะป้อมเพื่ออัปเกรด หรือขาย</small>`); }
+  else {
+    el('h4', '', m, `🏗️ เลือกป้อม (${G.pads.length}/${MAX_T})`);
     Object.entries(TURRETS).forEach(([id, T]) => {
       const c = costOf(id, 0), b = el('button', '', m, `<b>${T.em}</b><span>${T.th}<small>${T.d}</small></span><i>🪙${c}</i>`);
-      b.disabled = G.coins < c; b.onclick = () => build(i, id);
+      b.disabled = G.coins < c; b.onclick = () => startPlace(id);
     });
-  } else {
+  }
+  const r = cv.getBoundingClientRect(), mw = 230;
+  m.style.left = clamp(r.left + W / 2 - mw / 2, 8, innerWidth - mw - 8) + 'px';
+  m.style.top = Math.max(90, r.top + G.ground - m.offsetHeight - 70) + 'px';
+}
+function startPlace(type) {
+  closePad(); G.placing = type; G.ghostX = G.x; $('bBuild').classList.add('on'); $('bBuild').innerHTML = '❌<span>ยกเลิก</span>';
+  G.pops.push({ x: W / 2, y: G.ground - 150, s: '👇 แตะพื้นตรงที่จะวางป้อม', t: 2.2 }); say('Tap the ground to place it!');
+}
+function cancelPlace() { if (!G) return; G.placing = null; $('bBuild').classList.remove('on'); $('bBuild').innerHTML = '🏗️<span>ตั้งป้อม</span>'; }
+const placeOk = x => x > 24 && x < W - 24 && G.pads.every(p => Math.abs(p.x - x) >= GAP_T);
+function place(x) {
+  const type = G.placing, c = costOf(type, 0);
+  if (!placeOk(x)) { G.pops.push({ x, y: G.ground - 60, s: 'ใกล้ป้อมอื่นเกินไป', t: 1.2 }); tone([220], 0, 'square', .06); return false; }
+  if (G.coins < c || G.pads.length >= MAX_T) { cancelPlace(); return false; }
+  G.coins -= c;
+  G.pads.push({ x, fx: x / W, t: type, lv: 1, cd: .3, aim: -Math.PI / 2, paid: c });
+  say({ gun: 'Turret ready!', cannon: 'Cannon ready!', frost: 'Frost tower ready!' }[type]);
+  boom(x, G.ground - 14, TURRETS[type].c, 22, 160); kit.tones([523, 659, 784], .05, 'square', .09);
+  cancelPlace(); return true;
+}
+function openPad(i) {
+  if (!G || G.over) return; const p = G.pads[i]; if (!p) return; cancelPlace();
+  const m = $('padMenu'); m.innerHTML = ''; m.classList.remove('hide'); G.menuPad = i;
+  el('button', 'x', m, '✕').onclick = closePad;
+  {
     const T = TURRETS[p.t];
     el('h4', '', m, `${T.em} ${T.th} · Lv ${p.lv}`);
     if (p.lv < 3) { const c = costOf(p.t, p.lv), b = el('button', '', m, `<b>⬆️</b><span>อัปเกรดเป็น Lv ${p.lv + 1}<small>แรงขึ้น ยิงเร็วขึ้น</small></span><i>🪙${c}</i>`); b.disabled = G.coins < c; b.onclick = () => build(i, p.t); }
     else el('h4', '', m, '⭐ เลเวลสูงสุดแล้ว');
-    el('button', '', m, `<b>💰</b><span>ขายคืน<small>ได้เหรียญคืนครึ่งหนึ่ง</small></span><i>🪙${Math.floor(p.paid / 2)}</i>`).onclick = () => { G.coins += Math.floor(p.paid / 2); p.t = null; p.lv = 0; p.paid = 0; tone([600, 400]); closePad(); };
+    el('button', '', m, `<b>💰</b><span>ขายคืน<small>ได้เหรียญคืนครึ่งหนึ่ง</small></span><i>🪙${Math.floor(p.paid / 2)}</i>`).onclick = () => { G.coins += Math.floor(p.paid / 2); G.pads.splice(G.pads.indexOf(p), 1); tone([600, 400]); closePad(); };
   }
   const r = cv.getBoundingClientRect(), mw = 230;
   m.style.left = clamp(r.left + p.x - mw / 2, 8, innerWidth - mw - 8) + 'px';
@@ -367,7 +407,7 @@ function openPad(i) {
 }
 function closePad() { $('padMenu').classList.add('hide'); if (G) G.menuPad = -1; }
 function build(i, type) {
-  const p = G.pads[i], c = costOf(type, p.t ? p.lv : 0);
+  const p = G.pads[i]; if (!p) return false; const c = costOf(type, p.t ? p.lv : 0);
   if (G.coins < c || (p.t && p.lv >= 3)) return false;
   G.coins -= c; p.paid += c;
   if (!p.t) { p.t = type; p.lv = 1; p.cd = .3; p.aim = -Math.PI / 2; say({ gun: 'Turret ready!', cannon: 'Cannon ready!', frost: 'Frost tower ready!' }[type]); }
@@ -385,8 +425,7 @@ function resize() {
 addEventListener('resize', resize);
 function layout() {
   G.ground = H - 46; G.k = clamp(H / 560, 1.2, 1.7);
-  const xs = [.1, .3, .7, .9];
-  G.pads.forEach((p, i) => { p.x = W * xs[i]; });
+  G.pads.forEach(p => { p.x = W * p.fx; });
   G.x = clamp(G.x, 20, W - 20);
 }
 // the dusk town, painted once per size
@@ -424,10 +463,10 @@ function startGame() {
   G = { sol, kind: sol.kind, gunId, gun: fk.WEAPONS[gunId], x: W / 2, aim: -Math.PI / 2, walk: 0, walkTo: null, ground: H - 46,
     shields: sol.kind === 'heavy' ? 7 : 5, maxShields: sol.kind === 'heavy' ? 7 : 5, coins: 40, score: 0, wave: 0, cd: 0,
     shots: [], tshots: [], aliens: [], fx: [], zaps: [], pops: [], boss: null, queue: [], spawnT: 0, banner: 0, bannerText: '', over: false, hurtT: 0, menuPad: -1,
-    pads: [0, 1, 2, 3].map(() => ({ x: 0, t: null, lv: 0, cd: 0, aim: -Math.PI / 2, paid: 0 })) };
-  layout(); closePad();
+    pads: [], placing: null, ghostX: 0 };
+  layout(); closePad(); cancelPlace();
   nextWave();
-  setTimeout(() => { if (G && G.wave === 1) say('Tap a pad on the ground to build a turret!'); }, 2600);
+  setTimeout(() => { if (G && G.wave === 1) say('Press build, then tap the ground to place a turret!'); }, 2600);
 }
 function nextWave() {
   G.wave++; G.waiting = false;
@@ -495,7 +534,7 @@ function hitShot(s, a) {
 
 function hurtTown(a) {
   G.shields -= a.r > 24 ? 2 : 1; G.hurtT = .5; boom(a.x, G.ground - 6, a.c, 30, 220); tone([300, 200, 120], .08, 'sawtooth', .13);
-  if (G.shields <= 0 && !G.over) { G.shields = 0; G.over = true; closePad(); say('The town is in trouble!'); setTimeout(gameOver, 1400); }
+  if (G.shields <= 0 && !G.over) { G.shields = 0; G.over = true; closePad(); cancelPlace(); say('The town is in trouble!'); setTimeout(gameOver, 1400); }
   else if (Math.random() < .5) say('Oh no! It landed!');
 }
 function gameOver() {
@@ -520,7 +559,7 @@ function frame(now) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(BG, 0, 0);
   g.setTransform(DPR, 0, 0, DPR, 0, 0);
   if (!G) { drawSoldier(g, soldierOf(save().soldier), W / 2, H - 46, 1.4, -Math.PI / 2 + Math.sin(T) * .4, T, save().gun); return; }
-  if (G.menuPad >= 0) dt *= .3;          // slow-motion while choosing a turret
+  if (G.menuPad >= 0 || G.placing) dt *= .3;          // slow-motion while choosing a turret
   if (!fk.paused) update(dt);
   draw();
 }
@@ -660,6 +699,12 @@ function draw() {
   }
   G.aliens.forEach(a => drawAlien(g, a, T));
   G.pads.forEach(drawTurret);
+  if (G.placing) {   // where the new turret will go
+    const ok = placeOk(G.ghostX); g.save(); g.globalAlpha = .55 + Math.sin(T * 6) * .2; g.translate(G.ghostX, G.ground);
+    g.fillStyle = ok ? '#5be38a55' : '#ff505055'; g.strokeStyle = ok ? '#5be38a' : '#ff5050'; g.lineWidth = 3;
+    g.beginPath(); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.lineTo(Math.cos(a) * 30, Math.sin(a) * 8 + 3); } g.closePath(); g.fill(); g.stroke();
+    g.font = '30px sans-serif'; g.textAlign = 'center'; g.fillText(TURRETS[G.placing].em, 0, -16); g.restore();
+  }
   G.tshots.forEach(s => { g.save(); const c = TURRETS[s.type].c; g.fillStyle = c; g.shadowColor = c; g.shadowBlur = 10; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 7); g.fill(); g.restore(); });
   G.shots.forEach(drawShot);
   g.save(); g.strokeStyle = '#fff7a8'; g.shadowColor = '#ffe14a'; g.shadowBlur = 12; g.lineWidth = 3;
@@ -672,13 +717,14 @@ function draw() {
   if (G.banner > 0) { g.save(); g.globalAlpha = Math.min(1, G.banner); g.fillStyle = '#fff'; g.font = `400 ${Math.min(44, W / 11)}px Bungee, sans-serif`; g.shadowColor = '#ff6a2a'; g.shadowBlur = 20; g.fillText(G.bannerText, W / 2, H * .4); g.restore(); }
   $('hudL').textContent = `🛡️ ${G.shields}/${G.maxShields}  🌊 ${G.wave}`;
   $('hudR').innerHTML = `<span class="coins">🪙 ${G.coins}</span>  🏅 ${G.score}`;
+  $('bBuild').classList.toggle('poor', !G.placing && (G.coins < Math.min(...Object.keys(TURRETS).map(t => costOf(t, 0))) || G.pads.length >= MAX_T));
 }
 drawMenu();
 requestAnimationFrame(frame);
 
 // test hooks (headless checks)
 window.__defender = {
-  game: () => G, start: startGame, input, build, openPad, SOLDIERS, GUN_IDS,
+  game: () => G, start: startGame, input, build, openPad, openBuild, startPlace, place, SOLDIERS, GUN_IDS,
   choose(soldier, gun) { store({ soldier, gun }); drawMenu(); },
   coins(n = 999) { if (G) G.coins = n; },
   win() { if (!G) return; G.queue = []; G.aliens.slice().forEach(a => { a.hp = 1; damage(a, 1); }); if (G.boss) damage(G.boss, 1e6); },
