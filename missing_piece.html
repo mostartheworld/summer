@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#22142f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧩 ชิ้นที่หายไป MISSING PIECE — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world-theme.css?v=3.20">
+<link rel="stylesheet" href="floor-theme.css?v=3.20">
+<style>
+  /* v3.32 — Arcade cabinet 17: jigsaw pieces are missing from a real picture; drag the right one back */
+  html, body { background: radial-gradient(ellipse at 50% 20%, #1f5a8a 0%, #163a6a 55%, #0c1e40 100%); min-height: 100%; }
+  body { margin: 0; color: #fff; font-family: 'Noto Sans Thai', Fredoka, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    padding: calc(84px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .hide { display: none !important; }
+  .wrap { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
+  .card { background: rgba(24,60,110,.75); border: 2px solid #4fb3ff; border-radius: 26px; padding: 16px 14px 14px; box-shadow: 0 0 24px rgba(80,170,255,.35); }
+  h2 { text-align: center; font: 400 24px 'Bungee', 'Noto Sans Thai', sans-serif; margin: 0; } h2 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
+  .rules { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
+  .rules div { background: rgba(255,255,255,.08); border-radius: 18px; padding: 10px 6px; text-align: center; font-weight: 700; font-size: 15px; line-height: 1.3; }
+  .rules b { display: block; font-size: 30px; } .rules small { display: block; opacity: .65; font: 600 12px Fredoka, sans-serif; }
+  .rand { display: block; margin: 12px auto 0; }
+  .tier { margin-top: 14px; font-weight: 900; font-size: 18px; } .tier .en { opacity: .6; font-size: 14px; font-weight: 600; } .tier small { display: block; font-weight: 600; font-size: 13px; opacity: .7; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; margin-top: 6px; }
+  .levels button { aspect-ratio: 1; border: none; border-radius: 16px; font: 400 20px 'Bungee', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.35); position: relative; }
+  .levels button:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .levels button.done::after { content: '✓'; position: absolute; top: 2px; right: 6px; font: 700 14px Fredoka, sans-serif; }
+  .levels button.lock { background: #2c4468 !important; color: #8aa0c0; box-shadow: none; cursor: default; font-size: 18px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .bar .lv { font: 400 20px 'Bungee', sans-serif; } .bar .lv .th { font: 700 14px 'Noto Sans Thai', sans-serif; opacity: .7; }
+  .bar .count { font: 700 18px Fredoka, sans-serif; opacity: .8; }
+  .btns { display: flex; gap: 8px; }
+  .btns button, .big { border: none; border-radius: 999px; padding: 10px 16px; font: 700 17px Fredoka, 'Noto Sans Thai', sans-serif; color: #fff; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.35); }
+  .btns button:active, .big:active { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .stage { position: relative; margin: 0 auto; }
+  #board { display: block; width: 100%; height: 100%; border-radius: 18px; box-shadow: 0 6px 0 rgba(0,0,0,.3); background: #0c1e40; }
+  .spark { position: absolute; pointer-events: none; font-size: 26px; transform: translate(-50%, -50%); animation: spark .8s ease-out forwards; z-index: 3; }
+  @keyframes spark { to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.4); } }
+  #tray { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; min-height: 90px; }
+  .opt { border-radius: 16px; background: rgba(255,255,255,.14); padding: 6px; cursor: grab; touch-action: none; box-shadow: 0 4px 0 rgba(0,0,0,.25); line-height: 0; }
+  .opt canvas { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+  .opt.used { visibility: hidden; }
+  .opt.back { animation: back .4s ease-out; }
+  @keyframes back { 30% { transform: translateX(-10px); } 60% { transform: translateX(10px); } }
+  .drag { position: fixed; z-index: 50; pointer-events: none; transform: translate(-50%, -50%) scale(1.06); filter: drop-shadow(0 10px 8px rgba(0,0,0,.5)); }
+  .msg { text-align: center; font-weight: 700; font-size: 19px; min-height: 52px; margin-top: 8px; line-height: 1.3; }
+  .msg .en { display: block; opacity: .65; font-size: 14px; font-weight: 600; }
+  .msg.bad { color: #ffb0b8; animation: shake .12s linear 3; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .win { position: fixed; inset: 0; background: rgba(8,20,45,.6); display: flex; align-items: center; justify-content: center; z-index: 60; }
+  .win .card { text-align: center; width: min(92vw, 380px); animation: pop .45s cubic-bezier(.3,1.6,.6,1) both; }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } }
+  .win .em { font-size: 74px; } .win h3 { font: 400 24px 'Bungee', sans-serif; margin: 4px 0; } .win h3 .th { display: block; font: 900 20px 'Noto Sans Thai', sans-serif; }
+  .win .row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .confetti { position: fixed; top: -40px; font-size: 30px; z-index: 70; pointer-events: none; animation: fall 1.8s ease-in forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  @media (max-width: 440px) { .w-title { display: none; } .bar .lv .th { display: none; } .bar .lv { font-size: 17px; } .bar .count { font-size: 15px; } .btns button { padding: 8px 12px; } #tray { gap: 6px; } .opt { padding: 4px; border-radius: 12px; } }
+</style>
+</head>
+<body>
+<div class="w-fade-in" style="background:#0c1e40"></div>
+<div class="w-top">
+  <div class="w-pill w-title">🧩 ชิ้นที่หายไป <span class="en">· MISSING PIECE</span></div>
+  <div class="w-icons"><button class="w-pill w-icon" id="soundBtn" title="เปิด/ปิดเสียง Sound">🔊</button></div>
+</div>
+
+<div class="wrap">
+  <section id="start" class="card">
+    <h2>MISSING PIECE<span class="th">🧩 ภาพมีชิ้นจิ๊กซอว์หายไป ลากชิ้นที่ใช่มาใส่</span></h2>
+    <div class="rules">
+      <div><b>👀</b>ดูช่องที่หายไป<small>look at the hole</small></div>
+      <div><b>🧩</b>ลากชิ้นที่ใช่มาวาง<small>drag the right piece in</small></div>
+      <div><b>🎲</b>สุ่มภาพ สุ่มช่องทุกครั้ง<small>random every time</small></div>
+    </div>
+    <button class="big rand" id="randBtn" style="background:#ff8a3d">🎲 สุ่มด่าน · Random</button>
+    <div id="tiers"></div>
+  </section>
+
+  <section id="play" class="card hide">
+    <div class="bar">
+      <div class="lv" id="lvName"></div>
+      <div class="count" id="count"></div>
+      <div class="btns">
+        <button id="hintBtn" style="background:#e0a400" title="ใบ้ Hint">💡</button>
+        <button id="newBtn" style="background:#ff8a3d" title="ภาพใหม่ New picture">🎲</button>
+        <button id="levelsBtn" style="background:#3f8cff" title="เลือกด่าน Levels">🔢</button>
+      </div>
+    </div>
+    <div class="stage" id="stage"><canvas id="board"></canvas></div>
+    <div id="tray"></div>
+    <div class="msg" id="msg"></div>
+  </section>
+</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="voice-kit.js?v=3.31.2"></script>
+<script src="world-kit.js?v=3.20"></script>
+<script src="floor-kit.js?v=3.32"></script>
+<script type="module">
+/* =========================================================
+   🧩 Missing Piece — Arcade cabinet 17 (v3.32). A real picture (made by the user) has jigsaw pieces cut out;
+   drag the right piece from the tray back into its hole.
+   Every play: a random picture, random holes, random decoys — the level number only sets how hard it is.
+     🐣 1–15   1 hole, big pieces, 3 choices; wrong pieces come from OTHER pictures (and have other shapes)
+     🦊 16–30  1 → 2 holes, 4 choices; wrong pieces come from the same picture but have the SAME shape as the hole
+     🦁 31–40  2 holes, smaller pieces, 4 choices; wrong pieces are cut right next to the hole (similar colours)
+     🐉 41–50  3 holes, small pieces, 5–6 choices; wrong pieces are half a piece off, or the right piece upside down
+   Pictures: jigsaw/*.jpg (1500×1000, 3:2). Add one by dropping a file there and a line in PICS.
+   ========================================================= */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+const kit = WorldKit(THREE, OrbitControls);
+const fk = FloorKit(kit);
+fk.exit(17);
+kit.bindSoundButton(document.getElementById('soundBtn'));
+const $ = id => document.getElementById(id);
+const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+const tone = (f, gap = .09, type = 'triangle', vol = .2) => kit.tones(f, gap, type, vol);
+const say = en => fk.say(en, '');
+const POP = () => tone([660, 990], .05, 'sine', .18), CHEER = () => tone([523, 659, 784, 1047], .08);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const DPR = () => Math.min(2, devicePixelRatio || 1);
+
+const PICS = [
+  { f: 'bedroom', th: 'ห้องนอน', en: 'the bedroom' },
+  { f: 'kitchen', th: 'ห้องครัว', en: 'the kitchen' },
+  { f: 'beach', th: 'ชายหาด', en: 'the beach' },
+  { f: 'sea', th: 'ใต้ทะเล', en: 'under the sea' },
+  { f: 'farm', th: 'ฟาร์ม', en: 'the farm' },
+  { f: 'space', th: 'อวกาศ', en: 'space' },
+  { f: 'city', th: 'ในเมือง', en: 'the city' },
+  { f: 'garden', th: 'สวนดอกไม้', en: 'the garden' },
+  { f: 'party', th: 'งานวันเกิด', en: 'the birthday party' },
+  { f: 'jungle', th: 'ป่าใหญ่', en: 'the jungle' },
+  { f: 'race', th: 'สนามแข่งรถ', en: 'the race track' },
+];
+const LOADING = {}, IMG = {};   // IMG[f] = the loaded <img> (cutting a piece needs it right away)
+const loadPic = p => LOADING[p.f] || (LOADING[p.f] = new Promise((ok, no) => { const i = new Image(); i.onload = () => { IMG[p.f] = i; ok(i); }; i.onerror = () => { delete LOADING[p.f]; no(new Error('image ' + p.f)); }; i.src = `jigsaw/${p.f}.jpg?v=1`; }));
+
+// ── levels ──
+const N_LEVELS = 50;
+const TIERS = [
+  { th: 'ง่าย', en: 'Easy', em: '🐣', col: '#5bb36a', from: 0, to: 15, note: 'ชิ้นใหญ่ ดูรูปร่างช่อง · big pieces, match the shape' },
+  { th: 'กลาง', en: 'Medium', em: '🦊', col: '#f08a3c', from: 15, to: 30, note: 'ทุกชิ้นรูปร่างเหมือนกัน ต้องดูภาพ · same shapes — look at the picture' },
+  { th: 'ยาก', en: 'Hard', em: '🦁', col: '#e8553e', from: 30, to: 40, note: 'ชิ้นเล็ก สีคล้ายกัน · small pieces, similar colours' },
+  { th: 'โหดสุด', en: 'Expert', em: '🐉', col: '#b04dff', from: 40, to: 50, note: '3 ช่อง มีชิ้นกลับหัวหลอก · three holes, upside-down tricks' },
+];
+const tierOf = n => TIERS.find(t => n >= t.from && n < t.to);
+// the picture is cut into cols × rows (a random size within the tier); holes; choices; decoys: other (other pictures) | far | near | half
+function rule(n) {
+  if (n < 15) return n < 5 ? { cols: 4, rows: 3, holes: 1, opts: 3, kind: 'other' } : { cols: R(4, 5), rows: R(3, 4), holes: 1, opts: 3, kind: 'other' };
+  if (n < 30) return { cols: R(5, 6), rows: 4, holes: n < 23 ? 1 : 2, opts: 4, kind: 'far' };
+  if (n < 40) return { cols: R(6, 7), rows: R(4, 5), holes: 2, opts: 4, kind: 'near' };
+  return { cols: R(7, 8), rows: 5, holes: 3, opts: n < 45 ? 5 : 6, kind: 'half' };
+}
+
+// ── jigsaw cut: random every time ──
+// The grid's inner corners wobble, and every edge gets its own knob: which way it points (s), where along the edge (o)
+// and how big (z). h[r][c] = edge on top of row r (s +1 = knob points DOWN), v[r][c] = edge left of column c (s +1 = RIGHT).
+function makeCut(cols, rows, cw, ch) {
+  const rnd = (a, b) => a + Math.random() * (b - a), J = .1, P = [], h = [], v = [];
+  const knob = inner => inner ? { s: Math.random() < .5 ? 1 : -1, o: rnd(.4, .6), z: rnd(.82, 1.15), w: rnd(-.04, .04) } : { s: 0 };
+  for (let r = 0; r <= rows; r++) { P[r] = []; h[r] = []; v[r] = [];
+    for (let c = 0; c <= cols; c++) {
+      const ix = c > 0 && c < cols, iy = r > 0 && r < rows;
+      P[r][c] = [c * cw + (ix ? rnd(-J, J) * cw : 0), r * ch + (iy ? rnd(-J, J) * ch : 0)];
+      h[r][c] = knob(iy && c < cols); v[r][c] = knob(ix && r < rows);
+    } }
+  return { P, h, v, cw, ch };
+}
+// one piece's shape, relative to its cell's top-left: 4 corners + 4 edges (clockwise; s +1 = knob sticks OUT of this piece)
+function shapeOf(C, c, r) {
+  const ox = c * C.cw, oy = r * C.ch, rel = q => [q[0] - ox, q[1] - oy];
+  const fwd = (e, f) => ({ s: e.s * f, o: e.o, z: e.z, w: e.w }), rev = (e, f) => ({ s: e.s * f, o: 1 - e.o, z: e.z, w: e.w });
+  return { pts: [rel(C.P[r][c]), rel(C.P[r][c + 1]), rel(C.P[r + 1][c + 1]), rel(C.P[r + 1][c])],
+    e: [fwd(C.h[r][c], -1), fwd(C.v[r][c + 1], 1), rev(C.h[r + 1][c], 1), rev(C.v[r][c], -1)], k: Math.min(C.cw, C.ch) };
+}
+function piecePath(ctx, x, y, S) {   // trace a piece whose cell top-left is at (x, y)
+  const k = S.k, pts = S.pts.map(q => [x + q[0], y + q[1]]);
+  const edge = ([ax, ay], [bx, by], e) => {
+    if (!e.s) { ctx.lineTo(bx, by); return; }
+    const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy), nx = dy / L, ny = -dx / L;
+    const P = (u, t) => { const uu = e.o + (u - .5) * e.z * k / L, tt = t * e.z; return [ax + dx * uu + nx * tt * k * e.s, ay + dy * uu + ny * tt * k * e.s]; };
+    const n = .06 + e.w;   // neck: how pinched the knob is
+    ctx.lineTo(...P(.5 - .15 - .02, 0));
+    ctx.bezierCurveTo(...P(.5 - n, 0), ...P(.5 - .2, .24), ...P(.5, .25));
+    ctx.bezierCurveTo(...P(.5 + .2, .24), ...P(.5 + n, 0), ...P(.5 + .15 + .02, 0));
+    ctx.lineTo(bx, by);
+  };
+  ctx.beginPath(); ctx.moveTo(...pts[0]);
+  for (let i = 0; i < 4; i++) edge(pts[i], pts[(i + 1) % 4], S.e[i]);
+  ctx.closePath();
+}
+const marginOf = (cw, ch) => Math.min(cw, ch) * .45;   // room around a cell for knobs + wobble
+// one piece on its own canvas: picture cell at (sx, sy), cut with shape S; rot 180 turns the picture inside the shape
+function cutPiece(img, sx, sy, cw, ch, S, rot, scale) {
+  const m = marginOf(cw, ch), cv = document.createElement('canvas');
+  cv.width = Math.ceil((cw + 2 * m) * scale); cv.height = Math.ceil((ch + 2 * m) * scale);
+  const g = cv.getContext('2d'); g.scale(scale, scale);
+  g.save(); piecePath(g, m, m, S); g.clip();
+  if (rot) { g.translate(m + cw / 2, m + ch / 2); g.rotate(Math.PI); g.translate(-(m + cw / 2), -(m + ch / 2)); }
+  g.drawImage(img, m - sx, m - sy);   // the whole picture, shifted (a source rect past the edge breaks on older Safari)
+  g.restore();
+  piecePath(g, m, m, S); g.lineWidth = 2 / scale; g.strokeStyle = 'rgba(255,255,255,.85)'; g.stroke();
+  return cv;
+}
+
+// ── build a level ──
+async function makeLevel(n, avoid) {
+  const Ru = rule(n);
+  let pic; do { pic = PICS[Math.floor(Math.random() * PICS.length)]; } while (avoid && pic.f === avoid && PICS.length > 1);
+  const img = await loadPic(pic), W = img.naturalWidth, H = img.naturalHeight, cw = W / Ru.cols, ch = H / Ru.rows;
+  const E = makeCut(Ru.cols, Ru.rows, cw, ch);
+  // holes don't touch each other; on bigger grids they stay off the outer ring so every side has a knob or a dent
+  const inner = [...Array(Ru.cols * Ru.rows)].map((_, i) => [i % Ru.cols, Math.floor(i / Ru.cols)])
+    .filter(([c, r]) => Ru.cols < 6 || (c > 0 && r > 0 && c < Ru.cols - 1 && r < Ru.rows - 1));
+  let holes = [];
+  for (let tries = 0; holes.length < Ru.holes && tries < 60; tries++) {   // a random pick can box itself in: shuffle and try again
+    holes = [];
+    for (const [c, r] of shuffle(inner)) { if (holes.length >= Ru.holes) break; if (holes.every(h => Math.max(Math.abs(h.c - c), Math.abs(h.r - r)) >= 2)) holes.push({ c, r, S: shapeOf(E, c, r), filled: false }); }
+  }
+  const opts = holes.map((h, i) => ({ hole: i, pic: pic.f, sx: h.c * cw, sy: h.r * ch, S: h.S, rot: 0 }));
+  const clampX = x => Math.max(0, Math.min(W - cw, x)), clampY = y => Math.max(0, Math.min(H - ch, y));
+  const others = PICS.filter(p => p.f !== pic.f);
+  for (let guard = 0; opts.length < Ru.opts && guard < 300; guard++) {
+    const h = holes[opts.length % holes.length];
+    let d;
+    if (Ru.kind === 'other') {   // another picture, its own shape
+      const p = others[Math.floor(Math.random() * others.length)], E2 = makeCut(Ru.cols, Ru.rows, cw, ch), c = R(0, Ru.cols - 1), r = R(0, Ru.rows - 1);
+      try { await loadPic(p); } catch (e) { continue; }
+      d = { hole: -1, pic: p.f, sx: c * cw, sy: r * ch, S: shapeOf(E2, c, r), rot: 0 };
+    } else if (Ru.kind === 'far') {   // same picture, same shape as the hole, from somewhere else
+      const c = R(0, Ru.cols - 1), r = R(0, Ru.rows - 1); if (Math.max(Math.abs(c - h.c), Math.abs(r - h.r)) < 2) continue;
+      d = { hole: -1, pic: pic.f, sx: c * cw, sy: r * ch, S: h.S, rot: 0 };
+    } else if (Ru.kind === 'near') {   // a cell right next to the hole, same shape
+      const [dc, dr] = shuffle([[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]])[0];
+      d = { hole: -1, pic: pic.f, sx: clampX((h.c + dc) * cw), sy: clampY((h.r + dr) * ch), S: h.S, rot: 0 };
+    } else {   // half a piece off, or the right piece upside down
+      if (Math.random() < .35) d = { hole: -1, pic: pic.f, sx: h.c * cw, sy: h.r * ch, S: h.S, rot: 180 };
+      else { const a = Math.random() * Math.PI * 2; d = { hole: -1, pic: pic.f, sx: clampX(h.c * cw + Math.cos(a) * cw * .55), sy: clampY(h.r * ch + Math.sin(a) * ch * .55), S: h.S, rot: 0 }; }
+    }
+    if (opts.some(o => o.pic === d.pic && o.rot === d.rot && Math.abs(o.sx - d.sx) < cw * .3 && Math.abs(o.sy - d.sy) < ch * .3)) continue;   // no twins, never the right piece again
+    opts.push(d);
+  }
+  return { n, pic, img, W, H, cw, ch, cols: Ru.cols, rows: Ru.rows, holes, opts: shuffle(opts) };
+}
+
+// ── save ──
+const prog = () => Object.assign({ done: [] }, fk.load().missingPiece);
+const markDone = n => { const p = prog(); if (!p.done.includes(n)) p.done.push(n); fk.write({ missingPiece: p }); fk.saveBest('missing', p.done.length); };
+const unlocked = n => n === 0 || prog().done.includes(n - 1) || prog().done.includes(n);
+
+// ── level select ──
+function showStart() {
+  $('start').classList.remove('hide'); $('play').classList.add('hide');
+  const box = $('tiers'); box.innerHTML = ''; const done = prog().done;
+  TIERS.forEach(t => {
+    el('div', 'tier', box, `${t.em} ${t.th} <span class="en">· ${t.en}</span><small>${t.note}</small>`);
+    const g = el('div', 'levels', box);
+    for (let n = t.from; n < t.to; n++) {
+      const b = el('button', '', g, n + 1); b.style.background = t.col;
+      if (done.includes(n)) b.classList.add('done');
+      if (!unlocked(n)) { b.classList.add('lock'); b.textContent = '🔒'; continue; }
+      b.onclick = () => { POP(); play(n); };
+    }
+  });
+}
+$('randBtn').onclick = () => { POP(); const open = [...Array(N_LEVELS)].map((_, i) => i).filter(unlocked); play(open[Math.floor(Math.random() * open.length)]); };
+
+// ── play ──
+let L = null, cur = -1, drag = null, scale = 1, token = 0, glowHole = -1;
+const B = $('board');
+function fit() {   // the picture fills the card's width, leaving room for the tray on short screens
+  const wrapW = $('play').clientWidth - 28, maxH = Math.max(180, innerHeight - 340);
+  const w = Math.min(wrapW, maxH * 1.5), h = w / 1.5;
+  $('stage').style.width = w + 'px'; $('stage').style.height = h + 'px';
+  B.width = Math.round(w * DPR()); B.height = Math.round(h * DPR());
+  scale = w / L.W;
+}
+function draw(t = performance.now()) {
+  if (!L) return;
+  const g = B.getContext('2d'), k = B.width / L.W;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(L.img, 0, 0, B.width, B.height);
+  g.setTransform(k, 0, 0, k, 0, 0);
+  L.holes.forEach((h, i) => {
+    if (h.filled) return;
+    piecePath(g, h.c * L.cw, h.r * L.ch, h.S);
+    g.fillStyle = 'rgba(14,26,58,.9)'; g.fill();
+    const glow = i === glowHole || (drag && drag.near === i);
+    g.lineWidth = (glow ? 7 : 4) / k; g.strokeStyle = glow ? `rgba(255,225,77,${.65 + .35 * Math.sin(t / 120)})` : 'rgba(255,255,255,.9)';
+    g.setLineDash(glow ? [] : [10 / k, 8 / k]); g.stroke(); g.setLineDash([]);
+  });
+}
+(function loop(t) { if (L && (glowHole >= 0 || drag)) draw(t); requestAnimationFrame(loop); })(0);
+
+async function play(n, keepPic) {
+  const my = ++token;
+  cur = n; glowHole = -1;
+  $('start').classList.add('hide'); $('play').classList.remove('hide');
+  $('tray').innerHTML = ''; setMsg('กำลังโหลดภาพ…', 'Loading the picture…');
+  let lv; try { lv = await makeLevel(n, keepPic ? null : L && L.pic.f); } catch (e) { setMsg('โหลดภาพไม่ได้ ลองกด 🎲 อีกที', 'Could not load the picture — tap 🎲', true); return; }
+  if (my !== token) return;   // another level was asked for meanwhile
+  L = lv; fit(); draw();
+  const t = tierOf(n);
+  $('lvName').innerHTML = `${t.em} LEVEL ${n + 1} <span class="th">ด่าน ${n + 1} · ${L.pic.th}</span>`;
+  buildTray(); count();
+  const many = L.holes.length > 1;
+  setMsg(many ? `ภาพมีช่องหายไป ${L.holes.length} ช่อง ลากชิ้นที่ใช่มาใส่` : 'ลากชิ้นที่ใช่มาใส่ช่องที่หายไป', many ? `${L.holes.length} pieces are missing — drag the right ones in` : 'Drag the right piece into the hole');
+  if (n === 0 || Math.random() < .3) say(many ? 'Find the missing pieces!' : 'Find the missing piece!');
+}
+function buildTray() {
+  const T = $('tray'); T.innerHTML = '';
+  const small = innerWidth < 440, perRow = Math.min(L.opts.length, small ? 3 : 6);
+  const maxPx = small ? Math.min(96, (innerWidth - 70) / perRow - 12) : 118;
+  const mg = marginOf(L.cw, L.ch), pw = L.cw + 2 * mg, ph = L.ch + 2 * mg, ts = Math.min(maxPx / pw, maxPx / ph);
+  L.opts.forEach((o, i) => {
+    const b = el('div', 'opt', T), c = cutPiece(IMG[o.pic], o.sx, o.sy, L.cw, L.ch, o.S, o.rot, ts * DPR());
+    c.style.width = pw * ts + 'px'; c.style.height = ph * ts + 'px'; b.appendChild(c); o.el = b;
+    if (o.done || o.gone) b.classList.add('used');
+    b.addEventListener('pointerdown', ev => grab(ev, o));
+  });
+}
+function setMsg(th, en, bad) { const m = $('msg'); m.className = 'msg' + (bad ? ' bad' : ''); void m.offsetWidth; m.innerHTML = `${th}<span class="en">${en}</span>`; }
+function count() { $('count').textContent = `🧩 ${L.holes.filter(h => h.filled).length} / ${L.holes.length}`; }
+function holeCenter(i) { const r = B.getBoundingClientRect(), h = L.holes[i]; return { x: r.left + (h.c + .5) * L.cw * scale, y: r.top + (h.r + .5) * L.ch * scale }; }
+function holeNear(x, y) {   // generous, for small fingers
+  let best = -1, bd = Infinity;
+  L.holes.forEach((h, i) => { if (h.filled) return; const c = holeCenter(i), d = Math.hypot(c.x - x, c.y - y); if (d < Math.max(L.cw, L.ch) * scale * .9 + 20 && d < bd) { bd = d; best = i; } });
+  return best;
+}
+function grab(ev, o) {
+  if (fk.paused || drag || o.el.classList.contains('used') || document.querySelector('.win')) return;
+  ev.preventDefault();
+  const c = cutPiece(IMG[o.pic], o.sx, o.sy, L.cw, L.ch, o.S, o.rot, scale * DPR());
+  c.className = 'drag'; c.style.width = c.width / DPR() + 'px'; c.style.height = c.height / DPR() + 'px'; document.body.appendChild(c);
+  const lift = Math.min(60, L.ch * scale * .6);   // the piece rides above the finger so it can be seen
+  const at = e => { c.style.left = e.clientX + 'px'; c.style.top = (e.clientY - lift) + 'px'; };
+  at(ev); drag = { o, c, id: ev.pointerId, near: -1 }; o.el.classList.add('used'); tone([500], 0, 'sine', .12);
+  const mv = e => { if (e.pointerId !== drag.id) return; e.preventDefault(); at(e); drag.near = holeNear(e.clientX, e.clientY - lift); };
+  const end = e => {
+    if (e.pointerId !== drag.id) return;
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    const hi = drag.near; c.remove(); drag = null; drop(o, hi); draw();
+  };
+  addEventListener('pointermove', mv, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+}
+function drop(o, hi) {
+  if (hi < 0) { o.el.classList.remove('used'); return; }
+  if (o.hole !== hi) {
+    o.el.classList.remove('used'); o.el.classList.remove('back'); void o.el.offsetWidth; o.el.classList.add('back');
+    const why = o.rot ? ['ชิ้นนี้กลับหัวอยู่นะ', 'That one is upside down!']
+      : o.pic !== L.pic.f ? ['ชิ้นนี้มาจากภาพอื่นนะ', 'That piece is from another picture!']
+      : o.hole >= 0 ? ['ชิ้นนี้ถูก แต่ต้องไปอีกช่องนะ', 'Right piece — wrong hole!']
+      : ['ยังไม่ใช่ ดูภาพรอบ ๆ ช่องอีกทีนะ', 'Not quite — look at the picture around the hole'];
+    setMsg(why[0], why[1], true); tone([300, 240], .08, 'sine', .12); return;
+  }
+  o.done = true; L.holes[hi].filled = true; if (glowHole === hi) glowHole = -1;
+  draw(); sparkle(hi); POP(); say(['Yes!', 'Great!', 'Perfect fit!', 'Well done!'][Math.floor(Math.random() * 4)]);
+  setMsg('ถูกต้อง! พอดีเป๊ะ', 'Perfect fit!'); count();
+  if (L.holes.every(h => h.filled)) setTimeout(win, 600);
+}
+function sparkle(i) {
+  const h = L.holes[i], S = $('stage');
+  for (let k = 0; k < 8; k++) { const s = el('div', 'spark', S, ['✨', '⭐', '💛'][k % 3]); s.style.left = (h.c + .5) * L.cw * scale + 'px'; s.style.top = (h.r + .5) * L.ch * scale + 'px'; const a = k / 8 * Math.PI * 2; s.style.setProperty('--dx', Math.cos(a) * 60 + 'px'); s.style.setProperty('--dy', Math.sin(a) * 60 + 'px'); setTimeout(() => s.remove(), 850); }
+}
+// 💡 hint: one wrong piece disappears; when only right ones are left, a hole glows
+$('hintBtn').onclick = () => {
+  if (!L || drag) return; POP();
+  const wrong = L.opts.filter(o => o.hole < 0 && !o.gone);
+  if (wrong.length) { const o = wrong[Math.floor(Math.random() * wrong.length)]; o.gone = true; o.el.classList.add('used'); setMsg('ตัดชิ้นที่ผิดออกให้ 1 ชิ้น', 'One wrong piece is gone'); return; }
+  const i = L.holes.findIndex(h => !h.filled); if (i < 0) return;
+  glowHole = i; setMsg('ดูภาพรอบ ๆ ช่องที่กระพริบ แล้วหาชิ้นที่ต่อกันได้', 'Look around the glowing hole and find the piece that joins up');
+};
+$('newBtn').onclick = () => { if (drag) return; POP(); play(cur); };
+$('levelsBtn').onclick = () => { POP(); token++; showStart(); };
+addEventListener('resize', () => { if (!L || drag || $('play').classList.contains('hide')) return; fit(); draw(); buildTray(); });
+
+function win() {
+  markDone(cur);
+  CHEER(); say(['You fixed the picture!', 'Amazing!', 'Well done!', 'Super!'][cur % 4]);
+  for (let i = 0; i < 18; i++) { const c = el('div', 'confetti', document.body, ['⭐', '🎉', '✨', '🧩', '💛'][i % 5]); c.style.left = Math.random() * 100 + 'vw'; c.style.animationDelay = Math.random() * .5 + 's'; setTimeout(() => c.remove(), 2600); }
+  setTimeout(() => {   // a moment to see the finished picture first
+    const w = el('div', 'win', document.body), c = el('div', 'card', w);
+    el('div', 'em', c, ['🏆', '🌟', '🎉', '🥇'][cur % 4]);
+    el('h3', '', c, `LEVEL ${cur + 1} CLEAR!<span class="th">เก่งมาก! ผ่านด่าน ${cur + 1}</span>`);
+    const row = el('div', 'row', c);
+    if (cur + 1 < N_LEVELS) { const nx = el('button', 'big', row, 'ด่านต่อไป ▶'); nx.style.background = '#2fbf6a'; nx.onclick = () => { POP(); w.remove(); play(cur + 1); }; }
+    const again = el('button', 'big', row, '🎲 ภาพใหม่'); again.style.background = '#ff8a3d'; again.onclick = () => { POP(); w.remove(); play(cur); };
+    const lv = el('button', 'big', row, '🔢 เลือกด่าน'); lv.style.background = '#3f8cff'; lv.onclick = () => { POP(); w.remove(); showStart(); };
+  }, 1200);
+}
+
+showStart();
+// test hooks
+window.__missing = { play, rule, PICS, N_LEVELS, makeLevel,
+  state: () => L && { cur, pic: L.pic.f, cols: L.cols, holes: L.holes.map(h => ({ c: h.c, r: h.r, filled: h.filled })), opts: L.opts.map(o => ({ hole: o.hole, pic: o.pic, rot: o.rot, sx: Math.round(o.sx), sy: Math.round(o.sy) })) },
+  holeCenter: i => holeCenter(i), optCenter: i => { const r = L.opts[i].el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; } };
+</script>
+</body>
+</html>
