@@ -2167,9 +2167,11 @@ addEventListener('keydown', e => {
   if ((e.code === 'Enter' || e.code === 'Space') && currentPlace) enterPlace(currentPlace);
 });
 addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });   // v3.32.1 leaving the page/full screen lets go of every key
 document.querySelectorAll('.dpad button').forEach(btn => {
   const dir = btn.dataset.dir;
-  const down = e => { e.preventDefault(); keys[dir] = true; player.route = []; btn.classList.add('held'); };
+  // v3.32.1 hold the finger to this button (pointer capture): a small slide off the button no longer stops walking
+  const down = e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (err) {} keys[dir] = true; player.route = []; btn.classList.add('held'); };
   const up = () => { keys[dir] = false; btn.classList.remove('held'); };
   btn.addEventListener('pointerdown', down);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, up));

@@ -531,7 +531,7 @@
 
     // ── Buttons that can be held down ──
     fk.hold = function (btn, down, up) {
-      btn.addEventListener('pointerdown', e => { e.preventDefault(); btn.classList.add('held'); down(); });
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch (err) {} btn.classList.add('held'); down(); });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, () => { btn.classList.remove('held'); if (up) up(); }));
       btn.addEventListener('contextmenu', e => e.preventDefault());
     };
