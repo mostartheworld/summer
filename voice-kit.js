@@ -24,6 +24,13 @@
       const go = () => { if (!document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); };
       addEventListener('pointerup', go, { capture: true, once: true });
     }
+    // v3.32.1 Samsung S25 bug: the screen grows while going full screen, the browser reports the new size late, and a held
+    // button (D-pad) can stay stuck or Summer stops walking. When full screen turns on/off: let go of every held button and
+    // tell the page its size again a little later, so the 3D view and taps match the real screen.
+    addEventListener('fullscreenchange', () => {
+      document.querySelectorAll('.held').forEach(b => { try { b.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true })); } catch (e) {} });
+      [120, 450, 900].forEach(ms => setTimeout(() => dispatchEvent(new Event('resize')), ms));
+    });
   } catch (e) {}
   const best = { th: null, en: null };
   const score = {
