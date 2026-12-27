@@ -402,7 +402,9 @@ const hunt = (() => {
 const coinsGot = () => hunt.coins.filter(c => c.got).length;
 // v3.27: or the shortcut — a grade-6 question answered right (fk.hardGate) opens it too, for this visit
 const shortcutOpen = () => { try { return sessionStorage.getItem('summerWorld.arcadeShortcut') === '1'; } catch (e) { return false; } };
-const arcadeOpen = () => coinsGot() >= 3 || shortcutOpen();
+// v3.34 the island is big now → ONE game coin opens the Arcade lift (3 are still hidden, so the nearest one is enough)
+const COIN_NEED = 1;
+const arcadeOpen = () => coinsGot() >= COIN_NEED || shortcutOpen();
 function saveHunt() {
   try {
     sessionStorage.setItem(HUNT_KEY, JSON.stringify(hunt));
@@ -2014,9 +2016,9 @@ function openCard(place) {
   document.getElementById('cEmoji').textContent = place.emoji;
   document.getElementById('cTh').textContent = place.th;
   const locked = place.gate && !arcadeOpen();
-  document.getElementById('cDesc').textContent = locked ? `เก็บเหรียญเกม 🪙 ที่ซ่อนอยู่บนเกาะให้ครบ 3 เหรียญ ลิฟต์ถึงจะเปิด (ได้แล้ว ${coinsGot()}/3)` : place.desc;
+  document.getElementById('cDesc').textContent = locked ? `หาเหรียญเกม 🪙 ที่ซ่อนอยู่บนเกาะ 1 เหรียญ (มีซ่อนไว้ 3 เหรียญ) ลิฟต์ถึงจะเปิด` : place.desc;
   cGo.href = place.href;
-  cGo.textContent = place.cab ? '🕹️ เล่นเลย ▶' : locked ? `🔒 เหรียญ ${coinsGot()}/3` : place.gate ? '🛗 เข้าลิฟต์ ▶' : cGoText;
+  cGo.textContent = place.cab ? '🕹️ เล่นเลย ▶' : locked ? `🔒 เหรียญ ${Math.min(coinsGot(), COIN_NEED)}/${COIN_NEED}` : place.gate ? '🛗 เข้าลิฟต์ ▶' : cGoText;
   cGo.classList.toggle('locked', locked);
   cShort.style.display = locked ? '' : 'none';   // v3.27 the shortcut button sits under the locked lift button
   card.classList.add('show'); document.body.classList.add('card-open');
@@ -2029,7 +2031,7 @@ function closeCard() {
 // Going in: remember where Summer stood, zoom the camera into the door, fade, then open the activity
 function enterPlace(place) {
   if (place.station) return;   // the station card has its own buttons
-  if (place.gate && !arcadeOpen()) { tones([330, 262], .1); sayFor(player, 'เก็บเหรียญเกมก่อนนะ 🪙'); speak('เก็บเหรียญเกมให้ครบสามเหรียญก่อนนะ'); return; }
+  if (place.gate && !arcadeOpen()) { tones([330, 262], .1); sayFor(player, 'เก็บเหรียญเกมก่อนนะ 🪙'); speak('หาเหรียญเกมก่อนหนึ่งเหรียญนะ'); return; }
   if (place.cab) try { sessionStorage.setItem('summerWorld.via', 'island'); } catch (e) {}   // the game's exit comes back here
   persist();
   const door = new THREE.Vector3(WX(place.door.x + .5), FLOOR_Y[place.level] + 1, WZ(place.door.y + .5) - .6);
@@ -2149,7 +2151,7 @@ const huntBar = document.getElementById('huntBar');
 let huntShown = '';
 function refreshHunt() {
   document.getElementById('huntCab').textContent = hunt.found.length;
-  document.getElementById('huntCoin').textContent = coinsGot();
+  document.getElementById('huntCoin').textContent = Math.min(coinsGot(), COIN_NEED);
   document.getElementById('huntLift').textContent = arcadeOpen() ? '🛗' : '🔒';
   const k = hunt.found.length + ':' + coinsGot();
   if (huntShown && k !== huntShown) { huntBar.classList.remove('pop'); void huntBar.offsetWidth; huntBar.classList.add('pop'); }
@@ -2158,8 +2160,8 @@ function refreshHunt() {
 refreshHunt();
 huntBar.onclick = () => {
   const c = coinsGot(), f = hunt.found.length;
-  const msg = c < 3 ? `หาเหรียญเกมอีก ${3 - c} เหรียญ ลิฟต์ไปอาเขตจะเปิด` : f < 3 ? `ลิฟต์เปิดแล้ว ยังมีตู้เกมซ่อนอยู่อีก ${3 - f} ตู้` : 'เจอครบทุกอย่างแล้ว เก่งมาก';
-  toast((c < 3 ? '🪙 ' : '🕹️ ') + msg); speak(msg); tones([660, 880], .06);
+  const msg = c < COIN_NEED ? `หาเหรียญเกม 1 เหรียญ ลิฟต์ไปอาเขตจะเปิด` : f < 3 ? `ลิฟต์เปิดแล้ว ยังมีตู้เกมซ่อนอยู่อีก ${3 - f} ตู้` : 'เจอครบทุกอย่างแล้ว เก่งมาก';
+  toast((c < COIN_NEED ? '🪙 ' : '🕹️ ') + msg); speak(msg); tones([660, 880], .06);
 };
 
 // ── Title screen (hidden since v3.7 — the sunrise landing does its job) ──
@@ -2660,11 +2662,11 @@ function update(dt, time) {
       saveHunt(); refreshHunt();
       burst(k.m.position.x, k.m.position.y, k.m.position.z, ['#ffd23f', '#ffc93c', '#fff3b0', '#ffffff']);
       const n = coinsGot();
-      tones(n === 3 ? [784, 988, 1175, 1568] : [988, 1319], .08);
-      if (n < 3) { toast(`🪙 เหรียญเกม ${n}/3`); sayFor(player, `ได้เหรียญ ${n}/3 🪙`, 2000); speak(`ได้เหรียญเกม ${n} เหรียญ`); }
+      tones(n === COIN_NEED ? [784, 988, 1175, 1568] : [988, 1319], .08);
+      if (n > COIN_NEED) { toast(`🪙 เหรียญโบนัส! (เก็บได้ ${n} เหรียญ)`); sayFor(player, 'เหรียญโบนัส 🪙', 2000); }
       else {
-        toast('🛗 ลิฟต์ใหญ่ไปอาเขต เปิดแล้ว!'); sayFor(player, 'ครบ 3 เหรียญ! ลิฟต์เปิดแล้ว 🎉', 3000);
-        speak('ครบสามเหรียญแล้ว ลิฟต์ใหญ่ไปอาเขตเปิดแล้ว');
+        toast('🛗 ลิฟต์ใหญ่ไปอาเขต เปิดแล้ว!'); sayFor(player, 'ได้เหรียญแล้ว! ลิฟต์เปิดแล้ว 🎉', 3000);
+        speak('ได้เหรียญเกมแล้ว ลิฟต์ใหญ่ไปอาเขตเปิดแล้ว');
       }
     }
   }

@@ -43,7 +43,7 @@
   .fbtn.here .num { border-color: #f59e0b; } .fbtn.here .name::after { content: 'อยู่ชั้นนี้'; display: block; font-size: 13px; color: #b45309; }
   .fbtn.lit .num { background: radial-gradient(circle, #fffbe6, #ffd23f 60%, #f59e0b); border-color: #fff; box-shadow: 0 0 26px 8px rgba(255,210,63,.85); color: #7a4a00; }
   .panel.busy .fbtn { pointer-events: none; }
-  .fbtn.locked .num { background: #d9dde3; color: #8a93a0; } .fbtn.locked .name::after { content: '🔒 เก็บเหรียญ 3 เหรียญบนเกาะก่อน'; display: block; font-size: 12px; color: #8a5a00; }
+  .fbtn.locked .num { background: #d9dde3; color: #8a93a0; } .fbtn.locked .name::after { content: '🔒 เก็บเหรียญ 1 เหรียญบนเกาะก่อน'; display: block; font-size: 12px; color: #8a5a00; }
   @media (max-width: 480px) { .fbtn .name { width: 84px; font-size: 15px; } .panel { padding: 10px; } }
   @media (max-height: 620px) {
     .panel { gap: 4px; padding: 8px 10px; top: 56%; }
@@ -122,7 +122,7 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.32.1"></script>
-<script src="news-kit.js?v=3.33"></script>
+<script src="news-kit.js?v=3.34"></script>
 <script src="world-kit.js?v=3.20"></script>
 <script src="floor-kit.js?v=3.33"></script>
 <script>
@@ -326,7 +326,7 @@ FLOORS.slice().reverse().forEach(f => {
     if (!open) {
       // v3.27: find the 3 coins on the island — or take the shortcut: one grade-6 question
       kit.tones([330, 262], .1);
-      fk.caption('🔒 เก็บเหรียญเกม 🪙 บนเกาะให้ครบ 3 เหรียญ หรือตอบโจทย์ทางลัด (บวก ลบ)', 3200);
+      fk.caption('🔒 เก็บเหรียญเกม 🪙 บนเกาะ1 เหรียญ หรือตอบโจทย์ทางลัด (บวก ลบ)', 3200);
       fk.hardGate(() => {
         try { sessionStorage.setItem('summerWorld.arcadeShortcut', '1'); sessionStorage.setItem('summerWorld.arcadeOpen', '1'); } catch (e) {}
         open = true; b.classList.remove('locked'); ride(f, b);
