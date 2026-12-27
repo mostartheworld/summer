@@ -2425,6 +2425,27 @@ function canStand(x, y) {
   }
   return true;
 }
+// v3.32.1 un-stick: a saved spot (or a map change in a new version) can leave one of Summer's corners on a tile he may not
+// stand on — then every step is refused and he never walks again, even after a reload. Test a spot without moving him,
+// and if he is stuck, put him on the middle of his tile or the nearest free tile.
+function standOK(x, y) {
+  const ox = player.x, oy = player.y; player.x = x; player.y = y;
+  const tx = Math.floor(x), ty = Math.floor(y);
+  const ok = inMap(tx, ty) && !blocked(tx, ty) && !isLift(tx, ty) && canStand(x, y);
+  player.x = ox; player.y = oy; return ok;
+}
+function unstick() {
+  const cx = Math.floor(player.x), cy = Math.floor(player.y);
+  for (let r = 0; r <= 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+    const x = cx + dx + .5, y = cy + dy + .5;
+    if (inMap(cx + dx, cy + dy) && (r === 0 || lvl[cy + dy][cx + dx] === lvl[cy][cx] || r > 3) && standOK(x, y)) {
+      player.x = x; player.y = y; player.route = []; targetMarker.visible = false; persist(); return true;
+    }
+  }
+  player.x = SPAWN.x; player.y = SPAWN.y; player.route = []; persist(); return true;
+}
+let stuckT = 0;
 function funGo(f) {   // v3.22 a ride starts
   const r = f.r;
   if (r.kind === 'slide') { sayFor(player, 'วี้~ 🛝', 2600); tones([1047, 880, 740, 587], .09); }
@@ -2520,8 +2541,13 @@ function update(dt, time) {
     else { dx = ex / d; dy = ey / d; step = Math.min(step, d); }
   }
   player.moving = !!(dx || dy);
+  const bx = player.x, by = player.y;
   if (canStand(player.x + dx * step, player.y)) player.x += dx * step;
   if (canStand(player.x, player.y + dy * step)) player.y += dy * step;
+  // wants to walk but has not moved for half a second and is not standing legally → un-stick (see unstick())
+  if (player.moving && player.x === bx && player.y === by && !player.ride && !isLift(ptx, pty)) {
+    if ((stuckT += dt) > .5) { stuckT = 0; if (!standOK(player.x, player.y)) unstick(); }
+  } else stuckT = 0;
   if (player.moving) { player.yaw = lerpAngle(player.yaw, Math.atan2(dx, dy), Math.min(1, dt * 12)); player.idle = 0; }
   else player.idle += dt;
   const sy = groundY(player.x, player.y);
