@@ -89,8 +89,8 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.32.1"></script>
-<script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.33"></script>
+<script src="world-kit.js?v=3.35"></script>
+<script src="floor-kit.js?v=3.35"></script>
 <script type="module">
 /* =========================================================
    🛸 Alien Wave — Arcade cabinet 15 (v3.30): a classic "fleet of aliens" shooter.
@@ -180,7 +180,7 @@ function drawMenu() {
     const b = el('button', S.ship === s.id ? 'on' : '', sb); const c = el('canvas', '', b); c.width = 192; c.height = 152;
     drawShip(c.getContext('2d'), s, 96, 70, 2.1);
     el('span', '', b, `${s.th}<small>${GUNS[s.id].th}</small>`);
-    b.onclick = () => { tone([520, 780]); store({ ship: s.id }); drawMenu(); };
+    b.onclick = () => { kit.pickSound(); store({ ship: s.id }); drawMenu(); kit.blinkEl($('ships').querySelector('.on')); };
   });
   $('best').textContent = S.best ? `🏅 สถิติ ${S.best} คะแนน · ไปถึงด่าน ${S.wave}` : '';
 }

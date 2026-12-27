@@ -125,8 +125,8 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.32.1"></script>
-<script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.33"></script>
+<script src="world-kit.js?v=3.35"></script>
+<script src="floor-kit.js?v=3.35"></script>
 <script>setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 12000);</script>
 <script type="module">
 import * as THREE from 'three';
@@ -940,7 +940,7 @@ function cursor(id, sayIt) {
   document.querySelectorAll('#selGrid .card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
   $('selGo').textContent = f.custom ? 'แต่งรถ 🔧' : goText;
   $('selImg').src = thumbs[id] || ''; $('selSp').innerHTML = bars(f.speed); $('selPw').innerHTML = bars(f.crush); $('selNt').innerHTML = bars(f.nitro);
-  if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(f.custom ? 'Build your own truck!' : f.en, f.th); }
+  if (sayIt) { kit.pickSound(); kit.blinkEl($('selImg')); fk.say(f.custom ? 'Build your own truck!' : f.en, f.th); }
 }
 function showSelect() {
   const was = state; state = 'select'; if (garage) garage.show(false); $('pads').classList.remove('show'); hud.show(false);
