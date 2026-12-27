@@ -11,7 +11,7 @@
      F.reed                     a clump of pale reeds (instance it)
      F.sea(radius)              painted sea around the island (gentle moving ripples) — call F.update(dt) each frame
 */
-window.FantasyLook = function (THREE, kit) {
+window.FantasyLook = function (THREE, kit, pal) {   // v3.33 pal = colour overrides (the meadow theme)
   const F = {};
   F.PAL = {
     grass: '#6c9f58', grassLight: '#8fbb6c', grassDark: '#4f8452', grassTeal: '#4f8f78',
@@ -21,6 +21,7 @@ window.FantasyLook = function (THREE, kit) {
     autumn: ['#e39a3b', '#d77f2c', '#efb049', '#e8a640'], round: ['#5f9a74', '#6fa26a', '#4f8a78', '#7aab69'],
     pine: ['#2f5d55', '#36685a', '#294f4c'], bush: ['#4f8a6e', '#5f9a68', '#6c9f5a'],
   };
+  if (pal) Object.assign(F.PAL, pal);
 
   // ── smooth value noise ──
   const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
