@@ -181,8 +181,8 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.32.1"></script>
-<script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.33"></script>
+<script src="world-kit.js?v=3.35"></script>
+<script src="floor-kit.js?v=3.35"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -305,7 +305,7 @@ function cursor(id, quiet) {
   const car = mecha.PARTS.chest[c.parts.chest].style === 'T';
   $('selMode').textContent = car ? '🚗 แปลงเป็นรถ' : '✈️ แปลงเป็นเครื่องบิน';
   $('selGo').textContent = id === 'custom' ? '🔧 แต่งหุ่น ▶' : 'ลุยเลย! ▶';
-  if (!quiet) tones([660, 880], .04, 'square', .1);
+  if (!quiet) { kit.pickSound(); kit.blinkEl($('selImg')); }
 }
 function choose() {
   kit.writeSave({ mechaPick: pickId });
@@ -357,7 +357,7 @@ function fillChips() {
   });
 }
 function changed() {
-  setRobot(custom);
+  kit.flashChanges(() => setRobot(custom));   // v3.35 the new part blinks
   rig.root.scale.setScalar(.85); pops.push({ o: rig.root, t: 0 });
   tones([392, 587], .04, 'square', .1);
   kit.writeSave({ mechaCustom: custom });

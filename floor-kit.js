@@ -367,8 +367,8 @@
       }
       function choose(cat, id) {
         const first = !value[cat];
-        value[cat] = id; kit.tones([660, 880], .06);
-        onPick(cat, id, value);
+        value[cat] = id; kit.pickSound();
+        kit.flashChanges(() => onPick(cat, id, value));   // v3.35 the part that changed blinks
         if (full() && !completed) { completed = true; if (onComplete) onComplete(value); }
         else if (first) { const next = cats.find(c => !value[c.id]); if (next) cur = next.id; }   // move on to the next empty part
         draw();
@@ -393,13 +393,13 @@
       function cursor(id, sayIt) {
         cur = id; const p = all().find(q => q.id === id) || presets[0];
         grid.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.id === id));
-        img.src = thumbs[id] || ''; img.style.visibility = thumbs[id] ? 'visible' : 'hidden';
+        img.src = thumbs[id] || ''; img.style.visibility = thumbs[id] ? 'visible' : 'hidden'; if (sayIt) kit.blinkEl(img);
         root.querySelector('.info b').textContent = p.custom ? (p.parts ? '🔧 ' + p.th + ' · ' + p.en : '🔧 แต่งเอง · BUILD YOUR OWN') : p.th + ' · ' + p.en;
         root.querySelector('.chips').innerHTML = p.custom && !p.parts ? '<span>✨ เลือกชิ้นส่วนเองทุกชิ้น</span>' : chips(p.parts);
         root.querySelector('.xtra').innerHTML = extra && p.parts ? extra(p.parts) || '' : '';
         root.querySelector('.go').textContent = p.custom ? (p.parts ? '🔧 แต่ง / เล่น ▶' : '🔧 เริ่มแต่ง ▶') : 'เล่นเลย! ▶';
-        if (onCursor && p.parts) onCursor(p.parts, p);
-        if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(p.custom ? 'Build your own!' : p.en, p.th); }
+        if (onCursor && p.parts) { if (sayIt) kit.flashChanges(() => onCursor(p.parts, p)); else onCursor(p.parts, p); }
+        if (sayIt) { kit.pickSound(); fk.say(p.custom ? 'Build your own!' : p.en, p.th); }
       }
       function go() {
         const p = all().find(q => q.id === cur) || presets[0];

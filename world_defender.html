@@ -114,8 +114,8 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.32.1"></script>
-<script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.33"></script>
+<script src="world-kit.js?v=3.35"></script>
+<script src="floor-kit.js?v=3.35"></script>
 <script type="module">
 /* =========================================================
    🛡️ World Defender — Arcade cabinet 16 (v3.31): defend the town at dusk.
@@ -303,14 +303,14 @@ function drawMenu() {
     const b = el('button', S.soldier === s.id ? 'on' : '', sb), c = el('canvas', '', b); c.width = 160; c.height = 160;
     drawSoldier(c.getContext('2d'), s, 72, 148, 2.2, -.75, 0, gun);
     el('span', '', b, `${KINDS[s.kind].em} ${s.th}<small>${s.en}</small>`);
-    b.onclick = () => { tone([520, 780]); store({ soldier: s.id }); say(s.en); drawMenu(); };
+    b.onclick = () => { kit.pickSound(); store({ soldier: s.id }); say(s.en); drawMenu(); kit.blinkEl($('soldiers').querySelector('.on')); kit.blinkEl($('pv')); };
   });
   const gb = $('guns'); gb.innerHTML = '';
   GUN_IDS.forEach(id => {
     const b = el('button', gun === id ? 'on' : '', gb), c = el('canvas', '', b); c.width = 176; c.height = 112;
     const x = c.getContext('2d'); x.translate(60, 60); drawGun(x, id, 2.6);
     el('span', '', b, `${fk.WEAPONS[id].th}<small>${gunDesc(id)}</small>`);
-    b.onclick = () => { tone([660, 990]); store({ gun: id }); drawMenu(); };
+    b.onclick = () => { kit.pickSound(); store({ gun: id }); drawMenu(); kit.blinkEl($('guns').querySelector('.on')); kit.blinkEl($('pv')); };
   });
   $('best').textContent = S.best ? `🏅 สถิติ ${S.best} คะแนน · ไปถึงด่าน ${S.wave}` : '';
 }

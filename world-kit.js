@@ -78,6 +78,7 @@
       if (!kit.soundOn()) return;
       try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();   // v3.35 phones start the sound engine paused: wake it on the tap
         freqs.forEach((f, i) => {
           const o = audioCtx.createOscillator(), g = audioCtx.createGain();
           o.type = type; o.frequency.value = f;
@@ -89,6 +90,57 @@
       } catch (e) {}
     };
     kit.cheer = () => kit.tones([523, 659, 784, 1047]);
+    // v3.35 the same clear "blip" for every choice on every select / dress-up screen (some were nearly silent)
+    kit.pickSound = () => kit.tones([784, 1175], .05, 'triangle', .2);
+
+    // ── v3.35 Show what changed: run fn (which rebuilds a model), then blink every mesh that is new or different ──
+    // Works without knowing the model: before/after "fingerprints" of the meshes (shape, colour, place, size) are compared.
+    const sig = m => {
+      const g = m.geometry, mats = Array.isArray(m.material) ? m.material : [m.material];
+      m.getWorldPosition(_v); m.getWorldScale(_s);
+      return [g ? g.type + (g.parameters ? JSON.stringify(g.parameters) : '') + (g.attributes && g.attributes.position ? g.attributes.position.count : '') : '',
+        mats.map(q => q && q.color ? q.color.getHexString() : '').join(','), _v.x.toFixed(2), _v.y.toFixed(2), _v.z.toFixed(2), _s.x.toFixed(2), _s.y.toFixed(2), _s.z.toFixed(2)].join('|');
+    };
+    const _v = new THREE.Vector3(), _s = new THREE.Vector3();
+    const meshesOf = root => { const out = []; root.updateMatrixWorld(true); root.traverse(o => { if ((o.isMesh || o.isInstancedMesh) && o.visible && o.material) out.push(o); }); return out; };
+    kit.flashChanges = function (fn, root) {
+      root = root || kit.stageScene;
+      if (!root) return fn();
+      const before = new Map();
+      meshesOf(root).forEach(m => { const k = sig(m); before.set(k, (before.get(k) || 0) + 1); });
+      const r = fn();
+      const changed = meshesOf(root).filter(m => { const k = sig(m), n = before.get(k) || 0; if (n) { before.set(k, n - 1); return false; } return true; });
+      if (changed.length) kit.flash(changed);
+      return r;
+    };
+    // blink meshes 3 times with a warm glow (their own materials are put back afterwards)
+    kit.flash = function (meshes, ms = 1000) {
+      window.__lastFlash = meshes.length;   // (test hook)
+      const items = meshes.map(m => {
+        const orig = m.material, list = (Array.isArray(orig) ? orig : [orig]).map(q => q.clone());
+        m.material = Array.isArray(orig) ? list : list[0];
+        return { m, orig, list, base: list.map(q => ({ e: q.emissive ? q.emissive.clone() : null, c: q.color ? q.color.clone() : null })) };
+      });
+      const t0 = performance.now(), glow = new THREE.Color('#fff1a8');
+      const step = () => {
+        const t = (performance.now() - t0) / ms;
+        if (t >= 1) { items.forEach(it => { if (it.m.material === it.list[0] || it.m.material === it.list) it.m.material = it.orig; it.list.forEach(q => q.dispose()); }); return; }
+        const k = Math.max(0, Math.sin(t * Math.PI * 6)) * (1 - t * .4);   // 3 blinks, fading a little
+        items.forEach(it => it.list.forEach((q, i) => {
+          const b = it.base[i];
+          if (b.e) q.emissive.copy(b.e).lerp(glow, k * .85);
+          else if (b.c) q.color.copy(b.c).lerp(glow, k * .7);
+        }));
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    // blink a picture / element (the select screen's big preview) when it changes
+    kit.blinkEl = function (el) {
+      if (!el) return;
+      if (!document.getElementById('kitBlinkCss')) { const st = document.createElement('style'); st.id = 'kitBlinkCss'; st.textContent = '@keyframes kitBlink { 0%,100% { filter: none; transform: scale(1); } 20%,60% { filter: brightness(1.6) drop-shadow(0 0 14px #ffe36a); transform: scale(1.06); } 40%,80% { filter: none; transform: scale(1); } } .kit-blink { animation: kitBlink .8s ease-out; }'; document.head.appendChild(st); }
+      el.classList.remove('kit-blink'); void el.offsetWidth; el.classList.add('kit-blink');
+    };
 
     // ── Voxel helpers: one shared cube geometry + cached materials ──
     const UNIT = new THREE.BoxGeometry(1, 1, 1);
@@ -534,6 +586,7 @@
       // Film-like colour: bright parts roll off softly instead of clipping to flat white
       renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.18;
       const scene = new THREE.Scene();
+      kit.stageScene = scene;   // v3.35 for kit.flashChanges
       // A small blurred sky (blue top, warm horizon, ground below) that shiny things reflect
       kit.skyEnv(renderer, scene);
       if (fog) scene.fog = new THREE.Fog(fog, 55, 110);

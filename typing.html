@@ -25,11 +25,11 @@
   #kb { flex: none; background: #15133a; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); border-top: 3px solid #2d2970; }
   #kb .row { display: flex; justify-content: center; gap: 5px; margin: 0 auto 5px; max-width: 980px; }
   #kb .k { flex: 1 1 0; max-width: 70px; height: clamp(40px, 6.4vh, 60px); border: none; border-radius: 10px; font: 700 clamp(17px, 2.6vh, 26px) 'Noto Sans Thai', Fredoka, sans-serif;
-    color: #1b1a3a; cursor: pointer; position: relative; box-shadow: 0 4px 0 rgba(0,0,0,.35); padding: 0; opacity: .55; }
+    color: #1b1a3a; background: #e9ebf3; cursor: pointer; position: relative; box-shadow: 0 4px 0 rgba(0,0,0,.35); padding: 0; opacity: .55; }
   #kb .k.on { opacity: 1; }
   #kb .k small { position: absolute; left: 4px; top: 1px; font: 600 10px Fredoka, sans-serif; opacity: .55; }
   #kb .k.bump::after { content: ''; position: absolute; bottom: 6px; left: 35%; width: 30%; height: 3px; border-radius: 2px; background: #1b1a3a; opacity: .6; }
-  #kb .k.next { outline: 4px solid #fff; animation: glow .7s ease-in-out infinite alternate; opacity: 1; z-index: 1; }
+  #kb .k.next { background: #ffd23f; outline: 4px solid #fff; animation: glow .7s ease-in-out infinite alternate; opacity: 1; z-index: 1; }
   @keyframes glow { to { box-shadow: 0 0 18px 6px #fff8; } }
   #kb .k.ok { filter: brightness(1.3); transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
   #kb .k.bad { background: #ff4d6a !important; }
@@ -110,13 +110,15 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.32.1"></script>
-<script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.33"></script>
+<script src="world-kit.js?v=3.35"></script>
+<script src="floor-kit.js?v=3.35"></script>
 <script type="module">
 /* =========================================================
    ⌨️ Typing Star — Arcade cabinet 14 (v3.30): learn to touch-type, Thai (Kedmanee) or English (QWERTY).
    Lessons start on the home row (ฟหกด ่าสว / asdf jkl;) and grow row by row, then short words.
    Every key wears its finger's colour; the key to press next glows (on the screen keyboard or a real one).
+   v3.35 the user asked: no finger colours on the keys (a child just matches colours and never learns where the keys are)
+   → every key is the same plain colour; balloons keep their own random colours; the next key still glows.
      ⌨️ practice — a line of keys, one at a time, no hurry
      🎈 balloons — balloons float up holding a letter (or a word): type it to pop it before it flies away;
                    a big rainbow balloon comes at the end
@@ -255,7 +257,6 @@ function buildKeyboard() {
       const ch = CHAR[lang][code];
       const b = el('button', 'k' + (code === 'KeyF' || code === 'KeyJ' ? ' bump' : ''), row, `<small>${code.replace(/^Key|^Digit/, '').replace('Semicolon', ';').replace('Quote', "'").replace('Comma', ',').replace('Period', '.').replace('Slash', '/').replace('Minus', '-').replace('Equal', '=').replace('BracketLeft', '[').replace('BracketRight', ']')}</small>${lang === 'en' ? ch.toUpperCase() : show(ch)}`);
       if (lang === 'en') b.querySelector('small').remove();
-      b.style.background = FINGER[code].c;
       b.addEventListener('pointerdown', e => { e.preventDefault(); press(code); });
       keyEls[code] = b;
     });
@@ -265,7 +266,7 @@ function flashKey(code, cls) { const b = keyEls[code]; if (!b) return; b.classLi
 function markKeys(active, next) {
   for (const c in keyEls) { keyEls[c].classList.toggle('on', !active || active.includes(c)); keyEls[c].classList.toggle('next', c === next); }
   const f = next && FINGER[next];
-  $('finger').innerHTML = f ? `<span style="color:${f.c}">●</span> ${f.th} <span style="opacity:.6">· ${f.en}</span>` : '';
+  $('finger').innerHTML = f ? `☝️ ${f.th} <span style="opacity:.6">· ${f.en}</span>` : '';
 }
 addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || fk.paused) return;

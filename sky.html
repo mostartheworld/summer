@@ -149,8 +149,8 @@
 } }
 </script>
 <script src="voice-kit.js?v=3.32.1"></script>
-<script src="world-kit.js?v=3.20"></script>
-<script src="floor-kit.js?v=3.33"></script>
+<script src="world-kit.js?v=3.35"></script>
+<script src="floor-kit.js?v=3.35"></script>
 <script>
   setTimeout(function () { if (!window.__worldReady) document.getElementById('fallback').classList.add('show'); }, 10000);
 </script>
@@ -755,7 +755,7 @@ function cursor(id, sayIt) {
   $('selImg').src = thumbs[id] || ''; $('selSp').innerHTML = bars(f.speed); $('selPw').innerHTML = bars(f.power);
   const wp = fk.WEAPONS[(f.custom ? fk.load().sky || {} : f.parts).gun];
   $('selSpc').textContent = (f.custom ? '🛠️ แต่งยานเองได้ทุกชิ้น · ' + st.e + ' ' + st.th : `ท่าพิเศษ ${st.e} ${st.th}`) + (wp ? ` · 🔫 ${wp.th} (${wp.d})` : '');
-  if (sayIt) { kit.tones([660], .05, 'square', .05); fk.say(f.custom ? 'Build your own!' : f.en, f.custom ? 'สร้างยานเอง' : f.th); selLeft = SEL_TIME; $('selTime').textContent = selLeft; }
+  if (sayIt) { kit.pickSound(); kit.blinkEl($('selImg')); fk.say(f.custom ? 'Build your own!' : f.en, f.custom ? 'สร้างยานเอง' : f.th); selLeft = SEL_TIME; $('selTime').textContent = selLeft; }
 }
 function moveCursor(d) { const list = ALL(), i = list.findIndex(f => f.id === pickId); cursor(list[(i + d + list.length) % list.length].id, true); }
 function showSelect() {
