@@ -25,10 +25,21 @@ const look = TownLook(THREE, kit);      // roofs, windows, trees, water, clouds 
 // v3.24 themes: 'neon' = the cyberpunk city (default, neon-look.js) · 'fantasy' = the v3.21 painted village (fantasy-look.js), kept
 // as a spare. The 🎨 sky button swaps them (saved in localStorage) and reloads the page. Everything that looks different
 // branches on NEON; the layout, rides and games are the same in both.
-const THEME = (() => { try { return localStorage.getItem('summerWorld.theme') === 'fantasy' ? 'fantasy' : 'neon'; } catch (e) { return 'neon'; } })();
-const NEON = THEME === 'neon';
-await import(NEON ? './neon-look.js?v=3.29' : './fantasy-look.js?v=3.29');
-const fl = NEON ? window.NeonLook(THREE, kit) : window.FantasyLook(THREE, kit);
+// v3.33 the user found neon too dark → it is retired. 'meadow' = a bright storybook meadow (default): sunny yellow-green
+// grass, teal water, cream boulders, white brush doodles — our own painting, built on the fantasy code with its own
+// colours. 'fantasy' stays as the spare. (neon-look.js is kept in the repo but no longer chosen.)
+const THEME = (() => { try { return localStorage.getItem('summerWorld.theme') === 'fantasy' ? 'fantasy' : 'meadow'; } catch (e) { return 'meadow'; } })();
+const NEON = false, MEADOW = THEME === 'meadow';
+const MEADOW_PAL = {
+  grass: '#d2c83a', grassLight: '#e8dc56', grassDark: '#93ad34', grassTeal: '#5fa66a',
+  path: '#f4ecd2', pathEdge: '#ddd2a2', sand: '#f2e4ae', wetSand: '#d9c98c',
+  rockA: '#ece7d6', rockB: '#3d5c4c', rockC: '#f6f2e4', rockMoss: '#86b44a',
+  sea: '#1fa58c', seaDeep: '#11645f', foam: '#f7f4e6',
+  autumn: ['#e8603c', '#f08a3a', '#eab43c', '#d9533f'], round: ['#6fae3f', '#8cc04a', '#4f9a5a', '#a8c94a'],
+  pine: ['#2f6f5a', '#3a7f5f', '#26594f'], bush: ['#7fb848', '#9cc850', '#5fa04f'],
+};
+await import('./fantasy-look.js?v=3.33');
+const fl = window.FantasyLook(THREE, kit, MEADOW ? MEADOW_PAL : null);
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
 const MAP_W = 68, MAP_H = 56;   // v3.8: bigger again (v3.5 was 56×46, before that 40×33)
@@ -436,7 +447,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 
 const scene = new THREE.Scene();
 kit.skyEnv(renderer, scene, '#9fd0ff', '#fff4e0', '#6f7f55');   // soft sky reflections on glass, water and paint
-scene.fog = NEON ? new THREE.Fog(0xf8dc95, 90, 245) : new THREE.Fog(0xf8dc95, 75, 165);   // neon: further out so the skyline across the harbour shows
+scene.fog = NEON ? new THREE.Fog(0xf8dc95, 90, 245) : new THREE.Fog(0xf8dc95, 75, 165);   // (colour follows the sky every frame)   // neon: further out so the skyline across the harbour shows
 const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, .1, 300);
 // v3.28 film look (ambient occlusion + bloom + grade, island-fx.js): only on the top GFX level; ?fx=0 / ?fx=1 forces it
 const FX_ASK = new URLSearchParams(location.search).get('fx');
@@ -452,6 +463,28 @@ controls.minDistance = 9; controls.maxDistance = 70;
 controls.minPolarAngle = .45; controls.maxPolarAngle = 1.42;   // v3.21: the island sits in the sea now (was 2.55 to look under the floating island)
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
 controls.autoRotate = true; controls.autoRotateSpeed = .8;   // slow spin behind the title screen
+// v3.33 first-person view (the user asked for it as the default): the camera sits at Summer's eyes. Same OrbitControls,
+// but orbiting a tiny circle round the eye point = looking around (drag), no zoom; Summer's own body is hidden.
+// 👀 swaps to the old view from above (saved as summerWorld.cam = 'top').
+let camFP = (() => { try { return localStorage.getItem('summerWorld.cam') !== 'top'; } catch (e) { return true; } })();
+const EYE = 1.2;
+function applyCam(fp, snap) {
+  camFP = fp;
+  if (fp) {
+    Object.assign(controls, { minDistance: .05, maxDistance: .05, enableZoom: false, minPolarAngle: .55, maxPolarAngle: 1.95, rotateSpeed: .45 });
+    camera.fov = innerWidth < innerHeight ? 70 : 60; camera.near = .05;
+  } else {
+    Object.assign(controls, { minDistance: 9, maxDistance: 70, enableZoom: true, minPolarAngle: .45, maxPolarAngle: 1.42, rotateSpeed: .6 });
+    camera.fov = innerWidth < innerHeight ? 45 : 35; camera.near = .1;
+  }
+  camera.updateProjectionMatrix();
+  if (snap && typeof player !== 'undefined') {   // jump straight to the new spot (eyes, or up behind Summer)
+    const sy = groundY(player.x, player.y), yaw = fp ? Math.atan2(-WX(player.x), -WZ(player.y)) : player.yaw || 0;   // first person starts facing the middle of the island
+    if (fp) { controls.target.set(WX(player.x), sy + EYE, WZ(player.y)); camera.position.copy(controls.target).add(new THREE.Vector3(-Math.sin(yaw) * .045, .02, -Math.cos(yaw) * .045)); }   // eyes tipped a little down
+    else { controls.target.set(WX(player.x), sy + .8, WZ(player.y)); camera.position.set(WX(player.x) - Math.sin(yaw) * 14, sy + 13, WZ(player.y) - Math.cos(yaw) * 14); }
+    controls.update();
+  }
+}
 
 const hemi = new THREE.HemisphereLight(0xfff4d6, 0xc9a46a, 1.25);
 scene.add(hemi);
@@ -642,12 +675,14 @@ function paintGroundFantasy() {
   const blob = (x, y, rad, rgba) => { const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, rgba); gr.addColorStop(1, rgba.replace(/[\d.]+\)$/, '0)')); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
   const dot = (x, y, rad, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, rad, 0, 7); g.fill(); };
   // sea floor and beach, from the real terrain height
-  g.fillStyle = '#5c9fa6'; g.fillRect(0, 0, W, H);
+  g.fillStyle = MEADOW ? '#2f9f8c' : '#5c9fa6'; g.fillRect(0, 0, W, H);
   const Q = .25;
   for (let v = -COAST; v < MAP_H + COAST; v += Q) for (let u = -COAST; u < MAP_W + COAST; u += Q) {
     if (inMap(Math.floor(u), Math.floor(v))) continue;
     const h = terrainH(u + Q / 2, v + Q / 2), k = r() * 10;
-    g.fillStyle = h > SEA_Y + .06 ? `rgb(${232 + k},${214 + k},${160 + k})` : h > SEA_Y - .12 ? `rgb(${200 + k},${184 + k},${132 + k})` : h > SEA_Y - .6 ? `rgb(${120 + k},${178 + k},${170 + k})` : `rgb(${80 + k},${140 + k},${160 + k})`;
+    g.fillStyle = MEADOW
+      ? (h > SEA_Y + .06 ? `rgb(${238 + k},${226 + k},${170 + k})` : h > SEA_Y - .12 ? `rgb(${214 + k},${204 + k},${140 + k})` : h > SEA_Y - .6 ? `rgb(${70 + k},${178 + k},${150 + k})` : `rgb(${36 + k},${136 + k},${126 + k})`)
+      : (h > SEA_Y + .06 ? `rgb(${232 + k},${214 + k},${160 + k})` : h > SEA_Y - .12 ? `rgb(${200 + k},${184 + k},${132 + k})` : h > SEA_Y - .6 ? `rgb(${120 + k},${178 + k},${170 + k})` : `rgb(${80 + k},${140 + k},${160 + k})`);
     g.fillRect(X(u), Y(v), Q * PX + 1, Q * PX + 1);
   }
   // grass over the whole map
@@ -655,13 +690,16 @@ function paintGroundFantasy() {
   g.save(); g.beginPath(); g.rect(X(0), Y(0), MAP_W * PX, MAP_H * PX); g.clip();
   for (let i = 0; i < MAP_W * MAP_H * .25; i++) {
     const k = r();
-    blob(X(r() * MAP_W), Y(r() * MAP_H), PX * (1 + r() * 2.5), k < .3 ? 'rgba(95,154,128,.35)' : k < .6 ? 'rgba(160,196,122,.3)' : 'rgba(80,128,84,.25)');
+    blob(X(r() * MAP_W), Y(r() * MAP_H), PX * (1 + r() * 2.5), MEADOW
+      ? (k < .3 ? 'rgba(140,176,44,.5)' : k < .65 ? 'rgba(244,218,70,.5)' : 'rgba(92,158,84,.4)')   // meadow: sunny yellow and fresh green washes
+      : (k < .3 ? 'rgba(95,154,128,.35)' : k < .6 ? 'rgba(160,196,122,.3)' : 'rgba(80,128,84,.25)'));
   }
   // brush flecks: short strokes in light and dark greens
   g.lineCap = 'round';
   for (let i = 0; i < MAP_W * MAP_H * (small ? 8 : 14); i++) {
     const x = X(r() * MAP_W), y = Y(r() * MAP_H), a = -1.2 + r() * .5, l = PX * (.08 + r() * .12), k = r();
-    g.strokeStyle = k < .45 ? 'rgba(168,204,128,.55)' : k < .85 ? 'rgba(78,124,82,.45)' : 'rgba(110,170,150,.5)';
+    g.strokeStyle = MEADOW ? (k < .45 ? 'rgba(240,232,120,.6)' : k < .85 ? 'rgba(120,160,60,.5)' : 'rgba(250,248,230,.45)')
+      : k < .45 ? 'rgba(168,204,128,.55)' : k < .85 ? 'rgba(78,124,82,.45)' : 'rgba(110,170,150,.5)';
     g.lineWidth = PX * (.04 + r() * .04); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
   }
   // soft shade under the trees
@@ -671,6 +709,19 @@ function paintGroundFantasy() {
     if (grid[y][x] !== T.GRASS || r() > .12) continue;
     const cx = X(x + r()), cy = Y(y + r()), col = r() < .75 ? 'rgba(250,248,236,.95)' : 'rgba(200,180,240,.95)';
     for (let k = 0; k < 9; k++) dot(cx + (r() - .5) * PX * .7, cy + (r() - .5) * PX * .45, PX * (.03 + r() * .03), col);
+  }
+  // v3.33 meadow: white storybook doodles drawn on the grass — little leaf outlines, curls and tall grass strokes
+  if (MEADOW) {
+    g.strokeStyle = 'rgba(255,253,240,.85)'; g.lineWidth = PX * .035; g.lineCap = 'round';
+    for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+      if (grid[y][x] !== T.GRASS || r() > .1) continue;
+      const cx = X(x + .2 + r() * .6), cy = Y(y + .2 + r() * .6), s = PX * (.14 + r() * .08), a = r() * 6.28, k = r();
+      g.save(); g.translate(cx, cy); g.rotate(a); g.beginPath();
+      if (k < .45) { g.moveTo(-s, 0); g.quadraticCurveTo(0, -s * .8, s, 0); g.quadraticCurveTo(0, s * .8, -s, 0); g.moveTo(-s * .9, 0); g.lineTo(s * .7, 0); }   // a leaf
+      else if (k < .75) { g.arc(0, 0, s * .45, .5, 5.6); g.moveTo(s * .9, 0); g.arc(s * .55, 0, s * .35, 0, 4.5); }   // a curl
+      else { for (let i = -1; i <= 1; i++) { g.moveTo(i * s * .35, s * .5); g.quadraticCurveTo(i * s * .45, -s * .2, i * s * .7, -s); } }   // grass blades
+      g.stroke(); g.restore();
+    }
   }
   // house lots: a soft patch of packed earth
   SPOTS.forEach(p => { for (let k = 0; k < 14; k++) dot(X(p.x + .3 + r() * 2.4), Y(p.y + .3 + r() * 1.5), PX * (.45 + r() * .25), 'rgba(214,193,148,.55)'); });
@@ -789,7 +840,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
     else if (side < MAP_W * 2 + MAP_H) { v = side - MAP_W * 2; u = -1.2 - rr() * 3.5; } else { v = side - MAP_W * 2 - MAP_H; u = MAP_W + 1.2 + rr() * 3.5; }
     rocks.push([u, v, .35 + rr() * .9, -1]);
   }
-  const ROCK_TINT = NEON ? ['#8a8f9e', '#6f7484', '#9aa1ae', '#e8742a', '#3f8cff'] : ['#a1978a', '#8d857a', '#b3a998', '#978c7c', '#7f7a72'];   // neon: concrete blocks + a few painted crates
+  const ROCK_TINT = NEON ? ['#8a8f9e', '#6f7484', '#9aa1ae', '#e8742a', '#3f8cff'] : MEADOW ? ['#f2eedf', '#e6e0cc', '#d8d2bc', '#3d5c4c', '#f6f2e6'] : ['#a1978a', '#8d857a', '#b3a998', '#978c7c', '#7f7a72'];   // meadow: cream boulders, a few dark green ones   // neon: concrete blocks + a few painted crates
   const boulders = new THREE.InstancedMesh(fl.rock, fl.rockMat, rocks.length);
   rocks.forEach(([u, v, s, L], i) => {
     const y = L >= 0 ? FLOOR_Y[L] : terrainH(u, v);
@@ -871,7 +922,7 @@ const waterAreas = [{ lake: true, level: 0, cx: LAKE.cx, cy: LAKE.cy, rx: LAKE.r
 
 // Trees: round leafy crowns (3 shapes), pines, a few autumn and blossom trees — all instanced (+ snow caps for snowy days)
 // trees from the look file — neon: light pylons, glowing blossom trees, antenna trees, planters · fantasy: poplars, round trees, pines, bushes
-const TREE_TINTS = { green: fl.PAL.round, autumn: fl.PAL.autumn, blossom: NEON ? ['#ff5fc8', '#ff8ad8'] : ['#f0b9c9', '#eaa6bb'], pine: fl.PAL.pine, bush: fl.PAL.bush };
+const TREE_TINTS = { green: fl.PAL.round, autumn: fl.PAL.autumn, blossom: NEON ? ['#ff5fc8', '#ff8ad8'] : MEADOW ? ['#f4f0e2', '#f6c9c0'] : ['#f0b9c9', '#eaa6bb'], pine: fl.PAL.pine, bush: fl.PAL.bush };
 let treeSnow;
 {
   const trees = [];
@@ -912,7 +963,7 @@ let treeSnow;
   for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) if (grid[y][x] === T.TREE) lawn.push([x, y]);   // only under the trees (v3.1: fewer, calmer)
   const per = small ? 1 : 2, tr = mulberry32(55);
   const tufts = new THREE.InstancedMesh(look.tuft, look.tuftMat, lawn.length * per);
-  const TUFT = NEON ? ['#3fbfa0', '#4fd18a', '#2f9f8a', '#5fe0b0'] : ['#6aa845', '#7cb84e', '#5d9a3e', '#8cbf55'];
+  const TUFT = NEON ? ['#3fbfa0', '#4fd18a', '#2f9f8a', '#5fe0b0'] : MEADOW ? ['#c8cf44', '#a8c040', '#e0d860', '#8fb43e'] : ['#6aa845', '#7cb84e', '#5d9a3e', '#8cbf55'];
   let ti = 0;
   lawn.forEach(([x, y]) => {
     for (let k = 0; k < per; k++) {
@@ -1306,7 +1357,16 @@ const HOUSE_STYLE_FANTASY = {
   coding:   { body: 'checker',    roof: 'stepped',     roofC: '#3f8f8a', wall: '#efe1c2', extras: ['arrowpost'] },
   lift:     { body: 'portal' },
 };
-const HOUSE_STYLE = NEON ? HOUSE_STYLE_NEON : HOUSE_STYLE_FANTASY;
+// v3.33 meadow theme: the storybook houses (each its own body + roof) repainted for a sunny meadow — cream and white walls,
+// roofs in leaf green, teal, poppy red, mustard and plum (no two neighbours alike)
+const MEADOW_ROOF = { satit: '#2f8f7a', library: '#7a4f8a', sara: '#e8503a', chinese: '#d9533f', gravity: '#1d6f78', clock: '#5a8f3a',
+  math: '#e89a2a', talk: '#4fa05a', coins: '#d9a72a', shop: '#2f8f7a', farm: '#c9452f', robot: '#5a6f6a', homework: '#7fb848',
+  reward: '#e0a92a', art: '#e86a5a', electric: '#d9533f', gears: '#e8b43a', water: '#2fae96', weather: '#3f8f8a', sound: '#b4507a',
+  puzzle: '#6a4f9a', body: '#e8603c', english: '#2f6f8a', safety: '#5fa04f', coding: '#1d7f78' };
+const MEADOW_WALL = ['#fbf6e6', '#f6efd9', '#fffaf0', '#f2ead2'];
+const HOUSE_STYLE_MEADOW = Object.fromEntries(Object.entries(HOUSE_STYLE_FANTASY).map(([id, st], i) => [id, id === 'lift' ? st
+  : { ...st, roofC: MEADOW_ROOF[id] || st.roofC, wall: ['brick', 'stone', 'log', 'planks', 'keep', 'stoneround', 'workshop', 'barrel'].includes(st.body) ? st.wall : MEADOW_WALL[i % MEADOW_WALL.length] }]));
+const HOUSE_STYLE = NEON ? HOUSE_STYLE_NEON : MEADOW ? HOUSE_STYLE_MEADOW : HOUSE_STYLE_FANTASY;
 function houseStyle(p) { return HOUSE_STYLE[p.id] || (NEON ? { body: 'stack', roof: 'acunits' } : { body: 'timber', roof: 'gable' }); }
 const buildingGroups = [];
 function makeBuilding(p) {
@@ -1980,7 +2040,7 @@ function enterPlace(place) {
 cGo.addEventListener('click', e => { e.preventDefault(); if (currentPlace) enterPlace(currentPlace); });
 // v3.27 the Arcade shortcut: answer one grade-6 question instead of finding the 3 coins
 const cShort = document.createElement('button');
-cShort.className = 'btn'; cShort.id = 'cShort'; cShort.textContent = '🧮 ทางลัด: ตอบโจทย์ ป.6'; cShort.style.cssText = 'display:none;margin-top:8px;background:#7a5cff;color:#fff;border:none;cursor:pointer;width:100%';
+cShort.className = 'btn'; cShort.id = 'cShort'; cShort.textContent = '🧮 ทางลัด: ตอบโจทย์บวก ลบ'; cShort.style.cssText = 'display:none;margin-top:8px;background:#7a5cff;color:#fff;border:none;cursor:pointer;width:100%';
 cGo.after(cShort);
 cShort.addEventListener('click', e => {
   e.preventDefault(); const place = currentPlace;
@@ -2074,12 +2134,12 @@ festBtn.onclick = () => { const i = FESTIVALS.findIndex(f => f.id === sky.festiv
 // v3.24 theme switch: neon city ⇄ fantasy village — saved on this device, then the page reloads with the other look
 const themeBtn = document.getElementById('themeBtn');
 if (themeBtn) {
-  themeBtn.querySelector('.e').textContent = NEON ? '🌃' : '🍂';
-  themeBtn.querySelector('.t').textContent = NEON ? 'นีออน' : 'แฟนตาซี';
+  themeBtn.querySelector('.e').textContent = MEADOW ? '🌾' : '🍂';
+  themeBtn.querySelector('.t').textContent = MEADOW ? 'ทุ่งหญ้า' : 'แฟนตาซี';
   themeBtn.onclick = () => {
-    const next = NEON ? 'fantasy' : 'neon';
+    const next = MEADOW ? 'fantasy' : 'meadow';
     try { localStorage.setItem('summerWorld.theme', next); } catch (e) {}
-    toast(next === 'neon' ? '🌃 เมืองนีออน · Neon city' : '🍂 หมู่บ้านแฟนตาซี · Fantasy village'); tones([523, 659, 784], .06);
+    toast(next === 'meadow' ? '🌾 ทุ่งหญ้านิทาน · Storybook meadow' : '🍂 หมู่บ้านแฟนตาซี · Fantasy village'); tones([523, 659, 784], .06);
     setTimeout(() => location.reload(), 500);
   };
 }
@@ -2111,10 +2171,19 @@ function begin() {
   try { sessionStorage.setItem('summerWorld.started', '1'); } catch (e) {}
   titleEl.classList.add('hide');
   controls.autoRotate = false;
+  if (camFP) applyCam(true, true);
   if (!save.pos) hint.classList.remove('hidden');
   speak('สวัสดี Summer ไปเดินหาตู้เกม กับเหรียญเกมกันเถอะ');
 }
 if (started) { titleEl.classList.add('hide'); controls.autoRotate = false; }
+const camBtn = document.getElementById('camBtn');
+const camLabel = () => { if (camBtn) { camBtn.querySelector('.e').textContent = camFP ? '👀' : '🗺️'; camBtn.querySelector('.t').textContent = camFP ? 'ผ่านตา' : 'มองบน'; } };
+if (camBtn) camBtn.onclick = () => {
+  applyCam(!camFP, true); camLabel(); tones([660, 880], .05);
+  try { localStorage.setItem('summerWorld.cam', camFP ? 'fp' : 'top'); } catch (e) {}
+  toast(camFP ? '👀 มองผ่านตาซัมเมอร์ · First person' : '🗺️ มองจากด้านบน · View from above');
+};
+camLabel();
 document.getElementById('liftBtn').onclick = e => { e.preventDefault(); persist(); fk.doorsTo('lift.html?from=1'); };
 if (window.__fromLift) {              // arriving by lift: white warp light fades away
   const f = document.querySelector('.w-fade-in');
@@ -2214,7 +2283,7 @@ function handleTap(sx, sy) {
   hint.classList.add('hidden');
   ndc.set(sx / innerWidth * 2 - 1, -(sy / innerHeight) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
-  const tappable = [summer.g, ...critters.map(c => c.g), ...snowmen.filter(s => s.g.visible).map(s => s.g), ...buildingGroups, ...cabGroups, ...stationGroups, ...trainCars, ...lifts.map(l => l.g)];
+  const tappable = [...(camFP ? [] : [summer.g]), ...critters.map(c => c.g), ...snowmen.filter(s => s.g.visible).map(s => s.g), ...buildingGroups, ...cabGroups, ...stationGroups, ...trainCars, ...lifts.map(l => l.g)];
   const hits = raycaster.intersectObjects(tappable, true);
   if (hits.length) {
     const o = hits[0].object.userData;
@@ -2302,6 +2371,7 @@ mini.addEventListener('pointerup', e => {
 const C = hex => new THREE.Color(hex);
 const SKY = {
   ...(NEON ? { day: [C('#cfe3f5'), C('#e9cfe8')], night: [C('#1c1145'), C('#3a1352')], dusk: [C('#ff9a6b'), C('#ff5fa8')] }   // neon city: hazy day, purple night glow
+    : MEADOW ? { day: [C('#f4f6dc'), C('#dfe9c0')], night: [C('#2f4a6b'), C('#16283f')], dusk: [C('#ffd08a'), C('#f2a07a')] }   // meadow: warm creamy sky, soft hazy horizon
     : { day: [C('#f2f8f5'), C('#b6dcd2')], night: [C('#27346b'), C('#0e1636')], dusk: [C('#ffc08a'), C('#ee8a86')] }),
   greyDay: [C('#e3e7ec'), C('#b7c1cc')], greyNight: [C('#2c3346'), C('#151a27')],
 };
@@ -2556,6 +2626,7 @@ function update(dt, time) {
   if (!player.moving && (player.idle > 1.5 || turning))
     player.yaw = lerpAngle(player.yaw, yawToCamera(WX(player.x), WZ(player.y)), Math.min(1, dt * (turning ? 6 : 2)));
   summer.g.position.set(WX(player.x), sy, WZ(player.y));
+  summer.g.visible = !(camFP && started);   // first person: no body in front of the eyes
   summer.g.rotation.y = player.yaw;
   kit.poseSummer(summer, time, player.moving ? 'walk' : 'idle');
   if (turning && !player.moving) { summer.armL.rotation.z = -2.5 + Math.sin(time * 12) * .4; summer.armL.rotation.x = 0; }
@@ -2733,10 +2804,11 @@ function update(dt, time) {
 
   // Camera gently follows Summer (keeps whatever angle the user rotated to); idle for 30 s → slow auto-spin
   if (started) {
-    if (trip || player.fun) camTarget.copy(summer.g.position).setY(summer.g.position.y + .8).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
-    else camTarget.set(WX(player.x), sy + .8, WZ(player.y)).sub(controls.target).multiplyScalar(Math.min(1, dt * 4));
+    const eh = camFP ? EYE : .8, k = Math.min(1, dt * (camFP ? 14 : 4));   // first person: right at the eyes, follows tightly
+    if (trip || player.fun) camTarget.copy(summer.g.position).setY(summer.g.position.y + eh).sub(controls.target).multiplyScalar(k);
+    else camTarget.set(WX(player.x), sy + eh, WZ(player.y)).sub(controls.target).multiplyScalar(k);
     controls.target.add(camTarget); camera.position.add(camTarget);
-    controls.autoRotate = !player.moving && !trip && performance.now() - lastInput > 30000;
+    controls.autoRotate = !camFP && !player.moving && !trip && performance.now() - lastInput > 30000;
     controls.autoRotateSpeed = .35;
   }
   // From below the island the floating signs would show through the ground: hide them
@@ -2747,7 +2819,7 @@ function update(dt, time) {
     else { overSprites.forEach(o => { o.visible = true; }); overSprites = []; }
   }
   // Turning below the island: back the camera off so it never ends up inside the rock underneath
-  {
+  if (!camFP || !started) {
     const pol = controls.getPolarAngle(), need = pol > 1.4 ? 9 + (pol - 1.4) / 1.15 * 19 : 0;
     camOff.copy(camera.position).sub(controls.target);
     const len = camOff.length();
@@ -2760,6 +2832,7 @@ function update(dt, time) {
 
 // ── Screen overlays: speech bubbles + dotted line ──
 const v3 = new THREE.Vector3();
+const v3b = new THREE.Vector3();
 function toScreen(x, y, z) {
   v3.set(x, y, z).project(camera);
   return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight };
@@ -2777,7 +2850,8 @@ function showBubble(who, x, y, z) {
 }
 const linkLine = document.getElementById('linkLine'), linkDot = document.getElementById('linkDot');
 function updateOverlays() {
-  if (trip) showBubble(player, summer.g.position.x, summer.g.position.y + 2.1, summer.g.position.z);
+  if (camFP && started) { camera.getWorldDirection(v3b); showBubble(player, camera.position.x + v3b.x * 3, camera.position.y + v3b.y * 3 + .9, camera.position.z + v3b.z * 3); }   // first person: Summer's words float just ahead
+  else if (trip) showBubble(player, summer.g.position.x, summer.g.position.y + 2.1, summer.g.position.z);
   else showBubble(player, WX(player.x), groundY(player.x, player.y) + (umbrella.visible ? 2.8 : 2.1), WZ(player.y));
   critters.forEach(c => showBubble(c, WX(c.x), groundY(c.x, c.y) + 1.1, WZ(c.y)));
   snowmen.forEach(s => showBubble(s, WX(s.x), groundY(s.x, s.y) + 2.1, WZ(s.y)));
@@ -2797,7 +2871,7 @@ function updateOverlays() {
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
-  camera.fov = innerWidth < innerHeight ? 45 : 35;   // portrait phones see a bit wider
+  camera.fov = camFP && started ? (innerWidth < innerHeight ? 70 : 60) : innerWidth < innerHeight ? 45 : 35;   // portrait phones see a bit wider
   camera.updateProjectionMatrix();
   fx.setSize(renderer.getPixelRatio());
 }
@@ -2807,6 +2881,7 @@ resize();
 controls.target.set(WX(player.x), groundY(player.x, player.y) + .8, WZ(player.y));
 camera.position.set(WX(player.x) + 12, 16, WZ(player.y) + 18);
 lastAz = controls.getAzimuthalAngle();
+if (started && camFP) applyCam(true, true);   // v3.33 coming back to the island mid-visit: straight into first person
 
 // merge the island's still bits (lamps, planters, vines, lily pads, rocks) into a few meshes
 look.bake(island, new Set([...groundMeshes, ...fallBits.map(b => b.m)]), true);
@@ -2891,7 +2966,7 @@ window.__island = {
     return { png: renderer.domElement.toDataURL('image/png'), top: '#' + skyTop.getHexString(), bottom: '#' + skyBottom.getHexString() };
   },
   calls: () => { renderer.render(scene, camera); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
-  state: () => ({ hour: sky.hour, weather: sky.weather, festival: sky.festival, amt: { ...amt }, player: { x: player.x, y: player.y, z: groundY(player.x, player.y), ride: player.ride && player.ride.stage, route: player.route.length }, umbrella: umbrella.visible, snowmen: snowmen.length }),
+  state: () => ({ hour: sky.hour, weather: sky.weather, festival: sky.festival, amt: { ...amt }, player: { x: player.x, y: player.y, z: groundY(player.x, player.y), ride: player.ride && player.ride.stage, route: player.route.length }, umbrella: umbrella.visible, snowmen: snowmen.length, cam: { fp: camFP, started, d: +camera.position.distanceTo(controls.target).toFixed(2), y: +camera.position.y.toFixed(2) } }),
   train: () => ({ s: train.s, v: train.v, at: train.at, next: train.next, hold: train.hold, trip: trip && trip.stage, len: TRACK_LEN,
     stations: STATIONS.map(s => ({ id: s.id, door: s.door, s: s.s })), summer: summer.g.position.toArray() }),
   fast: (n, dt = .05) => { for (let i = 0; i < n; i++) update(dt, performance.now() / 1000 + i * dt); },   // run the world n steps without drawing

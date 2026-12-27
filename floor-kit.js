@@ -70,23 +70,15 @@
   // v3.27 the Arcade SHORTCUT (the user: "a box to type the answer, but hard — grade 6"): one grade-6 question with a
   // whole-number answer — order of operations, fraction / percent of a number, LCM / HCF, decimals, area, ratio, powers,
   // a simple equation, an average. Answer it right and the Arcade opens, the same as finding the 3 coins.
+  // v3.33 the user asked: grade-6 maths was too hard → plain + and − with numbers from 10 to 999 (answer 0–1998)
   function makeHard(last) {
-    const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), P = l => l[Math.floor(Math.random() * l.length)];
-    const gcd = (a, b) => b ? gcd(b, a % b) : a;
-    const kinds = [
-      () => { const e = R(3, 9), q = R(4, 12), b = R(4, 12), c = R(3, 9), a = R(10, 60), d = R(5, 30); const ans = a + b * c + q - d; return { t: `${a} + ${b} × ${c} + ${e * q} ÷ ${e} − ${d}`, ans }; },
-      () => { const d = P([3, 4, 5, 6, 8]), n = R(2, d - 1), k = R(6, 25); return { t: `${n}/${d} ของ ${d * k}`, ans: n * k }; },
-      () => { const pc = P([15, 25, 35, 45, 60, 75, 12, 8]), base = pc % 5 === 0 ? 20 * R(3, 30) : 25 * R(2, 16); return { t: `${pc}% ของ ${base}`, ans: pc * base / 100 }; },
-      () => { const g = R(2, 9), x = R(2, 7), y = R(2, 7); if (gcd(x, y) !== 1 || x === y) return null; return { t: `ค.ร.น. ของ ${g * x} และ ${g * y}`, ans: g * x * y }; },
-      () => { const g = R(4, 15), x = R(2, 9), y = R(2, 9); if (gcd(x, y) !== 1 || x === y) return null; return { t: `ห.ร.ม. ของ ${g * x} และ ${g * y}`, ans: g }; },
-      () => { const [a, b, ans] = P([[2.5, 16, 40], [1.25, 8, 10], [0.75, 24, 18], [3.5, 12, 42], [2.4, 15, 36], [1.5, 26, 39], [0.25, 96, 24], [4.5, 18, 81], [1.2, 35, 42], [0.6, 45, 27]]); return { t: `${a} × ${b}`, ans }; },
-      () => { const b = R(6, 24), h = 2 * R(3, 12); return { t: `สามเหลี่ยม ฐาน ${b} ซม. สูง ${h} ซม. พื้นที่กี่ ตร.ซม.?`, ans: b * h / 2, w: 1 }; },
-      () => { const x = R(2, 7), y = R(2, 8), k = R(4, 15); if (x === y) return null; return { t: `แบ่งลูกแก้ว ${(x + y) * k} ลูก เป็นอัตราส่วน ${x} : ${y} คนที่ได้มากกว่าได้กี่ลูก?`, ans: Math.max(x, y) * k, w: 1 }; },
-      () => { const a = P([2, 3, 4, 5]), m = a === 2 ? R(4, 7) : a === 3 ? R(3, 4) : 3, b = R(2, 9); return { t: `${a}<sup>${m}</sup> + ${b}<sup>2</sup>`, ans: a ** m + b * b }; },
-      () => { const a = R(3, 9), x = R(4, 15), b = R(5, 40), sub = Math.random() < .5; return { t: `${a}x ${sub ? '−' : '+'} ${b} = ${sub ? a * x - b : a * x + b} &nbsp;→&nbsp; x = ?`, ans: x, w: 1 }; },
-      () => { const n = 4, mean = R(20, 80), xs = []; let sum = 0; for (let i = 0; i < n - 1; i++) { const v = mean + R(-15, 15); xs.push(v); sum += v; } const lastV = mean * n - sum; if (lastV < 1) return null; xs.push(lastV); return { t: `ค่าเฉลี่ยของ ${xs.join(', ')}`, ans: mean }; },
-    ];
-    let q; do q = P(kinds)(); while (!q || q.ans < 0 || q.ans > 9999 || (last && last.t === q.t));
+    const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1)), big = () => Math.random() < .5 ? R(10, 99) : R(100, 999);
+    let q;
+    do {
+      let x = big(), y = big();
+      if (Math.random() < .5) q = { t: `${x} + ${y}`, ans: x + y };
+      else { if (x < y) [x, y] = [y, x]; q = { t: `${x} − ${y}`, ans: x - y }; }
+    } while (last && last.t === q.t);
     return q;
   }
   window.makeHardSum = makeHard;
@@ -149,7 +141,7 @@
         .f-hard .keys .go { background: #2fb36a; color: #fff; box-shadow: 0 4px 0 #1f8a4f; }
         .f-hard .row { display: flex; gap: 8px; margin-top: 9px; } .f-hard .row button { flex: 1; font-size: 15px; padding: 9px 0; }`; document.head.appendChild(st); }
       let q = makeHard(), typed = '', done = false, miss = 0;
-      const g = el('div', 'f-hard', `<div class="bx"><h2>🧮 ทางลัดเข้าอาเขต</h2><div class="tip">โจทย์ระดับ ป.6 · ตอบถูกแล้วลิฟต์ไปอาเขตเปิดเลย</div>
+      const g = el('div', 'f-hard', `<div class="bx"><h2>🧮 ทางลัดเข้าอาเขต</h2><div class="tip">โจทย์บวก ลบ เลขหลักสิบ หลักร้อย · ตอบถูกแล้วลิฟต์ไปอาเขตเปิดเลย</div>
         <div class="q"></div><div class="ans">?</div><div class="keys"></div>
         <div class="row"><button class="nw">🔄 ข้อใหม่</button><button class="cl">✖ ปิด · ไปเก็บ 🪙 แทน</button></div></div>`);
       document.body.appendChild(g);
@@ -169,7 +161,7 @@
         }
       };
       [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].forEach(k => { const b = el('button', k === '✓' ? 'go' : '', String(k)); b.onclick = () => k === '⌫' ? del() : k === '✓' ? submit() : type(k); $('.keys').appendChild(b); });
-      $('.nw').onclick = () => { if (done) return; q = makeHard(q); typed = ''; miss = 0; $('.tip').textContent = 'โจทย์ระดับ ป.6 · ตอบถูกแล้วลิฟต์ไปอาเขตเปิดเลย'; show(); kit.tones([600], .05); };
+      $('.nw').onclick = () => { if (done) return; q = makeHard(q); typed = ''; miss = 0; $('.tip').textContent = 'โจทย์บวก ลบ เลขหลักสิบ หลักร้อย · ตอบถูกแล้วลิฟต์ไปอาเขตเปิดเลย'; show(); kit.tones([600], .05); };
       $('.cl').onclick = close;
       const onKey = e => { if (/^[0-9]$/.test(e.key)) type(+e.key); else if (e.key === 'Backspace') del(); else if (e.key === 'Enter') submit(); else if (e.key === 'Escape') close(); else return; e.preventDefault(); e.stopImmediatePropagation(); };
       addEventListener('keydown', onKey, true);
