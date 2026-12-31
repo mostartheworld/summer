@@ -38,7 +38,7 @@ const MEADOW_PAL = {
   autumn: ['#e8603c', '#f08a3a', '#eab43c', '#d9533f'], round: ['#6fae3f', '#8cc04a', '#4f9a5a', '#a8c94a'],
   pine: ['#2f6f5a', '#3a7f5f', '#26594f'], bush: ['#7fb848', '#9cc850', '#5fa04f'],
 };
-await import('./fantasy-look.js?v=3.33');
+await import('./fantasy-look.js?v=3.37');
 const fl = window.FantasyLook(THREE, kit, MEADOW ? MEADOW_PAL : null);
 
 // ── World layout (tile grid; 1 tile = 1 unit in 3D) ──
@@ -135,6 +135,8 @@ const PLACES = [
   { id: 'safety',  href: 'stem_safety.html',  emoji: '♻️', th: 'บ้านรักษ์โลก',   en: 'SAFE & GREEN',  desc: 'แยกขยะ 4 ถัง ข้ามถนน เบอร์ฉุกเฉิน', x: 45, y: 43, style: 'shop', color: '#dff5e3', roof: '#3f9e54' },
   // v3.29: coding with arrows (the user showed an "unplugged coding" activity book) — our own robot Bip, 5 modes × 10 levels
   { id: 'coding',  href: 'coding.html',       emoji: '🧭', th: 'บ้านโค้ดดิ้ง',   en: 'CODE HOUSE',    desc: 'สั่งโรบอตเดินด้วยลูกศร ฝึกคิดเป็นขั้นตอน', x: 55, y: 37, style: 'shop', color: '#d6f5ef', roof: '#2bb3a3' },
+  // v3.37: Thai riddles + silly pun questions (the user sent screenshots of riddle lists), read aloud in Thai
+  { id: 'riddle',  href: 'riddle.html',       emoji: '🤔', th: 'บ้านอะไรเอ่ย',   en: 'RIDDLE HOUSE',  desc: 'มุขถาม-ตอบกวนๆ ทายกับพ่อแม่', x: 50, y: 43, style: 'shop', color: '#efe6ff', roof: '#8c6bd6' },
 ];
 window.__placePages = PLACES.map(p => p.href).filter(Boolean);   // for the 🧹 clear-cache button
 // The big lift to floor 2, the Arcade (every game is there): a building too, but it has no star
@@ -1357,6 +1359,7 @@ const HOUSE_STYLE_FANTASY = {
   english:  { body: 'balcony',  roof: 'twin',       roofC: '#2f5d8a', wall: '#dfe6ee', extras: ['chimney'] },
   safety:   { body: 'stoneround', roof: 'leafcone',    roofC: '#4f8a4f', extras: ['sprouts'] },
   coding:   { body: 'checker',    roof: 'stepped',     roofC: '#3f8f8a', wall: '#efe1c2', extras: ['arrowpost'] },
+  riddle:   { body: 'quiz',       roof: 'jester',      roofC: '#8c6bd6', wall: '#f6efe0', extras: ['bubbles'] },
   lift:     { body: 'portal' },
 };
 // v3.33 meadow theme: the storybook houses (each its own body + roof) repainted for a sunny meadow — cream and white walls,
@@ -1364,7 +1367,7 @@ const HOUSE_STYLE_FANTASY = {
 const MEADOW_ROOF = { satit: '#2f8f7a', library: '#7a4f8a', sara: '#e8503a', chinese: '#d9533f', gravity: '#1d6f78', clock: '#5a8f3a',
   math: '#e89a2a', talk: '#4fa05a', coins: '#d9a72a', shop: '#2f8f7a', farm: '#c9452f', robot: '#5a6f6a', homework: '#7fb848',
   reward: '#e0a92a', art: '#e86a5a', electric: '#d9533f', gears: '#e8b43a', water: '#2fae96', weather: '#3f8f8a', sound: '#b4507a',
-  puzzle: '#6a4f9a', body: '#e8603c', english: '#2f6f8a', safety: '#5fa04f', coding: '#1d7f78' };
+  puzzle: '#6a4f9a', body: '#e8603c', english: '#2f6f8a', safety: '#5fa04f', coding: '#1d7f78', riddle: '#8c6bd6' };
 const MEADOW_WALL = ['#fbf6e6', '#f6efd9', '#fffaf0', '#f2ead2'];
 const HOUSE_STYLE_MEADOW = Object.fromEntries(Object.entries(HOUSE_STYLE_FANTASY).map(([id, st], i) => [id, id === 'lift' ? st
   : { ...st, roofC: MEADOW_ROOF[id] || st.roofC, wall: ['brick', 'stone', 'log', 'planks', 'keep', 'stoneround', 'workshop', 'barrel'].includes(st.body) ? st.wall : MEADOW_WALL[i % MEADOW_WALL.length] }]));

@@ -409,6 +409,16 @@ window.FantasyLook = function (THREE, kit, pal) {   // v3.33 pal = colour overri
       }
       door(g, 0, .66); return { w: 2.2, d: 1.3, top: 1.42 };
     },
+    quiz(g, o) {   // v3.37 Riddle House: a round-cornered cottage with a giant red "?" on its front and two curious round windows
+      plinth(g, 2.5, 1.6, 23);
+      const c = o.wall || PLASTER; add(g, lumpy(new THREE.BoxGeometry(2.2, 1.2, 1.3, 4, 2, 2), 97, .025), c, 0, .87, 0);
+      const q = new THREE.Group(); q.position.set(-.55, .98, .68); g.add(q);
+      const hook = add(q, new THREE.TorusGeometry(.2, .065, 8, 16, Math.PI * 1.5), '#d9412f', 0, .12, 0, false); hook.rotation.z = -Math.PI * .5;
+      bx(q, .13, .2, .1, '#d9412f', 0, -.14, 0, false);
+      add(q, new THREE.SphereGeometry(.075, 10, 8), '#d9412f', 0, -.38, 0, false);
+      [.55, .95].forEach(x => { add(g, new THREE.CylinderGeometry(.15, .15, .06, 14), BEAM, x, 1.12, .66, false).rotation.x = Math.PI / 2; add(g, new THREE.CylinderGeometry(.11, .11, .07, 14), o.glass, x, 1.12, .665, false).rotation.x = Math.PI / 2; });
+      door(g, .75, .66, .55); return { w: 2.2, d: 1.3, top: 1.47 };
+    },
     openround(g, o) {
       add(g, lumpy(new THREE.CylinderGeometry(1.1, 1.18, .3, 12, 1), 131, .03), STONE, 0, .12, 0);
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; bx(g, .09, 1.3, .09, '#f2ead8', Math.cos(a) * .9, .92, Math.sin(a) * .85); }
@@ -418,6 +428,18 @@ window.FantasyLook = function (THREE, kit, pal) {   // v3.33 pal = colour overri
   };
   // A roof sits on top of the body's shape and returns its own top
   const ROOFS = {
+    jester(g, b, c) {   // v3.37: a floppy jester-hat roof: three bent points with bobbles, every other one yellow
+      bx(g, b.w + .2, .16, b.d + .2, shadeC(c, .8), 0, b.top + .08, 0);
+      [-1, 0, 1].forEach((k, i) => {
+        const col = i === 1 ? '#efb049' : c, h = i === 1 ? 1.25 : 1.0;
+        const geo = lathe([[.42, 0], [.32, h * .4], [.17, h * .75], [.03, h]], 9, 88 + i, .03), pos = geo.attributes.position;
+        for (let v = 0; v < pos.count; v++) { const y = pos.getY(v); pos.setX(v, pos.getX(v) + Math.pow(y / h, 2) * .38 * (k || .001)); }
+        geo.computeVertexNormals();
+        add(g, geo, col, k * .62, b.top + .14, 0);
+        add(g, new THREE.SphereGeometry(.1, 10, 8), i === 1 ? c : '#efb049', k * .62 + .38 * k, b.top + .14 + h, 0);
+      });
+      return b.top + 1.5;
+    },
     stepped(g, b, c) {   // a steep roof with stair-step gable walls at the front and back (one step at a time!)
       gable(g, b.w, b.d, 1.05, b.top, c, 'z', .1);
       [1, -1].forEach(sd => { for (let i = 0; i < 5; i++) bx(g, (b.w + .1) * (1 - i * .19), .23, .14, '#e9e2d0', 0, b.top + .115 + i * .23, sd * (b.d / 2 + .1)); });
@@ -573,6 +595,15 @@ window.FantasyLook = function (THREE, kit, pal) {   // v3.33 pal = colour overri
       const sh = new THREE.Shape([[-.22, -.06], [.08, -.06], [.08, -.12], [.24, 0], [.08, .12], [.08, .06], [-.22, .06]].map(([x, y]) => new THREE.Vector2(x, y)));
       const geo = new THREE.ExtrudeGeometry(sh, { depth: .04, bevelEnabled: false });
       [['#d9533f', 0, 1.15], ['#3f6fae', Math.PI, .98], ['#e0b45a', Math.PI / 2, .81]].forEach(([col, ry, y]) => { const a = add(g, geo, col, 1.3, y, .75); a.rotation.y = ry; a.translateX(.18); });
+    },
+    bubbles(g) {   // v3.37: a post holding two speech bubbles, one "?" and one "!"
+      bx(g, .08, 1.2, .08, BEAM, 1.32, .6, .75);
+      [['#f4f1e6', 1.25, 1.22], ['#efb049', 1.45, .9]].forEach(([col, x, y], i) => {
+        const d = add(g, new THREE.CylinderGeometry(.24, .24, .06, 16), col, x, y, .8); d.rotation.x = Math.PI / 2;
+        const tail = add(g, new THREE.ConeGeometry(.07, .16, 4), col, x - .14, y - .22, .8); tail.rotation.z = -.6;
+        if (i) { bx(g, .06, .2, .04, '#d9412f', x, y + .04, .84, false); bx(g, .06, .06, .04, '#d9412f', x, y - .12, .84, false); }
+        else { const h = add(g, new THREE.TorusGeometry(.07, .025, 6, 12, Math.PI * 1.5), '#d9412f', x, y + .06, .84, false); h.rotation.z = -Math.PI * .5; bx(g, .05, .06, .04, '#d9412f', x, y - .04, .84, false); bx(g, .05, .05, .04, '#d9412f', x, y - .14, .84, false); }
+      });
     },
     lanterns(g, b) { [-1, 1].forEach(sd => { add(g, new THREE.SphereGeometry(.13, 8, 6), '#d9412f', sd * 1.15, 1.3, .72).scale.y = 1.2; }); },
   };
