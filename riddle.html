@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#22142f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🤔 บ้านอะไรเอ่ย — Summer's World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stem.css?v=3.6.2">
+<style>
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 10px; }
+  .tabs button { border: none; border-radius: 18px; padding: 8px 2px 6px; background: #efe6d4; color: var(--ink); font: 700 15px 'Noto Sans Thai', sans-serif; cursor: pointer; line-height: 1.2; box-shadow: 0 4px 0 #dccfb6; }
+  .tabs button b { display: block; font-size: 26px; } .tabs button small { display: block; font: 600 11px Fredoka, sans-serif; opacity: .7; }
+  .tabs button.on { background: var(--purple); color: #fff; box-shadow: 0 4px 0 #6a4fae; }
+  .tabs button:active { transform: translateY(2px); }
+  .cats { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
+  .cats button { border: none; border-radius: 999px; padding: 6px 12px; background: #fff; color: var(--ink); font: 700 14px 'Noto Sans Thai', sans-serif; cursor: pointer; box-shadow: 0 3px 0 #dccfb6; }
+  .cats button.on { background: var(--ink); color: #fff; box-shadow: 0 3px 0 #1c2440; }
+  .cats[hidden], [hidden] { display: none !important; }
+
+  /* the riddle card: front = question, back = answer (flips) */
+  .stage { perspective: 1200px; max-width: 560px; margin: 0 auto; }
+  .flip { position: relative; display: grid; transition: transform .55s cubic-bezier(.3,.1,.2,1); transform-style: preserve-3d; }
+  .flip.open { transform: rotateY(180deg); }
+  .face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 26px; padding: 22px 20px 20px;
+    min-height: 300px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; }
+  .front { background: #fff; box-shadow: 0 8px 0 #e3d6bd, inset 0 0 0 4px #f1e7d4; }
+  .back { background: var(--purple); color: #fff; transform: rotateY(180deg); box-shadow: 0 8px 0 #6a4fae; }
+  .face .em { font-size: 74px; line-height: 1; filter: drop-shadow(0 4px 0 rgba(0,0,0,.08)); }
+  .face .tag { font: 700 13px Fredoka, 'Noto Sans Thai', sans-serif; padding: 3px 12px; border-radius: 999px; background: #f4efe5; color: var(--muted); }
+  .back .tag { background: rgba(255,255,255,.18); color: #fff; }
+  .face .q { font: 800 26px/1.35 'Noto Sans Thai', sans-serif; color: var(--ink); }
+  .face .a { font: 900 34px/1.25 'Noto Sans Thai', sans-serif; }
+  .face .why { font: 600 17px/1.45 'Noto Sans Thai', sans-serif; opacity: .92; max-width: 30em; }
+  .face .qsmall { font: 600 15px/1.35 'Noto Sans Thai', sans-serif; opacity: .8; }
+  .big { border: none; border-radius: 20px; padding: 12px 26px; font: 800 21px 'Noto Sans Thai', Fredoka, sans-serif; cursor: pointer; background: var(--yellow); color: var(--ink); box-shadow: 0 5px 0 #c99a1f; }
+  .big:active { transform: translateY(3px); box-shadow: 0 2px 0 #c99a1f; }
+  .big.white { background: #fff; color: var(--purple); box-shadow: 0 5px 0 #d9cdf5; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .react button { border: none; border-radius: 16px; background: rgba(255,255,255,.16); color: #fff; font: 700 15px 'Noto Sans Thai', sans-serif; padding: 8px 12px; cursor: pointer; }
+  .react button b { font-size: 24px; display: block; } .react button.on { background: #fff; color: var(--purple); }
+  .meter { text-align: center; color: var(--muted); font-weight: 700; margin-top: 14px; font-size: 15px; }
+
+  /* quiz */
+  .choices { display: grid; gap: 10px; max-width: 560px; margin: 14px auto 0; }
+  .choices button { display: flex; align-items: center; gap: 10px; border: none; border-radius: 18px; background: #fff; padding: 12px 14px; cursor: pointer; box-shadow: 0 5px 0 #dccfb6;
+    font: 700 20px 'Noto Sans Thai', sans-serif; color: var(--ink); text-align: left; }
+  .choices button b { flex: none; font: 700 18px Fredoka, sans-serif; color: #fff; background: var(--purple); border-radius: 999px; width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+  .choices button.ok { outline: 5px solid var(--green); } .choices button.no { opacity: .45; animation: shake .12s linear 3; }
+  .choices button:disabled { cursor: default; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .bar { display: flex; justify-content: space-between; align-items: center; max-width: 560px; margin: 0 auto 10px; font-weight: 700; }
+  .dots { display: flex; gap: 5px; } .dots i { width: 14px; height: 14px; border-radius: 50%; background: #e6dcc9; } .dots i.ok { background: var(--green); } .dots i.no { background: var(--red); } .dots i.now { outline: 3px solid var(--purple); }
+  .explain { max-width: 560px; margin: 12px auto 0; background: #f3eefe; border-radius: 18px; padding: 12px 16px; font: 600 17px/1.45 'Noto Sans Thai', sans-serif; text-align: center; }
+  .explain b { color: var(--purple); font-size: 21px; display: block; }
+
+  /* ask a grown-up */
+  .score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; max-width: 560px; margin: 0 auto 12px; }
+  .score .side { background: #fff; border-radius: 18px; padding: 8px; text-align: center; box-shadow: 0 4px 0 #dccfb6; font-weight: 700; }
+  .score .side b { display: block; font: 700 34px Fredoka, sans-serif; } .score .vs { font: 700 20px Fredoka, sans-serif; color: var(--muted); }
+  .peek { position: relative; border: none; border-radius: 18px; padding: 14px 18px; background: var(--ink); color: #fff; font: 800 19px 'Noto Sans Thai', sans-serif; cursor: pointer; min-width: 260px; touch-action: none; }
+  .peek .secret { display: none; } .peek.on .secret { display: block; font-size: 26px; color: var(--yellow); } .peek.on .cover { display: none; }
+  .judge button { border: none; border-radius: 18px; padding: 12px 16px; font: 800 18px 'Noto Sans Thai', sans-serif; cursor: pointer; color: #fff; }
+  .judge .ok { background: var(--green); box-shadow: 0 5px 0 #3f8a4c; } .judge .no { background: var(--orange); box-shadow: 0 5px 0 #b8632a; }
+  .end { text-align: center; } .end .em { font-size: 80px; } .end h2 { font: 900 28px 'Noto Sans Thai', sans-serif; margin: 6px 0; } .end p { font: 600 18px 'Noto Sans Thai', sans-serif; color: var(--muted); }
+  .confetti { position: fixed; top: -40px; font-size: 30px; z-index: 30; pointer-events: none; animation: fall 1.8s ease-in forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+  @media (prefers-reduced-motion: reduce) { .flip { transition: none; } .confetti { display: none; } }
+</style>
+</head>
+<body>
+<script src="voice-kit.js?v=3.32.1"></script>
+<script src="stem-kit.js?v=3.20"></script>
+<script>
+/* =========================================================
+   🤔 Riddle House (v3.37) — Thai "อะไรเอ่ย" riddles and silly pun questions (คำถามกวนๆ).
+   The user sent screenshots of riddle lists and asked for a house of them. We kept the kid-friendly ones,
+   wrote our own classics, and every answer has a short "why it's funny" line for the grown-up to read.
+     🎴 cards  — read the riddle, flip the card for the answer + why, tap how funny it was
+     🎯 quiz   — 10 riddles, pick the answer from 3 (one is the silly true answer), ⭐ for first try
+     👨‍👩‍👧 ask    — Summer asks a grown-up! Hold 👀 to peek at the answer; kid scores when the grown-up gets it wrong
+   Reads every riddle aloud in Thai (the user asked) — the second page after sa_ra.html allowed to speak Thai.
+   ========================================================= */
+const { el } = Stem;
+Stem.top('🤔', 'บ้านอะไรเอ่ย', 'RIDDLE HOUSE');
+// v3.37: the user asked for the riddles to be READ OUT ("ขออ่านคำถามให้ด้วยนะ") — so, like the vowel page (sa_ra.html),
+// this page speaks Thai: utterances marked u.summerThai = true pass voice-kit's NO_THAI filter. 🎙️ picks the Thai voice.
+function readTh(text) {
+  if (JSON.parse(localStorage.getItem('summerWorld.v1') || '{}').sound === false || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(String(text).replace(/["“”]/g, '').replace(/ๆ/g, ' ๆ'));
+  u.summerThai = true;
+  (window.SummerVoice ? SummerVoice.tune(u, 'th', .95) : (u.lang = 'th-TH', u.rate = .95));
+  speechSynthesis.speak(u);
+}
+document.querySelectorAll('.s-top .s-icon').forEach(b => { if (b.textContent === '🎙️' && window.SummerVoice) { b.title = 'เลือกเสียงไทย'; b.onclick = () => SummerVoice.picker('th'); } });
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const CATS = [
+  { id: 'all',     em: '🎈', th: 'ทั้งหมด' },
+  { id: 'classic', em: '🤔', th: 'อะไรเอ่ย' },
+  { id: 'pun',     em: '🔀', th: 'เล่นเสียง' },
+  { id: 'animal',  em: '🐾', th: 'สัตว์' },
+  { id: 'food',    em: '🍜', th: 'ของกิน' },
+  { id: 'trick',   em: '🧠', th: 'หลอกคิด' },
+];
+// q question · a the answer · why one line for the grown-up · em picture · no two wrong choices (quiz)
+const R = [
+  // 🤔 classic "what am I?" riddles
+  ['classic', '🕳️', 'อะไรเอ่ย ยิ่งขุดออก ยิ่งใหญ่', 'หลุม', 'ยิ่งขุดดินออกไป หลุมก็ยิ่งโตขึ้น', ['ลูกโป่ง', 'ภูเขา']],
+  ['classic', '🪮', 'อะไรเอ่ย มีฟัน แต่กัดไม่ได้', 'หวี', 'หวีมีซี่เรียงกันเหมือนฟัน แต่เอาไว้หวีผม', ['จระเข้', 'ฉลาม']],
+  ['classic', '🕐', 'อะไรเอ่ย มีหน้าแต่ไม่มีปาก มีเข็มแต่เย็บผ้าไม่ได้', 'นาฬิกา', 'นาฬิกามี "หน้าปัด" กับ "เข็ม" บอกเวลา', ['ตุ๊กตา', 'จักรเย็บผ้า']],
+  ['classic', '🛁', 'อะไรเอ่ย ยิ่งเช็ด ยิ่งเปียก', 'ผ้าเช็ดตัว', 'เช็ดตัวเราให้แห้ง ตัวผ้าเองเลยเปียกแทน', ['ร่ม', 'เสื้อกันฝน']],
+  ['classic', '🪑', 'อะไรเอ่ย มี 4 ขา แต่เดินไม่ได้', 'เก้าอี้', 'เก้าอี้มีขา 4 ขา แต่ยืนอยู่ที่เดิมตลอด', ['แมว', 'หมา']],
+  ['classic', '🎂', 'อะไรเอ่ย ขึ้นแล้ว ไม่เคยลงเลย', 'อายุ', 'วันเกิดทุกปี อายุเราเพิ่มขึ้น ไม่เคยลดลง', ['ลิฟต์', 'บอลลูน']],
+  ['classic', '🍍', 'อะไรเอ่ย มีตาเต็มตัว แต่มองไม่เห็น', 'สับปะรด', 'จุดๆ บนเปลือกสับปะรด เราเรียกว่า "ตา"', ['แมงมุม', 'แมลงวัน']],
+  ['classic', '🍶', 'อะไรเอ่ย มีคอ แต่ไม่มีหัว', 'ขวด', 'ส่วนแคบๆ ด้านบนขวด เรียกว่า "คอขวด"', ['ยีราฟ', 'ห่าน']],
+  ['classic', '🥚', 'อะไรเอ่ย ต้องทำให้แตกก่อน ถึงจะใช้ได้', 'ไข่', 'ต้องตอกไข่ให้แตกก่อน ถึงจะทอดไข่ดาวได้', ['แก้วน้ำ', 'จาน']],
+  ['classic', '👤', 'อะไรเอ่ย ตามเราไปทุกที่ แต่จับไม่ได้', 'เงา', 'มีแดดหรือมีไฟเมื่อไหร่ เงาก็เดินตามเรา', ['แมว', 'ลม']],
+  ['classic', '😊', 'อะไรเอ่ย ยิ่งแบ่งให้คนอื่น ยิ่งมีมากขึ้น', 'ความสุข', 'แบ่งรอยยิ้มให้เพื่อน ทุกคนก็มีความสุขเพิ่มขึ้น', ['ขนม', 'เงิน']],
+  ['classic', '🐌', 'อะไรเอ่ย แบกบ้านไว้บนหลัง ไปไหนก็พาไปด้วย', 'หอยทาก', 'เปลือกหอยทากคือบ้านของมัน', ['ช้าง', 'กระต่าย']],
+  ['classic', '⭐', 'อะไรเอ่ย ยิ่งมืด ยิ่งเห็นชัด', 'ดวงดาว', 'กลางวันฟ้าสว่างมาก เลยมองไม่เห็นดาว', ['รุ้งกินน้ำ', 'ผีเสื้อ']],
+  ['classic', '🛩️', 'อะไรเอ่ย มีปีกแต่ไม่ใช่นก บินได้แต่ไม่มีขน', 'เครื่องบิน', 'เครื่องบินมีปีกเหล็ก บินได้สูงกว่านกอีก', ['ไก่', 'เพนกวิน']],
+  // 🔀 sound puns (Thai/English sounds, swapped sounds)
+  ['pun', '🦅', 'นกอะไร อยู่ในทะเล', 'นกอินทรี', '"อินทรี" ฟังเหมือน in sea ภาษาอังกฤษแปลว่า "ในทะเล"', ['นกกระจอก', 'นกแก้ว']],
+  ['pun', '🖊️', 'ครูอะไร ทั้งชีวิตมีปากกาด้ามเดียว', 'ครูวันเพ็ญ', '"วันเพ็ญ" ฟังเหมือน one pen แปลว่า "ปากกา 1 ด้าม"', ['ครูใหญ่', 'ครูพละ']],
+  ['pun', '👀', 'ห้องอะไรเอ่ย ฉันเห็นคุณ', 'ห้องไอซียู', '"ไอซียู" ฟังเหมือน I see you แปลว่า "ฉันเห็นคุณ"', ['ห้องน้ำ', 'ห้องนอน']],
+  ['pun', '❤️', 'ไหอะไร สีแดง', 'ไหจัว', 'สลับเสียง "ไหจัว" จะกลายเป็น "หัวใจ" ซึ่งสีแดง', ['ไหปลาร้า', 'ไหดินเผา']],
+  ['pun', '🍖', 'หมออะไร กินได้', 'หมอยู', 'สลับเสียง "หมอยู" จะกลายเป็น "หมูยอ" อร่อยเลย', ['หมอฟัน', 'หมอตา']],
+  ['pun', '🐒', 'ลิงอะไร ที่เราชอบ', 'ลิงจั๊กๆ', 'สลับเสียง "ลิงจั๊ก" จะกลายเป็น "รักจริง"', ['ลิงกัง', 'ลิงชิมแปนซี']],
+  ['pun', '💰', 'เงินสกุลอะไร น่ากลัวที่สุด', 'เงินบาท', '"บาท" เสียงเหมือน "บาด" โดนมีดบาดเจ็บนะ', ['เงินเยน', 'เงินดอลลาร์']],
+  ['pun', '📞', 'น้ำอะไร โทรไม่ติด', 'น้ำลึกมิดหัว', 'น้ำลึกท่วมมิดหัว ก็ต้อง "มิดคอ" ด้วย ฟังเหมือน missed call (สายที่โทรไม่ติด)', ['น้ำตก', 'น้ำแข็ง']],
+  ['pun', '🏀', 'ลูกเล่นบาสอยู่ แม่มาตาม ทำไมลูกปาบอลใส่แม่', 'เพราะแม่เป็นห่วง', '"ห่วง" บาส คือที่เราโยนบอลลงไป', ['เพราะลูกโกรธ', 'เพราะแม่อยากเล่น']],
+  ['pun', '🌊', 'ปาอะไร จมน้ำ', 'ปาลงน้ำ', 'ขว้างของ "ปา" ลงน้ำ ก็จมน้ำแน่นอน', ['ปาเป้า', 'ปาลูกโป่ง']],
+  ['pun', '🤾', 'ปาอะไร ไกลไกล', 'ปาไปนู่น', 'ขว้างไปไกลถึง "นู่น" เลย', ['ปาบอล', 'ปาเป้า']],
+  ['pun', '🗑️', 'ปาอะไร แพงแพง', 'ปาขยะไม่ลงถัง', 'ทิ้งขยะไม่ลงถังโดนปรับเงินนะ ทิ้งให้ลงถังกันเถอะ', ['ปาลูกโป่ง', 'ปาเป้า']],
+  // 🐾 animals
+  ['animal', '🐜', 'มดอะไร ดำน้ำได้', 'มดดำ', 'ชื่อก็บอกอยู่แล้วว่า "ดำ"', ['มดแดง', 'มดตะนอย']],
+  ['animal', '🐜', 'มดอะไร ใหญ่กว่ามดเอ็กซ์', 'มดเอ็กซ์แอล', 'ไซซ์เสื้อ XL ใหญ่กว่า X', ['มดแดง', 'มดคันไฟ']],
+  ['animal', '🦀', 'ปูอะไร มี 4 ขา', 'ปูเสื่อนอนกับเพื่อน 2 คน', 'คน 2 คน มีขารวมกัน 4 ขาพอดี', ['ปูม้า', 'ปูนา']],
+  ['animal', '🐟', 'ปลาอะไร ตัวเล็กที่สุด', 'ปลาบู่', 'ลองพูดว่า "บู่" ปากจะจู๋เล็กนิดเดียว', ['ปลาวาฬ', 'ปลาฉลาม']],
+  ['animal', '🐡', 'ปลาอะไร ปากกว้างที่สุด', 'ปลาร้า', 'ลองพูดว่า "ร้า" ต้องอ้าปากกว้างๆ เลย', ['ปลาทู', 'ปลาบู่']],
+  ['animal', '🐠', 'ปลาอะไร ว่ายน้ำจากขั้วโลกเหนือไปขั้วโลกใต้', 'ปลาไม่มีอะไรทำ', 'ไกลขนาดนั้น ต้องว่างมากๆ แน่เลย', ['ปลาวาฬ', 'ปลาโลมา']],
+  ['animal', '🥚', 'ทำไมปลาต้อง "วาง" ไข่', 'เพราะถ้าโยน ไข่จะแตก', '"วาง" เบาๆ ปลอดภัยกว่า "โยน" นะ', ['เพราะปลาไม่มีมือ', 'เพราะไข่หนัก']],
+  ['animal', '🐟', 'ปลาอะไร สองตัวยี่สิบ', 'ปลาตัวละสิบ', 'สิบ บวก สิบ เท่ากับ ยี่สิบ', ['ปลาทอง', 'ปลาสลิด']],
+  ['animal', '🙏', 'ปลาอะไร ไม่มีสัมมาคารวะ', 'ปลาตาย', 'ปลาตายแล้ว "ไม่ไหว" ฟังเหมือน "ไม่ไหว้"', ['ปลาดุก', 'ปลาหมึก']],
+  ['animal', '🐓', 'ไก่ตัวผู้ออกไข่บนหลังคา ไข่จะกลิ้งไปทางไหน', 'ไม่กลิ้งเลย', 'ไก่ตัวผู้ไม่ออกไข่ ไก่ตัวเมียต่างหากที่ออกไข่', ['ทางซ้าย', 'ทางขวา']],
+  // 🍜 food
+  ['food', '🛒', 'ซุปอะไร มีสารอาหารมากที่สุด', 'ซุปเปอร์มาร์เก็ต', 'ในซุปเปอร์มาร์เก็ตมีอาหารทุกอย่างเลย', ['ซุปไก่', 'ซุปข้าวโพด']],
+  ['food', '🍱', '"อิ่ม" ภาษาญี่ปุ่น พูดว่าอะไร', 'อิ่มจัง', 'ฟังเหมือนภาษาญี่ปุ่น แต่จริงๆ เป็นภาษาไทย', ['โออิชิ', 'ซาโยนาระ']],
+  ['food', '🍳', 'ทอดหมูยังไง ไม่ให้ติดกระทะ', 'ทอดในหม้อ', 'ไม่ใช้กระทะ ก็ไม่ติดกระทะแน่นอน', ['ใส่น้ำมันเยอะๆ', 'ใช้ไฟอ่อนๆ']],
+  ['food', '🐷', 'หมูอะไร กินไม่อิ่ม', 'หมูน้อย', 'หมูตัวน้อยนิดเดียว กินไม่อิ่มหรอก', ['หมูกระทะ', 'หมูปิ้ง']],
+  ['food', '💊', 'ทำไมเปิดตู้ยา ต้องเปิดเบาๆ', 'กลัวยานอนหลับตื่น', '"ยานอนหลับ" กำลังหลับอยู่ อย่าปลุกนะ', ['เพราะตู้จะพัง', 'เพราะยาจะหก']],
+  ['food', '🍉', 'แตงโมอะไร ไม่มีเมล็ด', 'แตงโมที่คายเมล็ดออกหมดแล้ว', 'กินไปคายไป สุดท้ายก็ไม่มีเมล็ดเหลือ', ['แตงโมลูกเล็ก', 'แตงโมสีเหลือง']],
+  // 🧠 trick questions
+  ['trick', '➖', 'ลบ 5 ออกจาก 25 ได้กี่ครั้ง', 'ครั้งเดียว', 'ลบครั้งแรกก็เหลือ 20 แล้ว ไม่ใช่ 25 อีกต่อไป', ['5 ครั้ง', '25 ครั้ง']],
+  ['trick', '🏃', 'วิ่งแซงคนที่อยู่ที่ 2 ตอนนี้เราอยู่ที่เท่าไหร่', 'ที่ 2', 'เราแค่เข้าไปแทนที่เขา คนที่ 1 ยังอยู่ข้างหน้า', ['ที่ 1', 'ที่ 3']],
+  ['trick', '📅', 'บางเดือนมี 30 วัน บางเดือนมี 31 วัน เดือนไหนมี 28 วัน', 'ทุกเดือน', 'ทุกเดือนมีวันที่ 28 แค่บางเดือนมีเกินไปอีก', ['กุมภาพันธ์', 'ธันวาคม']],
+  ['trick', '👠', 'ในเรื่องซินเดอเรลล่า มีคนแคระกี่คน', 'ไม่มีเลย', 'คนแคระ 7 คนอยู่ในเรื่องสโนว์ไวท์ต่างหาก', ['7 คน', '3 คน']],
+  ['trick', '🦷', 'ขาอะไร อยู่ในปาก', 'ขากรรไกร', 'กระดูกที่ทำให้เราอ้าปากเคี้ยวข้าวได้', ['ขาโต๊ะ', 'ขาเก้าอี้']],
+  ['trick', '📚', 'ตัวอะไร ชอบอยู่ในห้องสมุด', 'ตัวหนังสือ', 'หนังสือทุกเล่มเต็มไปด้วย "ตัวหนังสือ"', ['ตัวหนอน', 'ตัวแมว']],
+  ['trick', '👟', 'รองเท้าอะไร หายาก', 'รองเท้าหาย', 'หายไปแล้ว ก็ต้องหายากสิ', ['รองเท้าแตะ', 'รองเท้าบูท']],
+  ['trick', '🚪', 'ประตูอะไร กลัวไฟ', 'ประตูหนีไฟ', 'ชื่อมันคือ "หนีไฟ" ก็ต้องกลัวไฟสิ', ['ประตูไม้', 'ประตูเหล็ก']],
+  ['trick', '💧', 'น้ำอะไร ยืนได้', 'น้ำตื้น', 'น้ำตื้นๆ ยืนถึงพื้นสบายเลย', ['น้ำตก', 'น้ำหวาน']],
+  ['trick', '🚆', 'รถไฟฟ้าวิ่งไปทางเหนือ ลมพัดไปทางใต้ ควันลอยไปทางไหน', 'ไม่มีควัน', 'รถไฟฟ้าใช้ไฟฟ้า ไม่มีควันเลย', ['ทางเหนือ', 'ทางใต้']],
+  ['trick', '🪜', 'ตกบันไดขั้นไหน เจ็บน้อยที่สุด', 'ขั้นล่างสุด', 'ขั้นล่างสุดเตี้ยนิดเดียว แต่ระวังอย่าตกเลยดีที่สุด', ['ขั้นบนสุด', 'ขั้นตรงกลาง']],
+].map(([cat, em, q, a, why, no], i) => ({ id: i, cat, em, q, a, why, no }));
+
+const KEY = 'summerWorld.riddle';
+let prog = { seen: [], laughs: 0, quizBest: 0, wins: 0 };
+try { Object.assign(prog, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
+const saveProg = () => { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch (e) {} };
+const seen = id => { if (!prog.seen.includes(id)) { prog.seen.push(id); saveProg(); } };
+const catOf = id => CATS.find(c => c.id === id);
+function confetti() { for (let i = 0; i < 14; i++) { const c = el('div', 'confetti', document.body, ['😂', '🎉', '⭐', '🤣', '✨'][i % 5]); c.style.left = Math.random() * 96 + 'vw'; c.style.animationDelay = Math.random() * .5 + 's'; setTimeout(() => c.remove(), 2600); } }
+
+// ── layout ──
+const P = Stem.panel('🤔 อะไรเอ่ย · Riddles', '0 0 10 1', 'wide'); P.svg.remove();
+const MODES = [
+  { id: 'cards', em: '🎴', th: 'ทายเล่น', en: 'cards' },
+  { id: 'quiz',  em: '🎯', th: 'เลือกตอบ', en: 'quiz' },
+  { id: 'ask',   em: '👨‍👩‍👧', th: 'ถามพ่อแม่', en: 'ask a grown-up' },
+];
+const tabs = el('div', 'tabs', P.card);
+const cats = el('div', 'cats', P.card);
+const box = el('div', '', P.card);
+let mode = 'cards', cat = 'all';
+const tabBtns = MODES.map(m => { const b = el('button', '', tabs, `<b>${m.em}</b>${m.th}<small>${m.en}</small>`); b.onclick = () => { Stem.click(); start(m.id); }; return b; });
+const catBtns = CATS.map(c => { const b = el('button', '', cats, `${c.em} ${c.th}`); b.onclick = () => { Stem.click(); cat = c.id; start(mode); }; return b; });
+const pool = () => R.filter(r => cat === 'all' || r.cat === cat);
+// unseen ones first, so a new visit shows riddles Summer has not met yet
+function deck(n) { const p = pool(); const fresh = shuffle(p.filter(r => !prog.seen.includes(r.id))), old = shuffle(p.filter(r => prog.seen.includes(r.id))); return fresh.concat(old).slice(0, n || p.length); }
+
+function start(m) {
+  mode = m; box.innerHTML = '';
+  tabBtns.forEach((b, i) => b.classList.toggle('on', MODES[i].id === m));
+  catBtns.forEach((b, i) => b.classList.toggle('on', CATS[i].id === cat));
+  cats.hidden = m === 'ask';
+  ({ cards: startCards, quiz: startQuiz, ask: startAsk })[m]();
+}
+
+// ── 🎴 cards ──
+let C = null;
+function startCards() { C = { list: deck(), i: 0 }; showCard(); }
+function showCard() {
+  box.innerHTML = '';
+  if (C.i >= C.list.length) C = { list: deck(), i: 0 };
+  const r = C.list[C.i], ct = catOf(r.cat);
+  const stage = el('div', 'stage', box), flip = el('div', 'flip', stage);
+  const front = el('div', 'face front', flip);
+  el('div', 'tag', front, `${ct.em} ${ct.th}`);
+  el('div', 'em', front, r.em);
+  el('div', 'q', front, r.q);
+  const again = el('button', 'big white', front, '🔊 ฟังอีกครั้ง'); again.onclick = () => readTh(r.q);
+  const btn = el('button', 'big', front, '🤔 เฉลย!');
+  const back = el('div', 'face back', flip);
+  el('div', 'qsmall', back, r.q);
+  el('div', 'a', back, r.a);
+  el('div', 'why', back, '💡 ' + r.why);
+  const hear = el('button', 'big white', back, '🔊 ฟังเฉลย'); hear.onclick = e => { e.stopPropagation(); readTh(r.a + ' ... ' + r.why); };
+  const react = el('div', 'row react', back);
+  [['😂', 'ฮามาก', 2], ['🙂', 'พอได้', 1], ['😵', 'งง', 0]].forEach(([em, th, pts]) => {
+    const b = el('button', '', react, `<b>${em}</b>${th}`);
+    b.onclick = e => { e.stopPropagation(); if (react.dataset.done) return; react.dataset.done = 1; b.classList.add('on');
+      prog.laughs += pts; saveProg(); meter();
+      if (pts === 2) { Stem.tone([523, 659, 784, 1047], .07); confetti(); } else Stem.pop(); };
+  });
+  const next = el('button', 'big white', back, 'ข้อต่อไป ➡️');
+  next.onclick = e => { e.stopPropagation(); Stem.whoosh(); C.i++; showCard(); };
+  btn.onclick = () => { flip.classList.add('open'); seen(r.id); Stem.tone([392, 523], .1); readTh(r.a + ' ... ' + r.why); meter(); };
+  const m = el('div', 'meter', box); const meter = () => { m.textContent = `ทายไปแล้ว ${prog.seen.length}/${R.length} ข้อ · 😂 มิเตอร์ความฮา ${prog.laughs}`; };
+  meter();
+  readTh(r.q);
+}
+
+// ── 🎯 quiz: 10 riddles, 3 choices ──
+let Q = null;
+function startQuiz() { Q = { list: deck(10), i: 0, score: 0, res: [] }; showQ(); }
+function showQ() {
+  box.innerHTML = '';
+  if (Q.i >= Q.list.length) return endQuiz();
+  const r = Q.list[Q.i];
+  const bar = el('div', 'bar', box), dots = el('div', 'dots', bar);
+  Q.list.forEach((_, k) => el('i', Q.res[k] === true ? 'ok' : Q.res[k] === false ? 'no' : k === Q.i ? 'now' : '', dots));
+  const star = el('div', '', bar, `⭐ ${Q.score}`);
+  const card = el('div', 'face front', el('div', 'stage', box)); card.style.minHeight = '220px';
+  el('div', 'em', card, r.em); el('div', 'q', card, r.q);
+  const again = el('button', 'big white', card, '🔊 ฟังอีกครั้ง');
+  const ch = el('div', 'choices', box);
+  let tries = 0;
+  const opts = shuffle([r.a, ...r.no]);
+  const readQ = () => readTh(r.q + ' ... ' + opts.map((t, k) => 'ข้อ ' + 'กขค'[k] + ' ' + t).join(' ... '));
+  again.onclick = readQ; readQ();
+  opts.forEach((t, k) => {
+    const b = el('button', '', ch, `<b>${'กขค'[k]}</b><span></span>`); b.querySelector('span').textContent = t;
+    b.onclick = () => {
+      if (t === r.a) {
+        b.classList.add('ok'); ch.querySelectorAll('button').forEach(x => x.disabled = true);
+        if (tries === 0) Q.score++; Q.res[Q.i] = tries === 0; seen(r.id);
+        star.textContent = `⭐ ${Q.score}`; dots.children[Q.i].className = tries === 0 ? 'ok' : 'no';
+        Stem.tone([523, 659, 784], .08); readTh('ถูกต้อง ' + r.a + ' ... ' + r.why);
+        const ex = el('div', 'explain', box, `<b></b><span></span>`); ex.querySelector('b').textContent = '✅ ' + r.a; ex.querySelector('span').textContent = '💡 ' + r.why;
+        const n = el('button', 'big', el('div', 'row', box), Q.i === Q.list.length - 1 ? 'ดูคะแนน 🏁' : 'ข้อต่อไป ➡️'); n.parentNode.style.marginTop = '12px';
+        n.onclick = () => { Stem.whoosh(); Q.i++; showQ(); };
+      } else { tries++; b.classList.add('no'); b.disabled = true; Stem.tone([300, 220], .1, 'sawtooth', .1); readTh('ยังไม่ใช่ ลองใหม่นะ'); }
+    };
+  });
+}
+function endQuiz() {
+  const best = Q.score > prog.quizBest; if (best) { prog.quizBest = Q.score; saveProg(); }
+  const e = el('div', 'end', box);
+  el('div', 'em', e, Q.score >= 8 ? '🏆' : Q.score >= 5 ? '😎' : '🤭');
+  el('h2', '', e, `ได้ ${Q.score}/10 ดาว`);
+  el('p', '', e, best ? 'สถิติใหม่! เก่งมาก' : `สถิติดีที่สุด ${prog.quizBest}/10`);
+  if (Q.score >= 5) confetti();
+  Stem.say(Q.score >= 8 ? 'Riddle master!' : 'Well done!');
+  const b = el('button', 'big', el('div', 'row', e), 'เล่นอีกรอบ 🔁'); b.onclick = () => { Stem.click(); startQuiz(); };
+}
+
+// ── 👨‍👩‍👧 ask a grown-up: Summer reads the riddle aloud, peeks at the answer, and scores ──
+let A = null;
+function startAsk() { cat = 'all'; A = { list: deck(10), i: 0, kid: 0, big: 0 }; showAsk(); }
+function showAsk() {
+  box.innerHTML = '';
+  const sc = el('div', 'score', box);
+  el('div', 'side', sc, `🧒 หนู<b>${A.kid}</b>`); el('div', 'vs', sc, 'VS'); el('div', 'side', sc, `🧑 พ่อแม่<b>${A.big}</b>`);
+  if (A.i >= A.list.length) return endAsk();
+  const r = A.list[A.i];
+  const card = el('div', 'face front', el('div', 'stage', box));
+  el('div', 'tag', card, `ข้อ ${A.i + 1}/10 · อ่านให้พ่อแม่ฟัง แล้วให้ทาย!`);
+  el('div', 'em', card, r.em); el('div', 'q', card, r.q);
+  const again = el('button', 'big white', card, '🔊 ให้เครื่องอ่านคำถาม'); again.onclick = () => readTh(r.q);
+  const peek = el('button', 'peek', card, '<span class="cover">👀 กดค้างไว้ แอบดูเฉลย</span><span class="secret"></span>');
+  peek.querySelector('.secret').textContent = r.a;
+  const on = e => { e.preventDefault(); peek.classList.add('on'); }, off = () => peek.classList.remove('on');
+  peek.addEventListener('pointerdown', on); ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => peek.addEventListener(t, off));
+  const j = el('div', 'row judge', box); j.style.marginTop = '14px';
+  const ok = el('button', 'ok', j, '✅ พ่อแม่ตอบถูก'), no = el('button', 'no', j, '😆 พ่อแม่ตอบผิด');
+  const reveal = big => {
+    seen(r.id); if (big) { A.big++; Stem.tone([440, 523], .1); } else { A.kid++; Stem.tone([523, 659, 784, 1047], .07); }
+    readTh(r.a + ' ... ' + r.why);
+    j.remove();
+    const ex = el('div', 'explain', box, `<b></b><span></span>`); ex.querySelector('b').textContent = r.a; ex.querySelector('span').textContent = '💡 ' + r.why;
+    const n = el('button', 'big', el('div', 'row', box), A.i === 9 ? 'ดูผล 🏁' : 'ข้อต่อไป ➡️'); n.parentNode.style.marginTop = '12px';
+    n.onclick = () => { Stem.whoosh(); A.i++; showAsk(); };
+  };
+  ok.onclick = () => reveal(true); no.onclick = () => reveal(false);
+}
+function endAsk() {
+  const kidWin = A.kid > A.big; if (kidWin) { prog.wins++; saveProg(); confetti(); }
+  const e = el('div', 'end', box);
+  el('div', 'em', e, kidWin ? '👑' : A.kid === A.big ? '🤝' : '🧑‍🏫');
+  el('h2', '', e, kidWin ? 'หนูชนะ! พ่อแม่โดนหลอก' : A.kid === A.big ? 'เสมอกัน!' : 'พ่อแม่ชนะรอบนี้');
+  el('p', '', e, `หนูชนะพ่อแม่มาแล้ว ${prog.wins} รอบ`);
+  Stem.say(kidWin ? 'You tricked the grown-ups!' : 'Good game!');
+  const b = el('button', 'big', el('div', 'row', e), 'เล่นอีกรอบ 🔁'); b.onclick = () => { Stem.click(); startAsk(); };
+}
+
+start('cards');
+// test hook
+window.__riddle = { R, CATS, state: () => ({ mode, cat, C, Q, A, prog }), start, setCat: c => { cat = c; start(mode); } };
+</script>
+</body>
+</html>
